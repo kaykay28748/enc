@@ -69,6 +69,12 @@ web_modules/
 .env
 .env.*
 !.env.example
+.env.local
+.env.example.local
+.env.test
+.env.test.local
+.env.production
+.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

@@ -1,0 +1,91 @@
+import type { AuthUser } from "@enc/contracts";
+import { ConflictException } from "@nestjs/common";
+import { describe, expect, it, vi } from "vitest";
+import type { PrismaService } from "../prisma/prisma.service.js";
+import { TermsService } from "./terms.service.js";
+
+const termId = "11111111-1111-4111-8111-111111111111";
+const admin: AuthUser = {
+  id: "33333333-3333-4333-8333-333333333333",
+  email: "admin@example.edu",
+  displayName: "Admin",
+  systemRole: "ADMIN",
+  isActive: true,
+  lastLoginAt: null,
+};
+
+function createService() {
+  const prisma = {
+    term: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    auditEvent: {
+      create: vi.fn().mockResolvedValue({}),
+    },
+  };
+
+  return {
+    service: new TermsService(prisma as unknown as PrismaService),
+    prisma,
+  };
+}
+
+function termRecord() {
+  return {
+    id: termId,
+    name: "Fall 2026",
+    startsAt: new Date("2026-08-15T00:00:00.000Z"),
+    endsAt: new Date("2026-12-20T00:00:00.000Z"),
+    createdAt: new Date("2026-08-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+    _count: {
+      courses: 0,
+    },
+  };
+}
+
+describe("TermsService", () => {
+  it("creates a term and records an audit event", async () => {
+    const { service, prisma } = createService();
+    vi.mocked(prisma.term.create).mockResolvedValue(termRecord() as never);
+
+    const result = await service.create(admin, {
+      name: "Fall 2026",
+      startsAt: "2026-08-15T00:00:00.000Z",
+      endsAt: "2026-12-20T00:00:00.000Z",
+    });
+
+    expect(prisma.term.create).toHaveBeenCalledWith({
+      data: {
+        name: "Fall 2026",
+        startsAt: new Date("2026-08-15T00:00:00.000Z"),
+        endsAt: new Date("2026-12-20T00:00:00.000Z"),
+      },
+      include: { _count: { select: { courses: true } } },
+    });
+    expect(result).toMatchObject({
+      id: termId,
+      name: "Fall 2026",
+      courseCount: 0,
+    });
+    expect(prisma.auditEvent.create).toHaveBeenCalled();
+  });
+
+  it("rejects a case-insensitive duplicate name", async () => {
+    const { service, prisma } = createService();
+    vi.mocked(prisma.term.findFirst).mockResolvedValue({ id: termId } as never);
+
+    await expect(
+      service.create(admin, {
+        name: "fall 2026",
+        startsAt: "2026-08-15T00:00:00.000Z",
+        endsAt: "2026-12-20T00:00:00.000Z",
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(prisma.term.create).not.toHaveBeenCalled();
+  });
+});

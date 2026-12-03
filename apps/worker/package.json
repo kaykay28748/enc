@@ -1,0 +1,23 @@
+{
+  "name": "@enc/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Background jobs for the ENC LMS",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"No tests yet\""
+  },
+  "dependencies": {
+    "@enc/contracts": "*",
+    "bullmq": "^6.7.11",
+    "ioredis": "^6.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

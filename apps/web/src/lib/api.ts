@@ -1,0 +1,247 @@
+import {
+  type ApiHealth,
+  type AuthConfig,
+  type AuthUser,
+  apiErrorSchema,
+  apiHealthSchema,
+  authConfigSchema,
+  authUserSchema,
+  type Course,
+  type CourseList,
+  type CourseListQuery,
+  type CreateCourseInput,
+  type CreateTermInput,
+  courseListSchema,
+  courseSchema,
+  type DevLoginInput,
+  type SystemRole,
+  type Term,
+  type TermList,
+  type TermListQuery,
+  termListSchema,
+  termSchema,
+  type UpdateCourseInput,
+  type UpdateTermInput,
+  type UserList,
+  type UserListQuery,
+  userListSchema,
+} from "@enc/contracts";
+
+interface Parser<T> {
+  parse(value: unknown): T;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function throwApiError(response: Response): Promise<never> {
+  let body: unknown = null;
+
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const parsed = apiErrorSchema.safeParse(body);
+
+  if (parsed.success) {
+    const message = Array.isArray(parsed.data.message)
+      ? parsed.data.message.join(", ")
+      : parsed.data.message;
+    throw new ApiError(response.status, message);
+  }
+
+  throw new ApiError(response.status, `Request failed with status ${response.status}.`);
+}
+
+async function request<T>(path: string, init: RequestInit, parser: Parser<T>): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    return throwApiError(response);
+  }
+
+  return parser.parse(await response.json());
+}
+
+async function requestVoid(path: string, init: RequestInit): Promise<void> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    return throwApiError(response);
+  }
+}
+
+export function fetchHealth(): Promise<ApiHealth> {
+  return request("/api/v1/health", { method: "GET" }, apiHealthSchema);
+}
+
+export function fetchAuthConfig(): Promise<AuthConfig> {
+  return request("/api/v1/auth/config", { method: "GET" }, authConfigSchema);
+}
+
+export async function fetchCurrentUser(): Promise<AuthUser | null> {
+  try {
+    return await request("/api/v1/auth/me", { method: "GET" }, authUserSchema);
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 401) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export function devLogin(input: DevLoginInput): Promise<AuthUser> {
+  return request(
+    "/api/v1/auth/dev-login",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    authUserSchema,
+  );
+}
+
+export function logout(): Promise<void> {
+  return requestVoid("/api/v1/auth/logout", { method: "POST" });
+}
+
+export function fetchUsers(query: UserListQuery): Promise<UserList> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+
+  if (query.q) {
+    params.set("q", query.q);
+  }
+
+  if (query.role) {
+    params.set("role", query.role);
+  }
+
+  return request(`/api/v1/users?${params.toString()}`, { method: "GET" }, userListSchema);
+}
+
+export function updateUserRole(userId: string, role: SystemRole): Promise<AuthUser> {
+  return request(
+    `/api/v1/users/${userId}/role`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    },
+    authUserSchema,
+  );
+}
+
+export function updateUserStatus(userId: string, isActive: boolean): Promise<AuthUser> {
+  return request(
+    `/api/v1/users/${userId}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    },
+    authUserSchema,
+  );
+}
+
+export function fetchTerms(query: TermListQuery): Promise<TermList> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+
+  if (query.q) {
+    params.set("q", query.q);
+  }
+
+  return request(`/api/v1/terms?${params.toString()}`, { method: "GET" }, termListSchema);
+}
+
+export function createTerm(input: CreateTermInput): Promise<Term> {
+  return request(
+    "/api/v1/terms",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    termSchema,
+  );
+}
+
+export function updateTerm(termId: string, input: UpdateTermInput): Promise<Term> {
+  return request(
+    `/api/v1/terms/${termId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    termSchema,
+  );
+}
+
+export function fetchCourses(query: CourseListQuery): Promise<CourseList> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+
+  if (query.q) {
+    params.set("q", query.q);
+  }
+
+  if (query.termId) {
+    params.set("termId", query.termId);
+  }
+
+  return request(`/api/v1/courses?${params.toString()}`, { method: "GET" }, courseListSchema);
+}
+
+export function fetchCourse(courseId: string): Promise<Course> {
+  return request(`/api/v1/courses/${courseId}`, { method: "GET" }, courseSchema);
+}
+
+export function createCourse(input: CreateCourseInput): Promise<Course> {
+  return request(
+    "/api/v1/courses",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    courseSchema,
+  );
+}
+
+export function updateCourse(courseId: string, input: UpdateCourseInput): Promise<Course> {
+  return request(
+    `/api/v1/courses/${courseId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    courseSchema,
+  );
+}

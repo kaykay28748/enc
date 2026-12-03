@@ -1,0 +1,276 @@
+import type {
+  AuthUser,
+  Course,
+  CourseList,
+  CourseListQuery,
+  CreateCourseInput,
+  UpdateCourseInput,
+} from "@enc/contracts";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service.js";
+import { courseInclude, toCourse } from "./course.mapper.js";
+
+@Injectable()
+export class CoursesService {
+  private readonly logger = new Logger(CoursesService.name);
+
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async list(actor: AuthUser, query: CourseListQuery): Promise<CourseList> {
+    const where = this.visibilityWhere(actor);
+
+    if (query.termId) {
+      where.termId = query.termId;
+    }
+
+    if (query.q) {
+      where.OR = [
+        { code: { contains: query.q, mode: "insensitive" } },
+        { title: { contains: query.q, mode: "insensitive" } },
+      ];
+    }
+
+    const [courses, total] = await this.prisma.$transaction([
+      this.prisma.course.findMany({
+        where,
+        include: courseInclude,
+        orderBy: [{ term: { startsAt: "desc" } }, { code: "asc" }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.course.count({ where }),
+    ]);
+
+    return {
+      items: courses.map(toCourse),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  async get(actor: AuthUser, courseId: string): Promise<Course> {
+    const course = await this.prisma.course.findFirst({
+      where: {
+        ...this.visibilityWhere(actor),
+        id: courseId,
+      },
+      include: courseInclude,
+    });
+
+    if (!course) {
+      throw new NotFoundException("Course not found.");
+    }
+
+    return toCourse(course);
+  }
+
+  async create(actor: AuthUser, input: CreateCourseInput): Promise<Course> {
+    await this.assertTermExists(input.termId);
+    const instructorId = await this.resolveInstructorForCreate(actor, input.instructorId);
+
+    try {
+      const course = await this.prisma.course.create({
+        data: {
+          termId: input.termId,
+          code: input.code,
+          title: input.title,
+          description: input.description ?? null,
+          instructorId,
+        },
+        include: courseInclude,
+      });
+
+      await this.recordAudit(actor.id, "course.created", course.id, {
+        termId: course.termId,
+        code: course.code,
+        title: course.title,
+        instructorId: course.instructorId,
+      });
+
+      return toCourse(course);
+    } catch (error) {
+      this.rethrowDuplicateCode(error);
+      throw error;
+    }
+  }
+
+  async update(actor: AuthUser, courseId: string, input: UpdateCourseInput): Promise<Course> {
+    const existing = await this.findEditableCourse(actor, courseId);
+    await this.assertTermExists(input.termId);
+    const instructorId = await this.resolveInstructorForUpdate(actor, existing, input.instructorId);
+
+    try {
+      const course = await this.prisma.course.update({
+        where: { id: courseId },
+        data: {
+          termId: input.termId,
+          code: input.code,
+          title: input.title,
+          description: input.description ?? null,
+          instructorId,
+        },
+        include: courseInclude,
+      });
+
+      await this.recordAudit(actor.id, "course.updated", course.id, {
+        before: {
+          termId: existing.termId,
+          code: existing.code,
+          title: existing.title,
+          description: existing.description,
+          instructorId: existing.instructorId,
+        },
+        after: {
+          termId: course.termId,
+          code: course.code,
+          title: course.title,
+          description: course.description,
+          instructorId: course.instructorId,
+        },
+      });
+
+      return toCourse(course);
+    } catch (error) {
+      this.rethrowDuplicateCode(error);
+      throw error;
+    }
+  }
+
+  private visibilityWhere(actor: AuthUser): Prisma.CourseWhereInput {
+    if (actor.systemRole === "ADMIN") {
+      return {};
+    }
+
+    if (actor.systemRole === "INSTRUCTOR") {
+      return { instructorId: actor.id };
+    }
+
+    return {
+      enrollments: {
+        some: {
+          userId: actor.id,
+          status: "ACTIVE",
+        },
+      },
+    };
+  }
+
+  private async findEditableCourse(actor: AuthUser, courseId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+    });
+
+    if (!course) {
+      throw new NotFoundException("Course not found.");
+    }
+
+    if (actor.systemRole === "INSTRUCTOR" && course.instructorId !== actor.id) {
+      throw new ForbiddenException("You can only edit courses assigned to you.");
+    }
+
+    return course;
+  }
+
+  private async resolveInstructorForCreate(
+    actor: AuthUser,
+    requestedInstructorId?: string,
+  ): Promise<string> {
+    if (actor.systemRole === "INSTRUCTOR") {
+      if (requestedInstructorId && requestedInstructorId !== actor.id) {
+        throw new ForbiddenException("Instructors can only create courses assigned to themselves.");
+      }
+
+      return actor.id;
+    }
+
+    const instructorId = requestedInstructorId ?? actor.id;
+    await this.assertInstructor(instructorId);
+    return instructorId;
+  }
+
+  private async resolveInstructorForUpdate(
+    actor: AuthUser,
+    existing: { instructorId: string },
+    requestedInstructorId?: string,
+  ): Promise<string> {
+    if (actor.systemRole === "INSTRUCTOR") {
+      if (requestedInstructorId && requestedInstructorId !== existing.instructorId) {
+        throw new ForbiddenException("Instructors cannot reassign courses.");
+      }
+
+      return existing.instructorId;
+    }
+
+    const instructorId = requestedInstructorId ?? existing.instructorId;
+    await this.assertInstructor(instructorId);
+    return instructorId;
+  }
+
+  private async assertTermExists(termId: string): Promise<void> {
+    const term = await this.prisma.term.findUnique({
+      where: { id: termId },
+      select: { id: true },
+    });
+
+    if (!term) {
+      throw new BadRequestException("Select an existing term.");
+    }
+  }
+
+  private async assertInstructor(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        isActive: true,
+        systemRole: true,
+      },
+    });
+
+    if (!user?.isActive || user.systemRole === "STUDENT") {
+      throw new BadRequestException("Select an active instructor or administrator.");
+    }
+  }
+
+  private rethrowDuplicateCode(error: unknown): void {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2002"
+    ) {
+      throw new ConflictException("A course with this code already exists in the term.");
+    }
+  }
+
+  private async recordAudit(
+    actorId: string,
+    action: string,
+    entityId: string,
+    metadata: Prisma.InputJsonValue,
+  ): Promise<void> {
+    try {
+      await this.prisma.auditEvent.create({
+        data: {
+          actorId,
+          action,
+          entityType: "Course",
+          entityId,
+          metadata,
+        },
+      });
+    } catch (error) {
+      this.logger.warn(`Could not write audit event: ${(error as Error).message}`);
+    }
+  }
+}

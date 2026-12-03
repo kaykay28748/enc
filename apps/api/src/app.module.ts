@@ -1,0 +1,31 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { AuthModule } from "./auth/auth.module.js";
+import { AdminBootstrapService } from "./bootstrap/admin-bootstrap.service.js";
+import { validateEnv } from "./config/env.js";
+import { CoursesModule } from "./courses/courses.module.js";
+import { HealthModule } from "./health/health.module.js";
+import { PrismaModule } from "./prisma/prisma.module.js";
+import { RedisModule } from "./redis/redis.module.js";
+import { TermsModule } from "./terms/terms.module.js";
+import { UsersModule } from "./users/users.module.js";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      envFilePath: [".env", "../../.env"],
+      validate: validateEnv,
+    }),
+    PrismaModule,
+    RedisModule,
+    AuthModule,
+    UsersModule,
+    TermsModule,
+    CoursesModule,
+    HealthModule,
+  ],
+  providers: [AdminBootstrapService],
+})
+export class AppModule {}

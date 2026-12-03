@@ -1,0 +1,473 @@
+import type { Course, CreateCourseInput, CreateTermInput, Term } from "@enc/contracts";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  BookOpen,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
+import { useDeferredValue, useState } from "react";
+import { useCurrentUser } from "../auth/auth-hooks";
+import { CourseForm } from "../components/courses/CourseForm";
+import { TermForm } from "../components/courses/TermForm";
+import {
+  createCourse,
+  createTerm,
+  fetchCourses,
+  fetchTerms,
+  fetchUsers,
+  updateCourse,
+  updateTerm,
+} from "../lib/api";
+import { formatDateRange } from "../lib/dates";
+import { canManageCourses } from "../lib/roles";
+
+const pageSize = 20;
+
+type TermEditor = Term | "new" | null;
+type CourseEditor = Course | "new" | null;
+
+export function Courses() {
+  const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
+  const [search, setSearch] = useState("");
+  const [termFilter, setTermFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [termEditor, setTermEditor] = useState<TermEditor>(null);
+  const [courseEditor, setCourseEditor] = useState<CourseEditor>(null);
+  const deferredSearch = useDeferredValue(search);
+  const isAdmin = user?.systemRole === "ADMIN";
+  const canManage = canManageCourses(user?.systemRole);
+
+  const terms = useQuery({
+    queryKey: ["terms", "all"],
+    queryFn: () => fetchTerms({ page: 1, pageSize: 100 }),
+    staleTime: 60_000,
+  });
+
+  const courses = useQuery({
+    queryKey: ["courses", deferredSearch, termFilter, page],
+    queryFn: () =>
+      fetchCourses({
+        q: deferredSearch.trim() || undefined,
+        termId: termFilter || undefined,
+        page,
+        pageSize,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  const users = useQuery({
+    queryKey: ["users", "course-instructors"],
+    queryFn: () => fetchUsers({ page: 1, pageSize: 100 }),
+    enabled: isAdmin,
+    staleTime: 60_000,
+  });
+
+  const termMutation = useMutation({
+    mutationFn: ({ termId, input }: { termId?: string; input: CreateTermInput }) =>
+      termId ? updateTerm(termId, input) : createTerm(input),
+    onSuccess: async () => {
+      setTermEditor(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["terms"] }),
+        queryClient.invalidateQueries({ queryKey: ["courses"] }),
+      ]);
+    },
+  });
+
+  const courseMutation = useMutation({
+    mutationFn: ({ courseId, input }: { courseId?: string; input: CreateCourseInput }) =>
+      courseId ? updateCourse(courseId, input) : createCourse(input),
+    onSuccess: async () => {
+      setCourseEditor(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["courses"] }),
+        queryClient.invalidateQueries({ queryKey: ["terms"] }),
+      ]);
+    },
+  });
+
+  const termItems = terms.data?.items ?? [];
+  const instructorOptions = (users.data?.items ?? []).filter(
+    (candidate) => candidate.isActive && candidate.systemRole !== "STUDENT",
+  );
+
+  if (
+    user &&
+    user.systemRole !== "STUDENT" &&
+    !instructorOptions.some((candidate) => candidate.id === user.id)
+  ) {
+    instructorOptions.unshift(user);
+  }
+
+  const total = courses.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const firstItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastItem = Math.min(page * pageSize, total);
+  const editingTerm = termEditor && termEditor !== "new" ? termEditor : undefined;
+  const editingCourse = courseEditor && courseEditor !== "new" ? courseEditor : undefined;
+  const termError = termMutation.error instanceof Error ? termMutation.error.message : null;
+  const courseError = courseMutation.error instanceof Error ? courseMutation.error.message : null;
+
+  function openNewTerm() {
+    termMutation.reset();
+    setTermEditor("new");
+  }
+
+  function openTermEditor(term: Term) {
+    termMutation.reset();
+    setTermEditor(term);
+  }
+
+  function closeTermEditor() {
+    termMutation.reset();
+    setTermEditor(null);
+  }
+
+  function submitTerm(input: CreateTermInput) {
+    if (termEditor === "new") {
+      termMutation.mutate({ input });
+    } else if (termEditor) {
+      termMutation.mutate({ termId: termEditor.id, input });
+    }
+  }
+
+  function openNewCourse() {
+    courseMutation.reset();
+    setCourseEditor("new");
+  }
+
+  function openCourseEditor(course: Course) {
+    courseMutation.reset();
+    setCourseEditor(course);
+  }
+
+  function closeCourseEditor() {
+    courseMutation.reset();
+    setCourseEditor(null);
+  }
+
+  function submitCourse(input: CreateCourseInput) {
+    if (courseEditor === "new") {
+      courseMutation.mutate({ input });
+    } else if (courseEditor) {
+      courseMutation.mutate({ courseId: courseEditor.id, input });
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-sm font-medium text-teal-700">Catalog</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight">Terms and courses</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            {canManage
+              ? "Organize the academic calendar and the courses taught within it."
+              : "Browse the courses available to you."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+          <BookOpen aria-hidden="true" className="size-4 text-teal-600" />
+          {total} {total === 1 ? "course" : "courses"}
+        </div>
+      </div>
+
+      {isAdmin ? (
+        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div>
+              <h3 className="font-semibold">Terms</h3>
+              <p className="text-sm text-slate-500">Academic periods that courses belong to.</p>
+            </div>
+            <button
+              type="button"
+              onClick={openNewTerm}
+              className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Add term
+            </button>
+          </div>
+
+          {termEditor ? (
+            <TermForm
+              key={editingTerm?.id ?? "new"}
+              term={editingTerm}
+              isPending={termMutation.isPending}
+              error={termError}
+              onSubmit={submitTerm}
+              onCancel={closeTermEditor}
+            />
+          ) : null}
+
+          {terms.isError ? (
+            <div className="px-4 py-8 text-center text-sm text-red-700">
+              <p>{terms.error instanceof Error ? terms.error.message : "Could not load terms."}</p>
+              <button
+                type="button"
+                onClick={() => void terms.refetch()}
+                className="mt-3 font-medium text-teal-700 underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+
+          {terms.isPending ? (
+            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+              Loading terms
+            </div>
+          ) : null}
+
+          {termItems.length > 0 ? (
+            <ul className="divide-y divide-slate-100">
+              {termItems.map((term) => (
+                <li
+                  key={term.id}
+                  className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-teal-50 text-teal-700">
+                      <CalendarDays aria-hidden="true" className="size-4" />
+                    </span>
+                    <div>
+                      <p className="font-medium">{term.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {formatDateRange(term.startsAt, term.endsAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 sm:justify-end">
+                    <span className="text-xs text-slate-500">
+                      {term.courseCount} {term.courseCount === 1 ? "course" : "courses"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openTermEditor(term)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Pencil aria-hidden="true" className="size-3.5" />
+                      Edit
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {terms.isSuccess && termItems.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-slate-500">
+              No terms yet. Add one to start creating courses.
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              aria-label="Search courses"
+              placeholder="Search by code or title"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            />
+          </div>
+
+          <select
+            aria-label="Filter by term"
+            value={termFilter}
+            onChange={(event) => {
+              setTermFilter(event.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+          >
+            <option value="">All terms</option>
+            {termItems.map((term) => (
+              <option key={term.id} value={term.id}>
+                {term.name}
+              </option>
+            ))}
+          </select>
+
+          {canManage ? (
+            <button
+              type="button"
+              disabled={termItems.length === 0}
+              onClick={openNewCourse}
+              title={termItems.length === 0 ? "Create a term first" : undefined}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              New course
+            </button>
+          ) : null}
+        </div>
+
+        {courseEditor && termItems.length > 0 ? (
+          <CourseForm
+            key={editingCourse?.id ?? "new"}
+            course={editingCourse}
+            terms={termItems}
+            instructors={instructorOptions}
+            canAssignInstructor={isAdmin}
+            defaultInstructorId={user?.id}
+            isPending={courseMutation.isPending}
+            error={courseError}
+            onSubmit={submitCourse}
+            onCancel={closeCourseEditor}
+          />
+        ) : null}
+
+        {canManage && termItems.length === 0 && terms.isSuccess ? (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Create a term before adding courses.
+          </div>
+        ) : null}
+
+        {courses.isError ? (
+          <div className="px-4 py-12 text-center text-sm text-red-700">
+            <p>
+              {courses.error instanceof Error ? courses.error.message : "Could not load courses."}
+            </p>
+            <button
+              type="button"
+              onClick={() => void courses.refetch()}
+              className="mt-3 font-medium text-teal-700 underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
+                <tr>
+                  <th scope="col" className="px-4 py-3">
+                    Course
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Term
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Instructor
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Sections
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Enrollments
+                  </th>
+                  {canManage ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      Actions
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {courses.data?.items.map((course) => (
+                  <tr key={course.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">
+                        <span className="font-mono text-xs text-teal-700">{course.code}</span>{" "}
+                        {course.title}
+                      </p>
+                      {course.description ? (
+                        <p className="mt-1 line-clamp-1 max-w-md text-xs text-slate-500">
+                          {course.description}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{course.term.name}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-slate-700">{course.instructor.displayName}</p>
+                      <p className="text-xs text-slate-500">{course.instructor.email}</p>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{course.sectionCount}</td>
+                    <td className="px-4 py-3 text-slate-600">{course.enrollmentCount}</td>
+                    {canManage ? (
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openCourseEditor(course)}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <Pencil aria-hidden="true" className="size-3.5" />
+                          Edit
+                        </button>
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {courses.data && courses.data.items.length === 0 ? (
+              <div className="px-4 py-12 text-center text-sm text-slate-500">
+                {search || termFilter
+                  ? "No courses match these filters."
+                  : canManage
+                    ? "No courses yet. Create the first one."
+                    : "No courses are available yet."}
+              </div>
+            ) : null}
+
+            {courses.isPending ? (
+              <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
+                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                Loading courses
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
+          <p className="text-xs text-slate-500">
+            Showing {firstItem}-{lastItem} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1 || courses.isFetching}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
+              Previous
+            </button>
+            <span className="text-xs text-slate-500">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= totalPages || courses.isFetching}
+              onClick={() => setPage((current) => current + 1)}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

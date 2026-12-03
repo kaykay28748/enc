@@ -1,0 +1,36 @@
+{
+  "name": "enc-lms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A custom learning management system built with React, Vite, NestJS, and PostgreSQL.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check apps packages",
+    "format": "biome format --write apps packages",
+    "db:up": "docker compose -f infra/docker/compose.yaml up -d",
+    "db:down": "docker compose -f infra/docker/compose.yaml down",
+    "db:generate": "npm run prisma:generate --workspace @enc/api",
+    "db:migrate": "npm run prisma:migrate --workspace @enc/api",
+    "db:deploy": "npm run prisma:deploy --workspace @enc/api"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "npm@10.9.2"
+}
