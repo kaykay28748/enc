@@ -209,7 +209,9 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
         </label>
         <p className="mt-2 text-xs text-slate-500">
           Use numbered question headings (for example, “Question 1:”), one option per line like “A.
-          Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines.
+          Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines. For
+          fill-in-the-blank, put “_____” in the prompt; separate accepted alternatives with | and
+          separate multiple blanks with semicolons.
         </p>
       </div>
 
