@@ -111,6 +111,7 @@ describe("CoursesService", () => {
       expect.objectContaining({
         where: {
           archivedAt: null,
+          term: { archivedAt: null },
           enrollments: {
             some: {
               userId: student.id,
@@ -131,6 +132,7 @@ describe("CoursesService", () => {
       expect.objectContaining({
         where: {
           archivedAt: null,
+          term: { archivedAt: null },
           OR: [
             { instructorId: instructor.id },
             {
@@ -171,6 +173,7 @@ describe("CoursesService", () => {
       expect.objectContaining({
         where: {
           archivedAt: null,
+          term: { archivedAt: null },
           OR: expect.arrayContaining([
             { instructorId: instructor.id },
             expect.objectContaining({ enrollments: expect.any(Object) }),
