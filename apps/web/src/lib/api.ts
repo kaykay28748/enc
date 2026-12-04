@@ -1,14 +1,19 @@
 import {
   type ApiHealth,
+  type Assignment,
+  type AssignmentList,
   type AuthConfig,
   type AuthUser,
   apiErrorSchema,
   apiHealthSchema,
+  assignmentListSchema,
+  assignmentSchema,
   authConfigSchema,
   authUserSchema,
   type Course,
   type CourseList,
   type CourseListQuery,
+  type CreateAssignmentInput,
   type CreateCourseInput,
   type CreateEnrollmentInput,
   type CreateLessonInput,
@@ -27,6 +32,9 @@ import {
   enrollmentListSchema,
   enrollmentSchema,
   enrollmentSummarySchema,
+  type Gradebook,
+  type GradeSubmissionInput,
+  gradebookSchema,
   type Lesson,
   lessonSchema,
   type Module,
@@ -37,20 +45,24 @@ import {
   type ReorderModulesInput,
   type Section,
   type SectionList,
+  type SubmissionList,
   type SystemRole,
   sectionListSchema,
   sectionSchema,
+  submissionListSchema,
   type Term,
   type TermList,
   type TermListQuery,
   termListSchema,
   termSchema,
+  type UpdateAssignmentInput,
   type UpdateCourseInput,
   type UpdateEnrollmentInput,
   type UpdateLessonInput,
   type UpdateModuleInput,
   type UpdateSectionInput,
   type UpdateTermInput,
+  type UpsertSubmissionInput,
   type UserList,
   type UserListQuery,
   userListSchema,
@@ -481,4 +493,36 @@ export function deleteLesson(courseId: string, moduleId: string, lessonId: strin
   return requestVoid(`/api/v1/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`, {
     method: "DELETE",
   });
+}
+
+export function fetchAssignments(courseId: string): Promise<AssignmentList> {
+  return request(`/api/v1/courses/${courseId}/assignments`, { method: "GET" }, assignmentListSchema);
+}
+
+export function createAssignment(courseId: string, input: CreateAssignmentInput): Promise<Assignment> {
+  return request(`/api/v1/courses/${courseId}/assignments`, { method: "POST", body: JSON.stringify(input) }, assignmentSchema);
+}
+
+export function updateAssignment(courseId: string, assignmentId: string, input: UpdateAssignmentInput): Promise<Assignment> {
+  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}`, { method: "PATCH", body: JSON.stringify(input) }, assignmentSchema);
+}
+
+export function deleteAssignment(courseId: string, assignmentId: string): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/assignments/${assignmentId}`, { method: "DELETE" });
+}
+
+export function submitAssignment(courseId: string, assignmentId: string, input: UpsertSubmissionInput): Promise<{ id: string }> {
+  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submission`, { method: "PUT", body: JSON.stringify(input) }, { parse: (v: unknown) => v as { id: string } });
+}
+
+export function fetchSubmissions(courseId: string, assignmentId: string): Promise<SubmissionList> {
+  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions`, { method: "GET" }, submissionListSchema);
+}
+
+export function gradeSubmission(courseId: string, assignmentId: string, studentId: string, input: GradeSubmissionInput): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${studentId}/grade`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function fetchGradebook(courseId: string): Promise<Gradebook> {
+  return request(`/api/v1/courses/${courseId}/gradebook`, { method: "GET" }, gradebookSchema);
 }
