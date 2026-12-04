@@ -42,8 +42,8 @@ export class CsrfGuard implements CanActivate {
 
     return new Set(
       configuredOrigins
-        .map((origin) => origin.trim())
-        .filter(Boolean)
+        .map((origin) => origin?.trim() ?? "")
+        .filter((origin) => origin.length > 0)
         .map((origin) => {
           try {
             return new URL(origin).origin;

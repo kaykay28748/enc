@@ -244,6 +244,22 @@ describe("EnrollmentsService", () => {
     expect(result.status).toBe("INACTIVE");
   });
 
+  it("does not report enrollment success when the audit write fails", async () => {
+    const { service, prisma } = createService();
+    prisma.user.findUnique.mockResolvedValue({
+      id: studentId,
+      displayName: "Student",
+      isActive: true,
+      systemRole: "STUDENT",
+    });
+    prisma.enrollment.create.mockResolvedValue(enrollmentRecord());
+    prisma.auditEvent.create.mockRejectedValue(new Error("audit store unavailable"));
+
+    await expect(
+      service.create(admin, courseId, { userId: studentId, role: "STUDENT" }),
+    ).rejects.toThrow("audit store unavailable");
+  });
+
   it("uses the admin-only enrollment policy for candidate and write operations", async () => {
     const { service, courseAccess } = createService();
     courseAccess.assertCanManageEnrollments.mockRejectedValue(new Error("not allowed"));

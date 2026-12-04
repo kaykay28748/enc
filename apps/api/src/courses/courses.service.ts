@@ -280,5 +280,4 @@ export class CoursesService {
       throw new ConflictException("A course with this code already exists in the term.");
     }
   }
-
 }

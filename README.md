@@ -79,10 +79,12 @@ Current catalog endpoints:
 
 ## Sections and enrollment
 
-Administrators and the instructor assigned to a course manage its sections and roster from the course detail page.
+Administrators manage official course enrolments. The assigned instructor and active co-instructors can view the roster and manage course sections; roster writes are reserved for administrators.
 
 - Students see a course only while they have an active enrollment.
-- Course managers can enroll active users, assign optional sections, change course roles, and deactivate enrollments.
+- Administrators can enroll active users, assign optional sections, change course roles, and deactivate enrollments.
+- Instructors can view rosters for their courses but cannot change official enrolments.
+- Active co-instructors can access course teaching tools and view the roster after an administrator assigns that course role.
 - Course instructors cannot be assigned to system students; students are enrolled with the student course role.
 - Section names are unique within a course, and sections can only be deleted after enrollments are moved.
 - Enrollment, section, and visibility rules are enforced by the API.
@@ -96,9 +98,9 @@ Current section and enrollment endpoints:
 | `PATCH /api/v1/courses/:courseId/sections/:sectionId` | Renames a section; course manager only |
 | `DELETE /api/v1/courses/:courseId/sections/:sectionId` | Deletes an empty section; course manager only |
 | `GET /api/v1/courses/:courseId/enrollments` | Lists and filters the roster; course manager only |
-| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; course manager only |
-| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; course manager only |
-| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; administrator only |
+| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; administrator only |
+| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; administrator only |
 | `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
 
 ## Scripts

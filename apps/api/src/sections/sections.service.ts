@@ -12,7 +12,6 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { CourseAccessService } from "../courses/course-access.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -48,19 +47,12 @@ export class SectionsService {
             name: input.name,
           },
           include: sectionInclude,
-        },
-        await writeAuditEvent(
-          transaction,
-          actor.id,
-          "section.created",
-          "Section",
-          section.id,
-          {
-            courseId,
-            courseCode: course.code,
-            name: section.name,
-          },
-        );
+        });
+        await writeAuditEvent(transaction, actor.id, "section.created", "Section", section.id, {
+          courseId,
+          courseCode: course.code,
+          name: section.name,
+        });
 
         return toSection(section);
       });
@@ -89,19 +81,12 @@ export class SectionsService {
           include: sectionInclude,
         });
 
-        await writeAuditEvent(
-          transaction,
-          actor.id,
-          "section.updated",
-          "Section",
-          section.id,
-          {
-            courseId,
-            courseCode: course.code,
-            before: { name: existing.name },
-            after: { name: section.name },
-          },
-        );
+        await writeAuditEvent(transaction, actor.id, "section.updated", "Section", section.id, {
+          courseId,
+          courseCode: course.code,
+          before: { name: existing.name },
+          after: { name: section.name },
+        });
 
         return toSection(section);
       });
@@ -127,21 +112,19 @@ export class SectionsService {
           where: { id: sectionId },
         });
 
-        await writeAuditEvent(
-          transaction,
-          actor.id,
-          "section.deleted",
-          "Section",
-          sectionId,
-          {
-            courseId,
-            courseCode: course.code,
-            name: section.name,
-          },
-        );
+        await writeAuditEvent(transaction, actor.id, "section.deleted", "Section", sectionId, {
+          courseId,
+          courseCode: course.code,
+          name: section.name,
+        });
       });
     } catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2003"
+      ) {
         throw new BadRequestException(
           "Move enrollments to another section before deleting this section.",
         );
@@ -174,5 +157,4 @@ export class SectionsService {
       throw new ConflictException("A section with this name already exists in the course.");
     }
   }
-
 }

@@ -97,9 +97,9 @@ Current endpoints:
 | `PATCH /api/v1/courses/:courseId/sections/:sectionId` | Renames a section; course manager only |
 | `DELETE /api/v1/courses/:courseId/sections/:sectionId` | Deletes an empty section; course manager only |
 | `GET /api/v1/courses/:courseId/enrollments` | Lists and filters course enrollments; course manager only |
-| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; course manager only |
-| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; course manager only |
-| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; administrator only |
+| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; administrator only |
+| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; administrator only |
 | `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
 
 ### 2.3 Worker (`apps/worker`)
@@ -216,7 +216,7 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/components/courses/CourseForm.tsx` | Course create and edit form |
 | `src/components/courses/TermForm.tsx` | Term create and edit form |
 | `src/components/sections/SectionManager.tsx` | Section creation, editing, and empty-section deletion |
-| `src/components/enrollments/EnrollmentManager.tsx` | Candidate search, enrollment, section assignment, and roster status controls |
+| `src/components/enrollments/EnrollmentManager.tsx` | Roster viewing; administrator-only enrollment and status controls |
 | `src/pages/Login.tsx` | Development sign-in and SSO entry |
 | `src/pages/Dashboard.tsx` | Metrics, API health status, and next-milestone panel |
 | `src/pages/Courses.tsx` | Term management and course catalog |
@@ -398,9 +398,9 @@ Planned module folders under `src/`: `content`, `files`, `assignments`, `submiss
 - OIDC uses discovery, nonce, PKCE S256, one-time Redis transactions, and a browser-bound state cookie.
 - SSO account linking rejects unverified email claims and conflicting subjects.
 - Role changes prevent removing or deactivating the last active administrator.
-- Course visibility is filtered on the server: administrators see all courses, instructors see their own, and students see active enrollments.
+- Course visibility is filtered on the server: administrators see all courses; instructors see courses they own or are actively enrolled in; students see active enrollments.
 - Only administrators manage terms; instructors can only edit courses assigned to them and cannot reassign them.
-- Sections and enrollments are managed only by administrators or the instructor assigned to the course.
+- Administrators manage official enrollments; course owners and active co-instructors can view rosters and manage sections.
 - Enrollments are unique per course and user; inactive enrollments remove student course visibility without deleting history.
 - Enrolled sections must belong to the same course, and a section cannot be deleted while enrollments reference it.
 - System students cannot be enrolled under the course-instructor role.

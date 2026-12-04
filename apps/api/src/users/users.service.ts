@@ -7,8 +7,8 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { writeAuditEvent } from "../common/audit-event.js";
 import { toAuthUser } from "../auth/user.mapper.js";
+import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 @Injectable()
@@ -145,12 +145,7 @@ export class UsersService {
   }
 
   private rethrowSerializationConflict(error: unknown): void {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "P2034"
-    ) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
       throw new ConflictException(
         "Administrator records changed concurrently. Refresh and retry the operation.",
       );

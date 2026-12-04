@@ -296,5 +296,4 @@ export class EnrollmentsService {
       throw new ConflictException("This user is already enrolled in the course.");
     }
   }
-
 }

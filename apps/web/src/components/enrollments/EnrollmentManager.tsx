@@ -170,7 +170,9 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
         <div className="flex-1">
           <h3 className="font-semibold">Course roster</h3>
           <p className="text-sm text-slate-500">
-            Enroll students and co-instructors, assign sections, and control access.
+            {readOnly
+              ? "View enrolled students and co-instructors for this course."
+              : "Enroll users, assign sections, and control course access."}
           </p>
         </div>
         {!readOnly ? (
@@ -449,45 +451,45 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                       {readOnly ? (
                         courseRoleLabels[enrollment.role]
                       ) : (
-                      <select
-                        aria-label={`Course role for ${enrollment.user.displayName}`}
-                        value={enrollment.role}
-                        disabled={roleLocked || updateMutation.isPending}
-                        onChange={(event) =>
-                          updateRow(enrollment, { role: event.target.value as CourseRole })
-                        }
-                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
-                      >
-                        {courseRoles
-                          .filter((role) => role !== "INSTRUCTOR" || !roleLocked)
-                          .map((role) => (
-                            <option key={role} value={role}>
-                              {courseRoleLabels[role]}
-                            </option>
-                          ))}
-                      </select>
+                        <select
+                          aria-label={`Course role for ${enrollment.user.displayName}`}
+                          value={enrollment.role}
+                          disabled={roleLocked || updateMutation.isPending}
+                          onChange={(event) =>
+                            updateRow(enrollment, { role: event.target.value as CourseRole })
+                          }
+                          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
+                        >
+                          {courseRoles
+                            .filter((role) => role !== "INSTRUCTOR" || !roleLocked)
+                            .map((role) => (
+                              <option key={role} value={role}>
+                                {courseRoleLabels[role]}
+                              </option>
+                            ))}
+                        </select>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {readOnly ? (
-                        enrollment.section?.name ?? "No section"
+                        (enrollment.section?.name ?? "No section")
                       ) : (
-                      <select
-                        aria-label={`Section for ${enrollment.user.displayName}`}
-                        value={enrollment.sectionId ?? ""}
-                        disabled={updateMutation.isPending}
-                        onChange={(event) =>
-                          updateRow(enrollment, { sectionId: event.target.value || null })
-                        }
-                        className="min-w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
-                      >
-                        <option value="">No section</option>
-                        {sectionsList.map((section) => (
-                          <option key={section.id} value={section.id}>
-                            {section.name}
-                          </option>
-                        ))}
-                      </select>
+                        <select
+                          aria-label={`Section for ${enrollment.user.displayName}`}
+                          value={enrollment.sectionId ?? ""}
+                          disabled={updateMutation.isPending}
+                          onChange={(event) =>
+                            updateRow(enrollment, { sectionId: event.target.value || null })
+                          }
+                          className="min-w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
+                        >
+                          <option value="">No section</option>
+                          {sectionsList.map((section) => (
+                            <option key={section.id} value={section.id}>
+                              {section.name}
+                            </option>
+                          ))}
+                        </select>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -503,23 +505,23 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                       </span>
                     </td>
                     {!readOnly ? (
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={updateMutation.isPending}
-                        onClick={() =>
-                          updateRow(enrollment, {
-                            status: enrollment.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {rowPending ? (
-                          <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
-                        ) : null}
-                        {enrollment.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                      </button>
-                    </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={updateMutation.isPending}
+                          onClick={() =>
+                            updateRow(enrollment, {
+                              status: enrollment.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {rowPending ? (
+                            <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+                          ) : null}
+                          {enrollment.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                        </button>
+                      </td>
                     ) : null}
                   </tr>
                 );
@@ -531,7 +533,9 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             <div className="px-4 py-10 text-center text-sm text-slate-500">
               {search || statusFilter || roleFilter
                 ? "No enrollments match these filters."
-                : "No one is enrolled yet. Enroll the first user."}
+                : readOnly
+                  ? "No one is enrolled yet."
+                  : "No one is enrolled yet. Enroll the first user."}
             </div>
           ) : null}
 

@@ -74,7 +74,7 @@ describe("UsersService", () => {
     );
   });
 
-  it("rolls a user change back when its audit write fails", async () => {
+  it("fails the user change when its audit write fails", async () => {
     const { service, prisma } = createService();
     prisma.user.findUnique.mockResolvedValue({
       id: "22222222-2222-4222-8222-222222222222",

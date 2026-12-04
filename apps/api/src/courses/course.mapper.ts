@@ -3,26 +3,26 @@ import type { Prisma } from "@prisma/client";
 
 export function courseInclude(userId: string) {
   return {
-  term: true,
-  instructor: {
-    select: {
-      id: true,
-      displayName: true,
-      email: true,
+    term: true,
+    instructor: {
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+      },
     },
-  },
-  _count: {
-    select: {
-      sections: true,
-      enrollments: true,
+    _count: {
+      select: {
+        sections: true,
+        enrollments: true,
+      },
     },
-  },
-  enrollments: {
-    where: { userId, status: "ACTIVE" },
-    select: { role: true },
-    take: 1,
-  },
-} satisfies Prisma.CourseInclude;
+    enrollments: {
+      where: { userId, status: "ACTIVE" },
+      select: { role: true },
+      take: 1,
+    },
+  } satisfies Prisma.CourseInclude;
 }
 
 type CourseWithRelations = Prisma.CourseGetPayload<{
@@ -33,7 +33,8 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
   const isCourseInstructor =
     course.instructorId === actor.id ||
     course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR");
-  const canManageCourse = actor.systemRole === "ADMIN" || isCourseInstructor;
+  const canManageCourse =
+    actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor);
 
   return {
     id: course.id,

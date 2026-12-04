@@ -335,6 +335,83 @@ export const enrollmentSummarySchema = z.object({
 
 export type EnrollmentSummary = z.infer<typeof enrollmentSummarySchema>;
 
+export const contentStatusSchema = z.enum(["DRAFT", "PUBLISHED"]);
+
+export type ContentStatus = z.infer<typeof contentStatusSchema>;
+
+const lessonContentSchema = z.string().trim().max(50000);
+
+export const lessonSchema = z.object({
+  id: z.string().uuid(),
+  moduleId: z.string().uuid(),
+  title: z.string().min(1),
+  content: z.string(),
+  status: contentStatusSchema,
+  position: z.number().int().nonnegative(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type Lesson = z.infer<typeof lessonSchema>;
+
+export const moduleSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  title: z.string().min(1),
+  position: z.number().int().nonnegative(),
+  lessons: z.array(lessonSchema),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type Module = z.infer<typeof moduleSchema>;
+
+export const moduleListSchema = z.object({
+  items: z.array(moduleSchema),
+});
+
+export type ModuleList = z.infer<typeof moduleListSchema>;
+
+export const createModuleSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+});
+
+export type CreateModuleInput = z.infer<typeof createModuleSchema>;
+
+export const updateModuleSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+});
+
+export type UpdateModuleInput = z.infer<typeof updateModuleSchema>;
+
+export const reorderModulesSchema = z.object({
+  moduleIds: z.array(z.string().uuid()).min(1),
+});
+
+export type ReorderModulesInput = z.infer<typeof reorderModulesSchema>;
+
+export const createLessonSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  content: lessonContentSchema.default(""),
+  status: contentStatusSchema.default("DRAFT"),
+});
+
+export type CreateLessonInput = z.infer<typeof createLessonSchema>;
+
+export const updateLessonSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  content: lessonContentSchema,
+  status: contentStatusSchema,
+});
+
+export type UpdateLessonInput = z.infer<typeof updateLessonSchema>;
+
+export const reorderLessonsSchema = z.object({
+  lessonIds: z.array(z.string().uuid()).min(1),
+});
+
+export type ReorderLessonsInput = z.infer<typeof reorderLessonsSchema>;
+
 export const apiErrorSchema = z.object({
   statusCode: z.number().int(),
   message: z.union([z.string(), z.array(z.string())]),

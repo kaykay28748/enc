@@ -117,10 +117,7 @@ export function CourseDetail() {
         <div className="space-y-6">
           <SectionManager courseId={courseId} />
           {item.access.canViewRoster ? (
-            <EnrollmentManager
-              courseId={courseId}
-              readOnly={!item.access.canManageEnrollments}
-            />
+            <EnrollmentManager courseId={courseId} readOnly={!item.access.canManageEnrollments} />
           ) : null}
         </div>
       ) : (

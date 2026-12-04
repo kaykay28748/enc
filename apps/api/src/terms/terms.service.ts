@@ -142,5 +142,4 @@ export class TermsService {
       throw new ConflictException("A term with this name already exists.");
     }
   }
-
 }

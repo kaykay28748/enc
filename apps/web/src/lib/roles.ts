@@ -25,11 +25,3 @@ export const enrollmentStatusLabels: Record<EnrollmentStatus, string> = {
 export function canManageCourses(role: SystemRole | undefined): boolean {
   return role === "ADMIN" || role === "INSTRUCTOR";
 }
-
-export function canManageCourse(
-  role: SystemRole | undefined,
-  userId: string | undefined,
-  instructorId: string,
-): boolean {
-  return role === "ADMIN" || (role === "INSTRUCTOR" && userId === instructorId);
-}
