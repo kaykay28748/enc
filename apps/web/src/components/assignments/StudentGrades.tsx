@@ -40,9 +40,22 @@ export function StudentGrades({ courseId }: { courseId: string }) {
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-4 py-3">
-        <h3 className="font-semibold">My grades</h3>
-        <p className="text-sm text-slate-500">Your scores and feedback for this course.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-4 py-4">
+        <div>
+          <h3 className="font-semibold">My grades</h3>
+          <p className="text-sm text-slate-500">Your scores and feedback for this course.</p>
+        </div>
+        <div className="rounded-md bg-slate-50 px-4 py-3 text-sm">
+          <p className="text-slate-500">Course grade</p>
+          <p className="mt-1 font-semibold text-navy-900">
+            {percent !== null ? `${percent.toFixed(2)}%` : "Not yet available"}
+          </p>
+          <p className="text-xs text-slate-500">
+            {totalPossible > 0
+              ? `${totalScore} / ${totalPossible} points graded`
+              : "No graded items yet"}
+          </p>
+        </div>
       </div>
 
       {items.length === 0 ? (
