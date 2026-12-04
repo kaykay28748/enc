@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  ClipboardCheck,
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
@@ -17,6 +18,7 @@ const baseNavigation = [
   { label: "Dashboard", to: "/", icon: LayoutDashboard, adminOnly: false },
   { label: "Courses", to: "/courses", icon: BookOpen, adminOnly: false },
   { label: "Assignments", to: "/assignments", icon: ClipboardList, adminOnly: false },
+  { label: "Quizzes", to: "/quizzes", icon: ClipboardCheck, adminOnly: false },
   { label: "Gradebook", to: "/gradebook", icon: GraduationCap, adminOnly: false },
   { label: "Admin", to: "/admin", icon: Settings, adminOnly: true },
 ];

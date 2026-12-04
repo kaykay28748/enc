@@ -10,6 +10,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
+import { Quizzes } from "./pages/Quizzes";
 
 function AppLayout() {
   return (
@@ -45,6 +46,10 @@ const router = createBrowserRouter([
           {
             path: "assignments",
             element: <Assignments />,
+          },
+          {
+            path: "quizzes",
+            element: <Quizzes />,
           },
           {
             path: "gradebook",

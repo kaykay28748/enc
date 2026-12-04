@@ -266,8 +266,14 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                     <>
                       <button
                         type="button"
+                        disabled={(assessment.attemptCount ?? 0) > 0}
+                        title={
+                          (assessment.attemptCount ?? 0) > 0
+                            ? "Questions cannot be changed after an attempt has started."
+                            : undefined
+                        }
                         onClick={() => setEditorId(assessment.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -993,7 +999,7 @@ function AttemptHistory({
     );
   }
   if (attempts.data.items.length === 0) {
-    return <p className="mt-3 text-sm text-slate-500">No attempts have been submitted.</p>;
+    return <p className="mt-3 text-sm text-slate-500">No attempts yet.</p>;
   }
   return (
     <div className="mt-3 space-y-3 sm:ml-11">
@@ -1017,7 +1023,17 @@ function AttemptHistory({
                 : `${attempt.score}/${assessment.points}`}
             </span>
           </div>
-          {canManage && detail.data ? (
+          {canManage && attempt.status === "IN_PROGRESS" ? (
+            <p className="mt-2 text-xs text-slate-500">Waiting for the student to submit.</p>
+          ) : null}
+          {canManage && detail.isError ? (
+            <p role="alert" className="mt-2 text-xs text-red-700">
+              {detail.error instanceof Error
+                ? detail.error.message
+                : "Could not load question details for grading."}
+            </p>
+          ) : null}
+          {canManage && attempt.status !== "IN_PROGRESS" && detail.data ? (
             <AttemptGrader courseId={courseId} detail={detail.data} attempt={attempt} />
           ) : null}
         </div>
