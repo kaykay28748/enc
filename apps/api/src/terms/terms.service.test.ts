@@ -22,6 +22,9 @@ function createService() {
       create: vi.fn(),
       update: vi.fn(),
     },
+    course: {
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
     },
@@ -36,17 +39,19 @@ function createService() {
   };
 }
 
-function termRecord() {
+function termRecord(overrides: Record<string, unknown> = {}) {
   return {
     id: termId,
     name: "Fall 2026",
     startsAt: new Date("2026-08-15T00:00:00.000Z"),
     endsAt: new Date("2026-12-20T00:00:00.000Z"),
+    archivedAt: null,
     createdAt: new Date("2026-08-01T00:00:00.000Z"),
     updatedAt: new Date("2026-08-01T00:00:00.000Z"),
     _count: {
       courses: 0,
     },
+    ...overrides,
   };
 }
 
@@ -90,5 +95,22 @@ describe("TermsService", () => {
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(prisma.term.create).not.toHaveBeenCalled();
+  });
+
+  it("archives a term and its courses", async () => {
+    const { service, prisma } = createService();
+    vi.mocked(prisma.term.findUnique).mockResolvedValue(termRecord() as never);
+    vi.mocked(prisma.term.update).mockResolvedValue(
+      termRecord({ archivedAt: new Date("2026-12-04T00:00:00.000Z") }) as never,
+    );
+    vi.mocked(prisma.course.updateMany).mockResolvedValue({ count: 2 } as never);
+
+    const result = await service.setArchived(admin, termId, true);
+
+    expect(prisma.course.updateMany).toHaveBeenCalledWith({
+      where: { termId },
+      data: { archivedAt: expect.any(Date) },
+    });
+    expect(result.archivedAt).toBeTruthy();
   });
 });

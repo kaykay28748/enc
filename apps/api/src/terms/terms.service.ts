@@ -6,7 +6,7 @@ import type {
   TermListQuery,
   UpdateTermInput,
 } from "@enc/contracts";
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
