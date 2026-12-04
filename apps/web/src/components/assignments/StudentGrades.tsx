@@ -15,7 +15,7 @@ export function StudentGrades({ courseId }: { courseId: string }) {
 
   if (gradebook.isPending) {
     return (
-      <section className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-sm text-slate-500">
+      <section className="panel-surface px-4 py-10 text-sm text-slate-500">
         <div className="flex items-center justify-center gap-2">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading grades
@@ -39,7 +39,7 @@ export function StudentGrades({ courseId }: { courseId: string }) {
   const percent = totalPossible > 0 ? (totalScore / totalPossible) * 100 : null;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <section className="panel-surface overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-4 py-4">
         <div>
           <h3 className="font-semibold">My grades</h3>

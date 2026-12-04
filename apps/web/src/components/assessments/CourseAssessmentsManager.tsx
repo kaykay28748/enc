@@ -115,7 +115,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const error = [start.error, remove.error].find((value): value is Error => value instanceof Error);
 
   return (
-    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <section className="panel-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Tests &amp; quizzes</h3>

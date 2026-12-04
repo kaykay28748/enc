@@ -179,7 +179,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
   }
 
   return (
-    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <section className="panel-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Course content</h3>

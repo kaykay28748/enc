@@ -29,7 +29,7 @@ export function Quizzes() {
       </div>
 
       {courses.isPending ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-12 text-sm text-slate-500">
+        <div className="panel-surface flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading your courses
         </div>
@@ -43,7 +43,7 @@ export function Quizzes() {
         </div>
       ) : null}
       {courses.isSuccess && items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+        <div className="panel-surface px-4 py-10 text-center text-sm text-slate-500">
           You do not have access to any courses yet.
         </div>
       ) : null}

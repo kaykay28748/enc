@@ -17,7 +17,7 @@ export function CourseDetail() {
 
   if (!courseId) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white px-4 py-12 text-center text-sm text-slate-500">
+      <div className="panel-surface px-4 py-12 text-center text-sm text-slate-500">
         Course not found.
       </div>
     );
@@ -25,7 +25,7 @@ export function CourseDetail() {
 
   if (course.isPending) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-16 text-sm text-slate-500">
+      <div className="panel-surface flex items-center justify-center gap-2 px-4 py-16 text-sm text-slate-500">
         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
         Loading course
       </div>
@@ -34,7 +34,7 @@ export function CourseDetail() {
 
   if (course.isError) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white px-4 py-12 text-center">
+      <div className="panel-surface px-4 py-12 text-center">
         <p className="text-sm text-red-700">
           {course.error instanceof Error ? course.error.message : "Could not load this course."}
         </p>
@@ -60,7 +60,7 @@ export function CourseDetail() {
         <span className="font-mono text-xs text-slate-600">{item.code}</span>
       </div>
 
-      <section className="rounded-xl bg-navy-900 px-6 py-7 text-white sm:px-8">
+      <section className="rounded-lg bg-navy-900 px-6 py-7 text-white sm:px-8">
         <p className="text-sm font-medium text-white/70">{item.term.name}</p>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>

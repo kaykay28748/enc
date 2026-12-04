@@ -23,6 +23,12 @@
   --color-gold-700: #6d592f;
 }
 
+.panel-surface {
+  border: 1px solid var(--color-navy-200);
+  border-radius: 0.5rem;
+  background-color: white;
+}
+
 :root {
   color-scheme: light;
   font-family:

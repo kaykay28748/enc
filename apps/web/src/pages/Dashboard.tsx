@@ -46,7 +46,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
+      <section className="rounded-lg bg-navy-900 px-6 py-8 text-white sm:px-8">
         <p className="text-sm font-medium text-gold-300">Eastern Naval Command</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
@@ -62,7 +62,7 @@ export function Dashboard() {
         </h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {metrics.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="rounded-lg border border-slate-200 bg-white p-5">
+            <div key={label} className="panel-surface p-5">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-slate-500">{label}</p>
                 <Icon aria-hidden="true" className="size-4 text-slate-400" />
@@ -74,7 +74,7 @@ export function Dashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="panel-surface p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="font-semibold">System status</h2>
@@ -124,7 +124,7 @@ export function Dashboard() {
           ) : null}
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="panel-surface p-6">
           <h2 className="font-semibold">Quick access</h2>
           <ul className="mt-4 divide-y divide-slate-100">
             {shortcuts.map(({ label, to }) => (

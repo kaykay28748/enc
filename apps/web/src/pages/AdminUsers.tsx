@@ -93,7 +93,7 @@ export function AdminUsers() {
         </div>
       </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white">
+      <section className="panel-surface">
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search

@@ -31,7 +31,7 @@ export function Gradebook() {
       </div>
 
       {courses.isPending ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-14 text-sm text-slate-500">
+        <div className="panel-surface flex items-center justify-center gap-2 py-14 text-sm text-slate-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading courses
         </div>
@@ -60,7 +60,7 @@ export function Gradebook() {
 
       {!isStudent && items.length > 0 && selected ? (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="rounded-lg border border-slate-200 bg-white p-2">
+          <aside className="panel-surface p-2">
             <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-500">
               Courses
             </p>
@@ -104,7 +104,7 @@ export function Gradebook() {
       ) : null}
 
       {courses.data && items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+        <div className="panel-surface px-4 py-10 text-center text-sm text-slate-500">
           {isStudent ? "No courses available yet." : "No courses you can manage."}
         </div>
       ) : null}

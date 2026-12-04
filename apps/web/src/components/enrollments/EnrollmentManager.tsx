@@ -165,7 +165,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
   }
 
   return (
-    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <section className="panel-surface overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
         <div className="flex-1">
           <h3 className="font-semibold">Course roster</h3>

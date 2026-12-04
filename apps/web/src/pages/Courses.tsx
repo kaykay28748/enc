@@ -217,7 +217,7 @@ export function Courses() {
       </div>
 
       {isAdmin ? (
-        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <section className="panel-surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
             <div>
               <h3 className="font-semibold">Terms</h3>
@@ -354,7 +354,7 @@ export function Courses() {
         </section>
       ) : null}
 
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <section className="panel-surface overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search
