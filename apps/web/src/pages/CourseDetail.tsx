@@ -1,14 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { CourseAssignmentsManager } from "../components/assignments/CourseAssignmentsManager";
+import { CourseGradebook } from "../components/assignments/CourseGradebook";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
 import { fetchCourse } from "../lib/api";
 import { formatDateRange } from "../lib/dates";
+import { useCurrentUser } from "../auth/auth-hooks";
 
 export function CourseDetail() {
   const { courseId } = useParams();
+  const { data: user } = useCurrentUser();
   const course = useQuery({
     queryKey: ["courses", courseId],
     queryFn: () => fetchCourse(courseId ?? ""),
@@ -115,6 +119,8 @@ export function CourseDetail() {
       </section>
 
       <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+      <CourseAssignmentsManager courseId={courseId} canManage={item.access.canManageCourse} isStudent={user?.systemRole === "STUDENT"} />
+      {item.access.canManageCourse ? <CourseGradebook courseId={courseId} /> : null}
 
       {item.access.canManageCourse ? (
         <div className="space-y-6">
