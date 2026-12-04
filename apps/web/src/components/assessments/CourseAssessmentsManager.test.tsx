@@ -36,6 +36,9 @@ vi.mock("@tanstack/react-query", () => ({
         refetch: vi.fn(),
       };
     }
+    if (queryKey[0] === "questionPools") {
+      return { data: { items: [] }, isError: false, isPending: false, isSuccess: true };
+    }
     return { data: undefined, isError: false, isPending: false, isSuccess: true };
   },
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),

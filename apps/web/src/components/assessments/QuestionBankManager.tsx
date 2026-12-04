@@ -38,6 +38,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [importError, setImportError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
   const pools = useQuery({
     queryKey: ["questionPools", courseId],
     queryFn: () => fetchQuestionPools(courseId),
@@ -51,15 +52,18 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     },
   });
   const saveQuestions = useMutation({
-    mutationFn: (input: AddQuestionBankQuestionsInput) =>
+    mutationFn: ({ poolId, input }: { poolId: string; input: AddQuestionBankQuestionsInput }) =>
       addQuestionBankQuestions(courseId, poolId, input),
-    onSuccess: async () => {
+    onSuccess: async (created, { poolId: savedPoolId }) => {
+      setSavedCount(created.items.length);
       setQuestions([]);
       setWarnings([]);
       setImportError("");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["questionPools", courseId] }),
-        queryClient.invalidateQueries({ queryKey: ["questionBankQuestions", courseId, poolId] }),
+        queryClient.invalidateQueries({
+          queryKey: ["questionBankQuestions", courseId, savedPoolId],
+        }),
       ]);
     },
   });
@@ -72,6 +76,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     if (!file) return;
     setImportError("");
     setWarnings([]);
+    setSavedCount(0);
     setQuestions([]);
     setIsImporting(true);
     try {
@@ -97,7 +102,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     const input: AddQuestionBankQuestionsInput = {
       questions: questions.map(toBankQuestionInput),
     };
-    saveQuestions.mutate(input);
+    saveQuestions.mutate({ poolId, input });
   }
 
   return (
@@ -194,14 +199,19 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           />
         </label>
         <p className="mt-2 text-xs text-slate-500">
-          Use numbered question headings (for example, “Question 1:”), options like “A. Choice”,
-          and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines.
+          Use numbered question headings (for example, “Question 1:”), one option per line like
+          “A. Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines.
         </p>
       </div>
 
       {importError ? (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {importError}
+        </p>
+      ) : null}
+      {savedCount > 0 ? (
+        <p role="status" className="mt-3 text-sm text-emerald-700">
+          Added {savedCount} {savedCount === 1 ? "question" : "questions"} to the pool.
         </p>
       ) : null}
       {isImporting ? (

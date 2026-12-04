@@ -77,19 +77,24 @@ async function extractPdfText(data: ArrayBuffer): Promise<string> {
     import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const document = await pdfjs.getDocument({ data }).promise;
-  const pageTexts: string[] = [];
-  for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
-    const page = await document.getPage(pageNumber);
-    const content = await page.getTextContent();
-    pageTexts.push(
-      content.items
-        .filter((item) => "str" in item)
-        .map((item) => ("str" in item ? item.str : ""))
-        .join("\n"),
-    );
+  const loadingTask = pdfjs.getDocument({ data });
+  try {
+    const document = await loadingTask.promise;
+    const pageTexts: string[] = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pageTexts.push(
+        content.items
+          .filter((item) => "str" in item)
+          .map((item) => ("str" in item ? item.str : ""))
+          .join("\n"),
+      );
+    }
+    return pageTexts.join("\n");
+  } finally {
+    await loadingTask.destroy();
   }
-  return pageTexts.join("\n");
 }
 
 function parseQuestionBlock(
@@ -116,6 +121,9 @@ function parseQuestionBlock(
     }
     const answerMatch = answerLine.exec(line);
     if (answerMatch) {
+      if (answer !== undefined) {
+        warnings.push(`Question ${index + 1}: multiple answer lines; review the correct answer.`);
+      }
       answer = answerMatch[1].trim();
       continue;
     }
@@ -143,6 +151,9 @@ function parseQuestionBlock(
   }
 
   const optionsList = [...options.values()];
+  if (new Set(optionsList).size !== optionsList.length) {
+    warnings.push(`Question ${index + 1}: duplicate option text.`);
+  }
   let type: QuestionType = "SHORT_ANSWER";
   let correctAnswer: ImportedQuestion["correctAnswer"];
   if (
@@ -186,6 +197,9 @@ function parseQuestionBlock(
       if (resolved.some((value) => value === undefined)) {
         warnings.push(`Question ${index + 1}: answer did not match an option; choose it in preview.`);
       } else if (type === "MCQ_MULTI") {
+        if (new Set(validResolved).size !== validResolved.length) {
+          warnings.push(`Question ${index + 1}: duplicate correct answers.`);
+        }
         correctAnswer = validResolved;
       } else if (validResolved.length === 1) {
         correctAnswer = validResolved[0];
