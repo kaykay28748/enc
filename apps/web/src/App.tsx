@@ -3,12 +3,13 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
 import { AdminUsers } from "./pages/AdminUsers";
+import { Assignments } from "./pages/Assignments";
 import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
+import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
-import { Placeholder } from "./pages/Placeholder";
 
 function AppLayout() {
   return (
@@ -43,11 +44,11 @@ const router = createBrowserRouter([
           },
           {
             path: "assignments",
-            element: <Placeholder title="Assignments" />,
+            element: <Assignments />,
           },
           {
             path: "gradebook",
-            element: <Placeholder title="Gradebook" />,
+            element: <Gradebook />,
           },
           {
             path: "admin",
