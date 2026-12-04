@@ -165,7 +165,7 @@ export function Courses() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-teal-700">Catalog</p>
+          <p className="text-sm font-medium text-navy-700">Catalog</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">Terms and courses</h2>
           <p className="mt-1 text-sm text-slate-500">
             {canManage
@@ -174,7 +174,7 @@ export function Courses() {
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          <BookOpen aria-hidden="true" className="size-4 text-teal-600" />
+          <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
           {total} {total === 1 ? "course" : "courses"}
         </div>
       </div>
@@ -189,7 +189,7 @@ export function Courses() {
             <button
               type="button"
               onClick={openNewTerm}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
             >
               <Plus aria-hidden="true" className="size-4" />
               Add term
@@ -213,7 +213,7 @@ export function Courses() {
               <button
                 type="button"
                 onClick={() => void terms.refetch()}
-                className="mt-3 font-medium text-teal-700 underline"
+                className="mt-3 font-medium text-navy-700 underline"
               >
                 Try again
               </button>
@@ -235,7 +235,7 @@ export function Courses() {
                   className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-teal-50 text-teal-700">
+                    <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
                       <CalendarDays aria-hidden="true" className="size-4" />
                     </span>
                     <div>
@@ -287,7 +287,7 @@ export function Courses() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
             />
           </div>
 
@@ -298,7 +298,7 @@ export function Courses() {
               setTermFilter(event.target.value);
               setPage(1);
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           >
             <option value="">All terms</option>
             {termItems.map((term) => (
@@ -314,7 +314,7 @@ export function Courses() {
               disabled={termItems.length === 0}
               onClick={openNewCourse}
               title={termItems.length === 0 ? "Create a term first" : undefined}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="size-4" />
               New course
@@ -351,7 +351,7 @@ export function Courses() {
             <button
               type="button"
               onClick={() => void courses.refetch()}
-              className="mt-3 font-medium text-teal-700 underline"
+              className="mt-3 font-medium text-navy-700 underline"
             >
               Try again
             </button>
@@ -388,9 +388,9 @@ export function Courses() {
                       <p className="font-medium">
                         <Link
                           to={`/courses/${course.id}`}
-                          className="hover:text-teal-700 hover:underline"
+                          className="hover:text-navy-700 hover:underline"
                         >
-                          <span className="font-mono text-xs text-teal-700">{course.code}</span>{" "}
+                          <span className="font-mono text-xs text-navy-700">{course.code}</span>{" "}
                           {course.title}
                         </Link>
                       </p>

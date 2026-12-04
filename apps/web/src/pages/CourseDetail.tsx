@@ -49,7 +49,7 @@ export function CourseDetail() {
         </p>
         <Link
           to="/courses"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-teal-700 hover:text-teal-900"
+          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to courses
@@ -64,18 +64,18 @@ export function CourseDetail() {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-2 text-sm text-slate-500">
-        <Link to="/courses" className="font-medium text-teal-700 hover:text-teal-900">
+        <Link to="/courses" className="font-medium text-navy-700 hover:text-navy-900">
           Courses
         </Link>
         <span aria-hidden="true">/</span>
         <span className="font-mono text-xs text-slate-600">{item.code}</span>
       </div>
 
-      <section className="rounded-xl bg-slate-950 px-6 py-7 text-white sm:px-8">
-        <p className="text-sm font-medium text-teal-300">{item.term.name}</p>
+      <section className="rounded-xl bg-navy-900 px-6 py-7 text-white sm:px-8">
+        <p className="text-sm font-medium text-white/70">{item.term.name}</p>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="font-mono text-xs tracking-wide text-slate-400">{item.code}</p>
+            <p className="font-mono text-xs tracking-wide text-white/60">{item.code}</p>
             <h2 className="mt-1 max-w-3xl text-3xl font-semibold tracking-tight">{item.title}</h2>
           </div>
           <Link
@@ -87,36 +87,36 @@ export function CourseDetail() {
           </Link>
         </div>
         {item.description ? (
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-300">{item.description}</p>
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">{item.description}</p>
         ) : null}
 
         <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex items-start gap-2">
-            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
             <div>
-              <dt className="text-slate-400">Instructor</dt>
+              <dt className="text-white/60">Instructor</dt>
               <dd className="font-medium">{item.instructor.displayName}</dd>
-              <dd className="text-xs text-slate-400">{item.instructor.email}</dd>
+              <dd className="text-xs text-white/60">{item.instructor.email}</dd>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
             <div>
-              <dt className="text-slate-400">Term dates</dt>
+              <dt className="text-white/60">Term dates</dt>
               <dd className="font-medium">{formatDateRange(item.term.startsAt, item.term.endsAt)}</dd>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <Layers aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <Layers aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
             <div>
-              <dt className="text-slate-400">Sections</dt>
+              <dt className="text-white/60">Sections</dt>
               <dd className="font-medium">{item.sectionCount}</dd>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <Users aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <Users aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
             <div>
-              <dt className="text-slate-400">Enrollments</dt>
+              <dt className="text-white/60">Enrollments</dt>
               <dd className="font-medium">{item.enrollmentCount}</dd>
             </div>
           </div>

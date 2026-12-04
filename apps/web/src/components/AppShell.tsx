@@ -48,15 +48,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950 lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-screen bg-navy-50 text-navy-900 lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-slate-200 bg-white lg:min-h-screen lg:border-r lg:border-b-0">
         <div className="flex items-center gap-3 px-6 py-5">
-          <span className="grid size-9 place-items-center rounded-lg bg-slate-950 text-sm font-bold text-white">
+          <span className="grid size-9 place-items-center rounded-lg bg-navy-900 text-sm font-bold text-white">
             ENC
           </span>
           <div>
             <p className="text-sm font-semibold">ENC LMS</p>
-            <p className="text-xs text-slate-500">Learning platform</p>
+            <p className="text-xs text-slate-500">Eastern Naval Command</p>
           </div>
         </div>
 
@@ -70,8 +70,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 [
                   "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
                   isActive
-                    ? "bg-slate-100 text-slate-950"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
+                    ? "bg-navy-100 text-navy-900"
+                    : "text-slate-600 hover:bg-navy-50 hover:text-navy-900",
                 ].join(" ")
               }
             >
@@ -97,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="text-sm font-medium">{user?.displayName ?? "Loading"}</p>
                 <p className="text-xs text-slate-500">{user?.email ?? ""}</p>
               </div>
-              <div className="grid size-9 place-items-center rounded-full bg-teal-100 text-sm font-semibold text-teal-800">
+              <div className="grid size-9 place-items-center rounded-full bg-navy-100 text-sm font-semibold text-navy-800">
                 {user ? getInitials(user.displayName) : "?"}
               </div>
               <button
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Sign out"
                 disabled={signOut.isPending}
                 onClick={() => signOut.mutate()}
-                className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-950 disabled:opacity-50"
+                className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500 hover:bg-navy-50 hover:text-navy-900 disabled:opacity-50"
               >
                 <LogOut aria-hidden="true" className="size-4" />
               </button>

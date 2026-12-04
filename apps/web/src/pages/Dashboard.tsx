@@ -28,12 +28,12 @@ export function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-xl bg-slate-950 px-6 py-8 text-white sm:px-8">
-        <p className="text-sm font-medium text-teal-300">Catalog milestone</p>
+      <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
+        <p className="text-sm font-medium text-white/70">Catalog milestone</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">
           Terms and courses are now available. Next up: sections and enrollment.
         </p>
       </section>
@@ -112,7 +112,7 @@ export function Dashboard() {
             {["Sections and enrollment", "Content modules", "Assignments and grading"].map(
               (item) => (
                 <li key={item} className="flex items-center gap-3">
-                  <CheckCircle2 aria-hidden="true" className="size-4 text-teal-600" />
+                  <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
                   {item}
                 </li>
               ),
@@ -120,7 +120,7 @@ export function Dashboard() {
           </ul>
           <Link
             to="/courses"
-            className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-teal-700 hover:text-teal-900"
+            className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
           >
             Open courses
             <ArrowRight aria-hidden="true" className="size-4" />

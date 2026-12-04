@@ -116,7 +116,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
         <button
           type="button"
           onClick={openNewSection}
-          className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
         >
           <Plus aria-hidden="true" className="size-4" />
           Add section
@@ -141,14 +141,14 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="e.g. Lab A"
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={isSaving || !name.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving ? (
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -180,7 +180,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
           <button
             type="button"
             onClick={() => void sections.refetch()}
-            className="mt-3 font-medium text-teal-700 underline"
+            className="mt-3 font-medium text-navy-700 underline"
           >
             Try again
           </button>
@@ -202,7 +202,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
               className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-8 place-items-center rounded-md bg-teal-50 text-teal-700">
+                <span className="grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
                   <Layers aria-hidden="true" className="size-4" />
                 </span>
                 <div>

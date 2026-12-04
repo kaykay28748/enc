@@ -81,14 +81,14 @@ export function AdminUsers() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-teal-700">Administration</p>
+          <p className="text-sm font-medium text-navy-700">Administration</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">Users and roles</h2>
           <p className="mt-1 text-sm text-slate-500">
             Manage who can sign in and what they can access.
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          <ShieldCheck aria-hidden="true" className="size-4 text-teal-600" />
+          <ShieldCheck aria-hidden="true" className="size-4 text-navy-600" />
           {total} {total === 1 ? "account" : "accounts"}
         </div>
       </div>
@@ -109,7 +109,7 @@ export function AdminUsers() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
             />
           </div>
 
@@ -120,7 +120,7 @@ export function AdminUsers() {
               setRoleFilter(event.target.value as SystemRole | "");
               setPage(1);
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           >
             <option value="">All roles</option>
             {systemRoles.map((role) => (
@@ -145,7 +145,7 @@ export function AdminUsers() {
             <button
               type="button"
               onClick={() => void users.refetch()}
-              className="mt-3 text-sm font-medium text-teal-700 underline"
+              className="mt-3 text-sm font-medium text-navy-700 underline"
             >
               Try again
             </button>
@@ -193,7 +193,7 @@ export function AdminUsers() {
                               role: event.target.value as SystemRole,
                             })
                           }
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:opacity-60"
+                          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:opacity-60"
                         >
                           {systemRoles.map((role) => (
                             <option key={role} value={role}>

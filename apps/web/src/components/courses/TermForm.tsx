@@ -36,7 +36,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium text-slate-600 hover:text-slate-950"
+          className="text-sm font-medium text-slate-600 hover:text-navy-900"
         >
           Cancel
         </button>
@@ -51,7 +51,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Fall 2026"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -62,7 +62,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
             type="datetime-local"
             value={startsAt}
             onChange={(event) => setStartsAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -74,7 +74,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
             min={startsAt || undefined}
             value={endsAt}
             onChange={(event) => setEndsAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
       </div>
@@ -89,7 +89,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Saving" : term ? "Save changes" : "Create term"}
         </button>

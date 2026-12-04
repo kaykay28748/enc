@@ -188,7 +188,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
         <button
           type="button"
           onClick={showAdd ? closeAddForm : openAddForm}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
         >
           {showAdd ? (
             <X aria-hidden="true" className="size-4" />
@@ -202,17 +202,17 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
       {showAdd ? (
         <div className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-4">
           {selectedUser ? (
-            <div className="flex flex-col gap-3 rounded-md border border-teal-200 bg-teal-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-md border border-navy-200 bg-navy-50 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-medium text-teal-950">{selectedUser.displayName}</p>
-                <p className="text-xs text-teal-800">
+                <p className="font-medium text-navy-950">{selectedUser.displayName}</p>
+                <p className="text-xs text-navy-800">
                   {selectedUser.email} · {roleLabels[selectedUser.systemRole]}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="text-sm font-medium text-teal-800 underline"
+                className="text-sm font-medium text-navy-800 underline"
               >
                 Change user
               </button>
@@ -233,7 +233,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                   value={candidateSearch}
                   onChange={(event) => setCandidateSearch(event.target.value)}
                   placeholder="Search by name or email"
-                  className="w-full rounded-md border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-md border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 />
               </div>
 
@@ -292,7 +292,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                   value={newRole}
                   onChange={(event) => setNewRole(event.target.value as CourseRole)}
                   disabled={selectedUser.systemRole === "STUDENT"}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
                 >
                   {courseRoles
                     .filter(
@@ -311,7 +311,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                 <select
                   value={newSectionId}
                   onChange={(event) => setNewSectionId(event.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 >
                   <option value="">No section</option>
                   {sectionsList.map((section) => (
@@ -331,7 +331,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
               type="button"
               disabled={!selectedUser || createMutation.isPending}
               onClick={submitEnrollment}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {createMutation.isPending ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -359,7 +359,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
               setSearch(event.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </div>
         <select
@@ -369,7 +369,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
             setStatusFilter(event.target.value as EnrollmentStatus | "");
             setPage(1);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All statuses</option>
           {enrollmentStatuses.map((status) => (
@@ -385,7 +385,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
             setRoleFilter(event.target.value as CourseRole | "");
             setPage(1);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All roles</option>
           {courseRoles.map((role) => (
@@ -412,7 +412,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
           <button
             type="button"
             onClick={() => void enrollments.refetch()}
-            className="mt-3 font-medium text-teal-700 underline"
+            className="mt-3 font-medium text-navy-700 underline"
           >
             Try again
           </button>
@@ -461,7 +461,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                         onChange={(event) =>
                           updateRow(enrollment, { role: event.target.value as CourseRole })
                         }
-                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
                       >
                         {courseRoles
                           .filter((role) => role !== "INSTRUCTOR" || !roleLocked)
@@ -480,7 +480,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                         onChange={(event) =>
                           updateRow(enrollment, { sectionId: event.target.value || null })
                         }
-                        className="min-w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+                        className="min-w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
                       >
                         <option value="">No section</option>
                         {sectionsList.map((section) => (

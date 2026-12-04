@@ -11,7 +11,7 @@ export function Placeholder({ title }: { title: string }) {
       </p>
       <Link
         to="/"
-        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-teal-700 hover:text-teal-900"
+        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
         Back to dashboard

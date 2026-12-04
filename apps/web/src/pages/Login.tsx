@@ -40,36 +40,36 @@ export function Login() {
   const ssoError = searchParams.has("sso_error");
 
   return (
-    <main className="grid min-h-screen bg-slate-950 lg:grid-cols-[1.1fr_1fr]">
+    <main className="grid min-h-screen bg-navy-900 lg:grid-cols-[1.1fr_1fr]">
       <section className="hidden flex-col justify-between px-12 py-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-lg bg-white text-sm font-bold text-slate-950">
+          <span className="grid size-10 place-items-center rounded-lg bg-white text-sm font-bold text-navy-900">
             ENC
           </span>
           <div>
             <p className="text-sm font-semibold">ENC LMS</p>
-            <p className="text-xs text-slate-400">Learning platform</p>
+            <p className="text-xs text-white/60">Eastern Naval Command</p>
           </div>
         </div>
 
         <div className="max-w-xl">
-          <p className="text-sm font-medium text-teal-300">Identity milestone</p>
+          <p className="text-sm font-medium text-white/70">Identity milestone</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight">
             One account for every learner and instructor.
           </h1>
-          <p className="mt-4 text-sm leading-6 text-slate-300">
+          <p className="mt-4 text-sm leading-6 text-white/80">
             Sign in with your institution identity to reach courses, assignments, and grades. Local
             development sign-in is available until SSO is connected.
           </p>
         </div>
 
-        <p className="text-xs text-slate-500">Secure sessions are stored server-side in Redis.</p>
+        <p className="text-xs text-white/50">Secure sessions are stored server-side in Redis.</p>
       </section>
 
-      <section className="flex items-center justify-center bg-slate-50 px-6 py-12">
+      <section className="flex items-center justify-center bg-navy-50 px-6 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="grid size-9 place-items-center rounded-lg bg-slate-950 text-sm font-bold text-white">
+            <span className="grid size-9 place-items-center rounded-lg bg-navy-900 text-sm font-bold text-white">
               ENC
             </span>
             <p className="font-semibold">ENC LMS</p>
@@ -77,7 +77,7 @@ export function Login() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-full bg-teal-50 text-teal-700">
+              <span className="grid size-9 place-items-center rounded-full bg-navy-50 text-navy-700">
                 <LockKeyhole aria-hidden="true" className="size-4" />
               </span>
               <div>
@@ -96,7 +96,7 @@ export function Login() {
             {authConfig.data?.ssoEnabled ? (
               <a
                 href="/api/v1/auth/sso/start"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-800"
               >
                 Continue with institution SSO
                 <ArrowRight aria-hidden="true" className="size-4" />
@@ -121,7 +121,7 @@ export function Login() {
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                    className="mt-1.5 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                   />
                 </div>
 
@@ -135,7 +135,7 @@ export function Login() {
                     required
                     value={displayName}
                     onChange={(event) => setDisplayName(event.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                    className="mt-1.5 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                   />
                 </div>
 
@@ -147,7 +147,7 @@ export function Login() {
                     id="role"
                     value={role}
                     onChange={(event) => setRole(event.target.value as SystemRole)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                    className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                   >
                     {systemRoles.map((value) => (
                       <option key={value} value={value}>
@@ -166,7 +166,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={login.isPending}
-                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-navy-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {login.isPending ? (
                     <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />

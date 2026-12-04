@@ -8,7 +8,7 @@ export function RequireAuth() {
 
   if (isPending) {
     return (
-      <div className="grid min-h-screen place-items-center bg-slate-50 text-slate-500">
+      <div className="grid min-h-screen place-items-center bg-navy-50 text-slate-500">
         <div className="flex items-center gap-2 text-sm">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading your session
@@ -19,7 +19,7 @@ export function RequireAuth() {
 
   if (isError) {
     return (
-      <div className="grid min-h-screen place-items-center bg-slate-50 px-6">
+      <div className="grid min-h-screen place-items-center bg-navy-50 px-6">
         <div className="max-w-md rounded-lg border border-red-200 bg-white p-6 text-center">
           <h1 className="text-lg font-semibold">Could not reach the LMS API</h1>
           <p className="mt-2 text-sm text-slate-500">
@@ -28,7 +28,7 @@ export function RequireAuth() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="mt-5 rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white"
+            className="mt-5 rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white"
           >
             Try again
           </button>
