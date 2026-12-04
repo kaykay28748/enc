@@ -4,7 +4,7 @@ This guide covers the current instructor and student workflow for course assessm
 
 ## Where to find it
 
-Sign in as an instructor or administrator, open **Quizzes** in the main navigation, and select a course. The same **Tests & quizzes** section is available from the course page. Students use **Quizzes** to choose a course and take published assessments.
+Sign in as an instructor or administrator, open **Tests & quizzes** in the main navigation, and select a course. Students use **Tests & quizzes** to choose a course and take published assessments. Tests and quizzes are managed independently from course content.
 
 Instructors can create assessments, manage question pools, review student attempts, and grade written answers. Students can take published assessments and review their own attempts.
 

@@ -32,6 +32,9 @@ describe("AppShell", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", { name: "Quizzes" })).toHaveAttribute("href", "/quizzes");
+    expect(screen.getByRole("link", { name: "Tests & quizzes" })).toHaveAttribute(
+      "href",
+      "/quizzes",
+    );
   });
 });
