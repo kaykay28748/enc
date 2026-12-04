@@ -3,6 +3,7 @@ import type {
   AssessmentAttempt,
   AssessmentDetail,
   CreateAssessmentInput,
+  QuestionBankQuestion,
   QuestionType,
 } from "@enc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,14 +11,17 @@ import {
   CalendarClock,
   ClipboardCheck,
   Eye,
+  Library,
   LoaderCircle,
   Pencil,
   Plus,
   Trash2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  fetchQuestionBankQuestions,
+  fetchQuestionPools,
   createAssessment,
   deleteAssessment,
   fetchAssessment,
@@ -28,6 +32,7 @@ import {
   submitAssessmentAttempt,
   updateAssessment,
 } from "../../lib/api";
+import { QuestionBankManager } from "./QuestionBankManager.js";
 
 interface Props {
   courseId: string;
@@ -71,6 +76,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const queryClient = useQueryClient();
   const [editorId, setEditorId] = useState<string | "new" | null>(null);
   const [attemptsFor, setAttemptsFor] = useState<string | null>(null);
+  const [questionBankOpen, setQuestionBankOpen] = useState(false);
   const [activeAttempt, setActiveAttempt] = useState<ActiveAttempt | null>(null);
   const assessments = useQuery({
     queryKey: ["assessments", courseId],
@@ -118,16 +124,30 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
           </p>
         </div>
         {canManage ? (
-          <button
-            type="button"
-            onClick={() => setEditorId("new")}
-            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Create quiz
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setQuestionBankOpen((open) => !open)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Library aria-hidden="true" className="size-4" />
+              {questionBankOpen ? "Hide question bank" : "Question bank"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorId("new")}
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Create quiz
+            </button>
+          </div>
         ) : null}
       </div>
+
+      {canManage && questionBankOpen ? (
+        <QuestionBankManager courseId={courseId} onClose={() => setQuestionBankOpen(false)} />
+      ) : null}
 
       {error ? (
         <p
@@ -432,11 +452,27 @@ function AssessmentEditor({
   const [questions, setQuestions] = useState<QuestionDraft[]>(
     initial?.questions.map(toQuestionDraft) ?? [emptyQuestion()],
   );
+  const [selectedPoolId, setSelectedPoolId] = useState("");
   const save = useMutation({
     mutationFn: (input: CreateAssessmentInput) =>
       initial ? updateAssessment(courseId, initial.id, input) : createAssessment(courseId, input),
     onSuccess: onSaved,
   });
+  const questionPools = useQuery({
+    queryKey: ["questionPools", courseId],
+    queryFn: () => fetchQuestionPools(courseId),
+  });
+  const bankQuestions = useQuery({
+    queryKey: ["questionBankQuestions", courseId, selectedPoolId],
+    queryFn: () => fetchQuestionBankQuestions(courseId, selectedPoolId),
+    enabled: Boolean(selectedPoolId),
+  });
+
+  useEffect(() => {
+    if (!selectedPoolId && questionPools.data?.items[0]) {
+      setSelectedPoolId(questionPools.data.items[0].id);
+    }
+  }, [selectedPoolId, questionPools.data]);
 
   function updateQuestion(index: number, patch: Partial<QuestionDraft>) {
     setQuestions((current) =>
@@ -542,6 +578,23 @@ function AssessmentEditor({
       </div>
 
       <div className="space-y-3">
+        <QuestionBankPicker
+          pools={questionPools.data?.items ?? []}
+          selectedPoolId={selectedPoolId}
+          onPoolChange={(value) => setSelectedPoolId(value)}
+          questions={bankQuestions.data?.items ?? []}
+          isLoading={questionPools.isPending || bankQuestions.isPending}
+          error={
+            questionPools.error instanceof Error
+              ? questionPools.error.message
+              : bankQuestions.error instanceof Error
+                ? bankQuestions.error.message
+                : null
+          }
+          onAdd={(selected) =>
+            setQuestions((current) => [...current, ...selected.map(toQuestionDraftFromBank)])
+          }
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-medium text-slate-900">Questions</h4>
@@ -740,6 +793,129 @@ function AssessmentEditor({
       </div>
     </form>
   );
+}
+
+function QuestionBankPicker({
+  pools,
+  selectedPoolId,
+  onPoolChange,
+  questions,
+  isLoading,
+  error,
+  onAdd,
+}: {
+  pools: Array<{ id: string; name: string; questionCount: number }>;
+  selectedPoolId: string;
+  onPoolChange: (poolId: string) => void;
+  questions: QuestionBankQuestion[];
+  isLoading: boolean;
+  error: string | null;
+  onAdd: (questions: QuestionBankQuestion[]) => void;
+}) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [selectedPoolId]);
+
+  const selectedQuestions = questions.filter((question) => selectedIds.includes(question.id));
+
+  return (
+    <section className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-52 flex-1 space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Add questions from the course bank</span>
+          <select
+            aria-label="Select question bank pool"
+            value={selectedPoolId}
+            onChange={(event) => onPoolChange(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          >
+            <option value="">Select a pool</option>
+            {pools.map((pool) => (
+              <option key={pool.id} value={pool.id}>
+                {pool.name} ({pool.questionCount})
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={!selectedQuestions.length}
+          onClick={() => {
+            onAdd(selectedQuestions);
+            setSelectedIds([]);
+          }}
+          className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Add selected ({selectedQuestions.length})
+        </button>
+      </div>
+      <p className="text-xs text-slate-500">
+        Added questions are copied into this quiz. Later edits to the pool will not change this
+        quiz.
+      </p>
+      {isLoading ? <p className="text-sm text-slate-500">Loading question bank...</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
+      {!isLoading && !error && !pools.length ? (
+        <p className="text-sm text-slate-500">Create a pool in the Question bank first.</p>
+      ) : null}
+      {!isLoading && selectedPoolId && !questions.length ? (
+        <p className="text-sm text-slate-500">This pool has no questions yet.</p>
+      ) : null}
+      {questions.length ? (
+        <ul className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-slate-100 p-2">
+          {questions.map((question) => (
+            <li key={question.id}>
+              <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-slate-50">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(question.id)}
+                  onChange={(event) =>
+                    setSelectedIds((current) =>
+                      event.target.checked
+                        ? [...current, question.id]
+                        : current.filter((id) => id !== question.id),
+                    )
+                  }
+                  className="mt-1"
+                />
+                <span className="min-w-0 flex-1 text-sm text-slate-800">{question.prompt}</span>
+                <span className="shrink-0 text-xs text-slate-500">
+                  {question.type.replace("_", " ")} · {question.points} pts
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function toQuestionDraftFromBank(question: QuestionBankQuestion): QuestionDraft {
+  const correctAnswer =
+    question.type === "TRUE_FALSE"
+      ? typeof question.correctAnswer === "boolean"
+        ? String(question.correctAnswer)
+        : ""
+      : Array.isArray(question.correctAnswer)
+        ? question.correctAnswer.join("\n")
+        : typeof question.correctAnswer === "string"
+          ? question.correctAnswer
+          : "";
+  return {
+    key: `bank-${question.id}-${nextQuestionKey++}`,
+    type: question.type,
+    prompt: question.prompt,
+    options: question.options?.join("\n") ?? "",
+    correctAnswer,
+    points: String(question.points),
+  };
 }
 
 function toQuestionDraft(question: AssessmentDetail["questions"][number]): QuestionDraft {

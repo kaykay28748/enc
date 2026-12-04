@@ -3,8 +3,10 @@ import type {
   AssessmentAttempt,
   AssessmentDetail,
   AssessmentList,
+  AddQuestionBankQuestionsInput,
   AttemptList,
   AuthUser,
+  CreateQuestionPoolInput,
   CreateAssessmentInput,
   CreateLessonInput,
   CreateModuleInput,
@@ -12,6 +14,8 @@ import type {
   Lesson,
   Module,
   ModuleList,
+  QuestionBankQuestionList,
+  QuestionPoolList,
   ReorderLessonsInput,
   ReorderModulesInput,
   SubmitAttemptInput,
@@ -351,6 +355,149 @@ export class ContentService {
         }),
       ),
     };
+  }
+
+  async listQuestionPools(actor: AuthUser, courseId: string): Promise<QuestionPoolList> {
+    await this.courseAccess.assertCanManage(actor, courseId);
+    const pools = await this.prisma.questionPool.findMany({
+      where: { courseId },
+      include: { _count: { select: { questions: true } } },
+      orderBy: { name: "asc" },
+    });
+    return {
+      items: pools.map((pool) => ({
+        id: pool.id,
+        courseId: pool.courseId,
+        name: pool.name,
+        questionCount: pool._count.questions,
+        createdAt: pool.createdAt.toISOString(),
+        updatedAt: pool.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async createQuestionPool(
+    actor: AuthUser,
+    courseId: string,
+    input: CreateQuestionPoolInput,
+  ): Promise<QuestionPoolList["items"][number]> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const existing = await this.prisma.questionPool.findFirst({
+      where: { courseId, name: input.name },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new BadRequestException("A question pool with this name already exists.");
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const pool = await transaction.questionPool.create({
+        data: { courseId, name: input.name },
+        include: { _count: { select: { questions: true } } },
+      });
+      await writeAuditEvent(transaction, actor.id, "question_pool.created", "QuestionPool", pool.id, {
+        courseId,
+        courseCode: course.code,
+        name: pool.name,
+      });
+      return {
+        id: pool.id,
+        courseId: pool.courseId,
+        name: pool.name,
+        questionCount: pool._count.questions,
+        createdAt: pool.createdAt.toISOString(),
+        updatedAt: pool.updatedAt.toISOString(),
+      };
+    });
+  }
+
+  async listQuestionBankQuestions(
+    actor: AuthUser,
+    courseId: string,
+    poolId: string,
+  ): Promise<QuestionBankQuestionList> {
+    await this.courseAccess.assertCanManage(actor, courseId);
+    const pool = await this.prisma.questionPool.findFirst({
+      where: { id: poolId, courseId },
+      select: { id: true },
+    });
+    if (!pool) throw new NotFoundException("Question pool not found.");
+
+    const questions = await this.prisma.questionBankQuestion.findMany({
+      where: { poolId },
+      orderBy: { createdAt: "asc" },
+    });
+    return {
+      items: questions.map((question) => ({
+        id: question.id,
+        poolId: question.poolId,
+        type: question.type,
+        prompt: question.prompt,
+        options: this.questionOptions(question.options),
+        correctAnswer: question.correctAnswer,
+        points: question.points,
+        createdAt: question.createdAt.toISOString(),
+        updatedAt: question.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async addQuestionBankQuestions(
+    actor: AuthUser,
+    courseId: string,
+    poolId: string,
+    input: AddQuestionBankQuestionsInput,
+  ): Promise<QuestionBankQuestionList> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const pool = await this.prisma.questionPool.findFirst({
+      where: { id: poolId, courseId },
+      select: { id: true },
+    });
+    if (!pool) throw new NotFoundException("Question pool not found.");
+    this.assertValidQuestions(input.questions);
+
+    return this.prisma.$transaction(async (transaction) => {
+      const created = [];
+      for (const question of input.questions) {
+        created.push(
+          await transaction.questionBankQuestion.create({
+            data: {
+              poolId,
+              type: question.type,
+              prompt: question.prompt,
+              options: question.options,
+              correctAnswer: this.toJsonInput(question.correctAnswer),
+              points: question.points,
+            },
+          }),
+        );
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "question_bank.imported",
+        "QuestionPool",
+        poolId,
+        {
+          courseId,
+          courseCode: course.code,
+          questionCount: created.length,
+        },
+      );
+      return {
+        items: created.map((question) => ({
+          id: question.id,
+          poolId: question.poolId,
+          type: question.type,
+          prompt: question.prompt,
+          options: this.questionOptions(question.options),
+          correctAnswer: question.correctAnswer,
+          points: question.points,
+          createdAt: question.createdAt.toISOString(),
+          updatedAt: question.updatedAt.toISOString(),
+        })),
+      };
+    });
   }
 
   async getAssessment(

@@ -577,6 +577,47 @@ const questionInputSchema = z.object({
   points: z.coerce.number().int().min(1).max(1000).default(1),
 });
 
+export const createQuestionPoolSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+});
+export type CreateQuestionPoolInput = z.infer<typeof createQuestionPoolSchema>;
+
+export const questionPoolSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  name: z.string().min(1),
+  questionCount: z.number().int().nonnegative(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type QuestionPool = z.infer<typeof questionPoolSchema>;
+
+export const questionPoolListSchema = z.object({ items: z.array(questionPoolSchema) });
+export type QuestionPoolList = z.infer<typeof questionPoolListSchema>;
+
+export const questionBankQuestionSchema = z.object({
+  id: z.string().uuid(),
+  poolId: z.string().uuid(),
+  type: questionTypeSchema,
+  prompt: z.string().min(1),
+  options: z.array(z.string()).nullable(),
+  correctAnswer: z.unknown().nullable().optional(),
+  points: z.number().int().positive(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type QuestionBankQuestion = z.infer<typeof questionBankQuestionSchema>;
+
+export const questionBankQuestionListSchema = z.object({
+  items: z.array(questionBankQuestionSchema),
+});
+export type QuestionBankQuestionList = z.infer<typeof questionBankQuestionListSchema>;
+
+export const addQuestionBankQuestionsSchema = z.object({
+  questions: z.array(questionInputSchema).min(1).max(100),
+});
+export type AddQuestionBankQuestionsInput = z.infer<typeof addQuestionBankQuestionsSchema>;
+
 export const createAssessmentSchema = z.object({
   title: z.string().trim().min(1).max(160),
   instructions: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(20000).nullable().optional()),

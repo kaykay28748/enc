@@ -41,6 +41,8 @@ function makeService(overrides: Record<string, unknown> = {}) {
       findUnique: vi.fn(),
     },
     assessmentQuestion: { deleteMany: vi.fn() },
+    questionPool: { create: vi.fn() },
+    questionBankQuestion: { create: vi.fn() },
     assessmentAttempt: {
       create: vi.fn(),
       update: vi.fn(),
@@ -79,6 +81,8 @@ function makeService(overrides: Record<string, unknown> = {}) {
       findFirst: vi.fn(),
     },
     assessment: { findMany: vi.fn(), findUnique: vi.fn() },
+    questionPool: { findMany: vi.fn(), findFirst: vi.fn() },
+    questionBankQuestion: { findMany: vi.fn() },
     assessmentAttempt: {
       findFirst: vi.fn(),
       count: vi.fn(),
@@ -142,6 +146,13 @@ function makeAssessment(overrides: Record<string, unknown> = {}) {
 }
 
 describe("ContentService", () => {
+  it("returns an empty question-pool list for a course with no pools", async () => {
+    const { service, prisma } = makeService();
+    prisma.questionPool.findMany.mockResolvedValue([]);
+
+    await expect(service.listQuestionPools(actor, courseId)).resolves.toEqual({ items: [] });
+  });
+
   it("lists published-only content for students", async () => {
     const { service, prisma } = makeService();
     prisma.course.findFirst.mockResolvedValue({ id: courseId });

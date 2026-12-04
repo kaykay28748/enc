@@ -94,6 +94,7 @@ model Course {
   modules       Module[]
   assignments   Assignment[]
   assessments   Assessment[]
+  questionPools QuestionPool[]
   gradebook     GradebookItem[]
   announcements Announcement[]
 
@@ -267,6 +268,36 @@ model AssessmentQuestion {
   answers    AttemptAnswer[]
 
   @@unique([assessmentId, position])
+}
+
+model QuestionPool {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course    Course               @relation(fields: [courseId], references: [id])
+  questions QuestionBankQuestion[]
+
+  @@unique([courseId, name])
+  @@index([courseId])
+}
+
+model QuestionBankQuestion {
+  id            String       @id @default(uuid()) @db.Uuid
+  poolId        String       @db.Uuid
+  type          QuestionType
+  prompt        String       @db.Text
+  options       Json?
+  correctAnswer Json?
+  points        Int          @default(1)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  pool QuestionPool @relation(fields: [poolId], references: [id])
+
+  @@index([poolId, createdAt])
 }
 
 model AssessmentAttempt {

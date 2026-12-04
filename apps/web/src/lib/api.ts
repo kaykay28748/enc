@@ -13,6 +13,7 @@ import {
   assessmentAttemptSchema,
   assessmentDetailSchema,
   assessmentListSchema,
+  addQuestionBankQuestionsSchema,
   assignmentListSchema,
   assignmentSchema,
   attemptListSchema,
@@ -22,6 +23,7 @@ import {
   type CourseList,
   type CourseListQuery,
   type CreateAssessmentInput,
+  type CreateQuestionPoolInput,
   type CreateAssignmentInput,
   type CreateCourseInput,
   type CreateEnrollmentInput,
@@ -49,8 +51,15 @@ import {
   lessonSchema,
   type Module,
   type ModuleList,
+  type AddQuestionBankQuestionsInput,
+  type QuestionBankQuestionList,
+  type QuestionPool,
+  type QuestionPoolList,
   moduleListSchema,
   moduleSchema,
+  questionBankQuestionListSchema,
+  questionPoolSchema,
+  questionPoolListSchema,
   type ReorderLessonsInput,
   type ReorderModulesInput,
   type Section,
@@ -551,6 +560,48 @@ export function fetchAssessment(courseId: string, assessmentId: string): Promise
     `/api/v1/courses/${courseId}/assessments/${assessmentId}`,
     { method: "GET" },
     assessmentDetailSchema,
+  );
+}
+
+export function fetchQuestionPools(courseId: string): Promise<QuestionPoolList> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools`,
+    { method: "GET" },
+    questionPoolListSchema,
+  );
+}
+
+export function createQuestionPool(
+  courseId: string,
+  input: CreateQuestionPoolInput,
+): Promise<QuestionPool> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools`,
+    { method: "POST", body: JSON.stringify(input) },
+    questionPoolSchema,
+  );
+}
+
+export function fetchQuestionBankQuestions(
+  courseId: string,
+  poolId: string,
+): Promise<QuestionBankQuestionList> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions`,
+    { method: "GET" },
+    questionBankQuestionListSchema,
+  );
+}
+
+export function addQuestionBankQuestions(
+  courseId: string,
+  poolId: string,
+  input: AddQuestionBankQuestionsInput,
+): Promise<QuestionBankQuestionList> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions`,
+    { method: "POST", body: JSON.stringify(input) },
+    questionBankQuestionListSchema,
   );
 }
 
