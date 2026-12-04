@@ -155,8 +155,9 @@ model Assignment {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  course      Course       @relation(fields: [courseId], references: [id])
-  submissions Submission[]
+  course        Course         @relation(fields: [courseId], references: [id])
+  submissions   Submission[]
+  gradebookItem GradebookItem?
 }
 
 model Submission {
@@ -174,16 +175,18 @@ model Submission {
 }
 
 model GradebookItem {
-  id        String   @id @default(uuid()) @db.Uuid
-  courseId  String   @db.Uuid
-  title     String
-  points    Int      @default(100)
-  position  Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(uuid()) @db.Uuid
+  courseId     String   @db.Uuid
+  assignmentId String?  @unique @db.Uuid
+  title        String
+  points       Int      @default(100)
+  position     Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  course Course  @relation(fields: [courseId], references: [id])
-  grades Grade[]
+  course     Course      @relation(fields: [courseId], references: [id])
+  assignment Assignment? @relation(fields: [assignmentId], references: [id])
+  grades     Grade[]
 
   @@unique([courseId, position])
 }

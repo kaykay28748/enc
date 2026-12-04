@@ -103,6 +103,28 @@ Current section and enrollment endpoints:
 | `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; administrator only |
 | `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
 
+## Course content
+
+Course managers build modules and lessons from the course detail page.
+
+- Managers can create, edit, reorder, and delete modules and lessons.
+- Lessons support draft/published status; students see only published lessons.
+- Reorder and content changes are validated and recorded in audit events.
+
+Current content endpoints:
+
+| Endpoint | Function |
+|---|---|
+| `GET /api/v1/courses/:courseId/modules` | Lists modules and lessons (published-only for students) |
+| `POST /api/v1/courses/:courseId/modules` | Creates a module; course manager only |
+| `PUT /api/v1/courses/:courseId/modules/reorder` | Reorders modules; course manager only |
+| `PATCH /api/v1/courses/:courseId/modules/:moduleId` | Updates a module; course manager only |
+| `DELETE /api/v1/courses/:courseId/modules/:moduleId` | Deletes a module and its lessons; course manager only |
+| `POST /api/v1/courses/:courseId/modules/:moduleId/lessons` | Creates a lesson; course manager only |
+| `PUT /api/v1/courses/:courseId/modules/:moduleId/lessons/reorder` | Reorders lessons; course manager only |
+| `PATCH /api/v1/courses/:courseId/modules/:moduleId/lessons/:lessonId` | Updates a lesson; course manager only |
+| `DELETE /api/v1/courses/:courseId/modules/:moduleId/lessons/:lessonId` | Deletes a lesson; course manager only |
+
 ## Scripts
 
 | Command | Function |
@@ -138,4 +160,4 @@ npm run db:migrate
 
 ## Status
 
-Authentication, catalog, and enrollment milestones are in place: Redis-backed sessions, development sign-in, OIDC SSO integration, role guards, administrator bootstrap, user management, academic terms, courses, sections, enrollment, and a navy-and-white role-aware web app. The next milestone is course content.
+Authentication, catalog, enrollment, and course-content milestones are in place: Redis-backed sessions, development sign-in, OIDC SSO integration, role guards, administrator bootstrap, user management, academic terms, courses, sections, enrollment, course modules/lessons, and a navy-and-white role-aware web app. The next milestone is assignments and gradebook.

@@ -412,6 +412,148 @@ export const reorderLessonsSchema = z.object({
 
 export type ReorderLessonsInput = z.infer<typeof reorderLessonsSchema>;
 
+export const assignmentSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  title: z.string().min(1),
+  description: z.string().nullable(),
+  dueAt: z.string().datetime().nullable(),
+  points: z.number().int().positive(),
+  submissionCount: z.number().int().nonnegative().optional(),
+  gradedCount: z.number().int().nonnegative().optional(),
+  mySubmission: z
+    .object({
+      id: z.string().uuid(),
+      content: z.string().nullable(),
+      submittedAt: z.string().datetime(),
+      updatedAt: z.string().datetime(),
+      grade: z
+        .object({
+          score: z.number(),
+          feedback: z.string().nullable(),
+          gradedAt: z.string().datetime(),
+        })
+        .nullable(),
+    })
+    .nullable()
+    .optional(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type Assignment = z.infer<typeof assignmentSchema>;
+
+export const assignmentListSchema = z.object({
+  items: z.array(assignmentSchema),
+});
+
+export type AssignmentList = z.infer<typeof assignmentListSchema>;
+
+export const createAssignmentSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  description: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.string().trim().max(10000).nullable().optional(),
+  ),
+  dueAt: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.string().datetime({ offset: true }).nullable().optional(),
+  ),
+  points: z.coerce.number().int().min(1).max(10000).default(100),
+});
+
+export type CreateAssignmentInput = z.infer<typeof createAssignmentSchema>;
+
+export const updateAssignmentSchema = createAssignmentSchema;
+export type UpdateAssignmentInput = z.infer<typeof updateAssignmentSchema>;
+
+export const submissionSchema = z.object({
+  id: z.string().uuid(),
+  assignmentId: z.string().uuid(),
+  studentId: z.string().uuid(),
+  content: z.string().nullable(),
+  submittedAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+  student: z.object({
+    id: z.string().uuid(),
+    displayName: z.string().min(1),
+    email: z.string().email(),
+  }),
+  grade: z
+    .object({
+      score: z.number(),
+      feedback: z.string().nullable(),
+      gradedAt: z.string().datetime(),
+      gradedBy: z.object({ id: z.string().uuid(), displayName: z.string().min(1) }),
+    })
+    .nullable(),
+});
+
+export type Submission = z.infer<typeof submissionSchema>;
+
+export const submissionListSchema = z.object({
+  items: z.array(submissionSchema),
+});
+
+export type SubmissionList = z.infer<typeof submissionListSchema>;
+
+export const upsertSubmissionSchema = z.object({
+  content: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.string().trim().max(50000).nullable().optional(),
+  ),
+});
+
+export type UpsertSubmissionInput = z.infer<typeof upsertSubmissionSchema>;
+
+export const gradeSubmissionSchema = z.object({
+  score: z.coerce.number().min(0),
+  feedback: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.string().trim().max(10000).nullable().optional(),
+  ),
+});
+
+export type GradeSubmissionInput = z.infer<typeof gradeSubmissionSchema>;
+
+export const gradebookGradeSchema = z.object({
+  id: z.string().uuid(),
+  itemId: z.string().uuid(),
+  studentId: z.string().uuid(),
+  score: z.number(),
+  feedback: z.string().nullable(),
+  gradedAt: z.string().datetime(),
+});
+
+export type GradebookGrade = z.infer<typeof gradebookGradeSchema>;
+
+export const gradebookItemSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  assignmentId: z.string().uuid().nullable(),
+  title: z.string().min(1),
+  points: z.number().int().positive(),
+  position: z.number().int().nonnegative(),
+  grades: z.array(gradebookGradeSchema),
+});
+
+export type GradebookItem = z.infer<typeof gradebookItemSchema>;
+
+export const gradebookStudentSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string().min(1),
+  email: z.string().email(),
+});
+
+export type GradebookStudent = z.infer<typeof gradebookStudentSchema>;
+
+export const gradebookSchema = z.object({
+  items: z.array(gradebookItemSchema),
+  students: z.array(gradebookStudentSchema),
+});
+
+export type Gradebook = z.infer<typeof gradebookSchema>;
+
 export const apiErrorSchema = z.object({
   statusCode: z.number().int(),
   message: z.union([z.string(), z.array(z.string())]),
