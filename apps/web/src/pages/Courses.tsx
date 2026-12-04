@@ -298,7 +298,7 @@ export function Courses() {
                       disabled={deleteTermMutation.isPending || term.courseCount > 0}
                       title={
                         term.courseCount > 0
-                          ? "Remove or move courses before deleting this term"
+                          ? "Move or restore-then-move all courses in this term first (including archived courses)"
                           : "Delete term"
                       }
                       onClick={() => {
