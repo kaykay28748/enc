@@ -37,12 +37,12 @@ export function Dashboard() {
   return (
     <div className="space-y-8">
       <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
-        <p className="text-sm font-medium text-white/70">Sections and enrollment milestone</p>
+        <p className="text-sm font-medium text-white/70">Course content milestone</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          Sections and enrollment are now live. Next up: content modules and assignments.
+          Course content is now live. Next up: assignments and grading.
         </p>
       </section>
 
@@ -117,7 +117,7 @@ export function Dashboard() {
         <div className="rounded-lg border border-slate-200 bg-white p-6">
           <h2 className="font-semibold">Next milestone</h2>
           <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {["Content modules", "Assignments and grading", "Announcements"].map((item) => (
+            {["Assignments and grading", "Announcements", "Files and rich text"].map((item) => (
               <li key={item} className="flex items-center gap-3">
                 <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
                 {item}

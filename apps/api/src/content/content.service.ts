@@ -38,7 +38,8 @@ export class ContentService {
       orderBy: { position: "asc" },
     });
 
-    return { items: modules.map(toModule) };
+    const items = modules.map(toModule);
+    return { items: canManage ? items : items.filter((module) => module.lessons.length > 0) };
   }
 
   async createModule(
@@ -383,35 +384,4 @@ export class ContentService {
     }
   }
 
-  private async reindexModules(
-    transaction: Parameters<Parameters<PrismaService["$transaction"]>[0]>[0],
-    courseId: string,
-  ) {
-    const modules = await transaction.module.findMany({
-      where: { courseId },
-      orderBy: { position: "asc" },
-      select: { id: true },
-    });
-    await Promise.all(
-      modules.map((module, index) =>
-        transaction.module.update({ where: { id: module.id }, data: { position: index } }),
-      ),
-    );
-  }
-
-  private async reindexLessons(
-    transaction: Parameters<Parameters<PrismaService["$transaction"]>[0]>[0],
-    moduleId: string,
-  ) {
-    const lessons = await transaction.lesson.findMany({
-      where: { moduleId },
-      orderBy: { position: "asc" },
-      select: { id: true },
-    });
-    await Promise.all(
-      lessons.map((lesson, index) =>
-        transaction.lesson.update({ where: { id: lesson.id }, data: { position: index } }),
-      ),
-    );
-  }
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useCurrentUser } from "../auth/auth-hooks";
+import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
 import { fetchCourse } from "../lib/api";
@@ -9,11 +9,10 @@ import { formatDateRange } from "../lib/dates";
 
 export function CourseDetail() {
   const { courseId } = useParams();
-  const { data: user } = useCurrentUser();
   const course = useQuery({
-    queryKey: ["courses", courseId, user?.id],
+    queryKey: ["courses", courseId],
     queryFn: () => fetchCourse(courseId ?? ""),
-    enabled: Boolean(courseId && user),
+    enabled: Boolean(courseId),
   });
 
   if (!courseId) {
@@ -115,6 +114,8 @@ export function CourseDetail() {
         </dl>
       </section>
 
+      <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+
       {item.access.canManageCourse ? (
         <div className="space-y-6">
           <SectionManager courseId={courseId} />
@@ -122,14 +123,7 @@ export function CourseDetail() {
             <EnrollmentManager courseId={courseId} readOnly={!item.access.canManageEnrollments} />
           ) : null}
         </div>
-      ) : (
-        <section className="rounded-lg border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold">You are enrolled in this course</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Course materials and assignments will appear here in a later milestone.
-          </p>
-        </section>
-      )}
+      ) : null}
     </div>
   );
 }
