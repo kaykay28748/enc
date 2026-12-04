@@ -191,9 +191,9 @@ Avoid Kubernetes until there is a demonstrated operational need.
 - [x] Users, roles, and authorization
 - [x] Terms and courses
 - [x] Sections and enrollment
-- [ ] Course content
+- [x] Course content
 - [ ] Assignments and gradebook
 - [ ] Announcements and notifications
 - [ ] Pilot hardening and launch
 
-**Next build milestone:** course content, followed by assignments and gradebook.
+**Next build milestone:** assignments and gradebook, followed by announcements and notifications.

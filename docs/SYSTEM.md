@@ -31,7 +31,7 @@ The browser-facing single-page application.
 - Renders the application shell and navigation.
 - Provides development sign-in, institution SSO entry, and session-aware routing.
 - Hides navigation and routes that the signed-in user cannot access.
-- Provides role-aware term, course, section, and enrollment management.
+- Provides role-aware term, course, section, enrollment, and course-content management.
 - Uses a navy-and-white visual theme with no gradients.
 - Talks to the API through `/api/v1`.
 - Uses TanStack Query for server state and caching.
@@ -47,7 +47,7 @@ Current routes:
 | `/login` | Development sign-in and institution SSO entry |
 | `/` | Protected dashboard with metrics and API status |
 | `/courses` | Role-aware term and course catalog |
-| `/courses/:courseId` | Course details, sections, and roster management |
+| `/courses/:courseId` | Course details, content, sections, and roster management |
 | `/assignments` | Placeholder for assignments |
 | `/gradebook` | Placeholder for the gradebook |
 | `/admin` | Administrator-only user and role management |
@@ -65,8 +65,8 @@ The authoritative application backend.
 - Provides Redis-backed sessions, local development sign-in, and OIDC SSO.
 - Enforces system roles globally with authentication and role guards.
 - Bootstraps an administrator from `ADMIN_EMAIL` when configured.
-- Owns terms, courses, sections, and enrollment, including role-aware visibility and course-scoped management rules.
-- Will own content, assignments, submissions, grading, announcements, notifications, and audit logging.
+- Owns terms, courses, sections, enrollment, and course content (modules/lessons), including role-aware visibility and course-scoped management rules.
+- Will own file attachments, rich-text hardening, assignments, submissions, grading, announcements, notifications, and audit logging.
 - Connects to PostgreSQL through Prisma and the `pg` driver adapter.
 - Connects to Redis for sessions and OIDC state; BullMQ uses the same Redis instance.
 - Will issue presigned S3 URLs for uploads and downloads.
@@ -101,6 +101,15 @@ Current endpoints:
 | `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; administrator only |
 | `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; administrator only |
 | `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
+| `GET /api/v1/courses/:courseId/modules` | Lists modules; managers see drafts, students see published lessons |
+| `POST /api/v1/courses/:courseId/modules` | Creates a module; course manager only |
+| `PUT /api/v1/courses/:courseId/modules/reorder` | Reorders modules; course manager only |
+| `PATCH /api/v1/courses/:courseId/modules/:moduleId` | Updates a module; course manager only |
+| `DELETE /api/v1/courses/:courseId/modules/:moduleId` | Deletes a module and its lessons; course manager only |
+| `POST /api/v1/courses/:courseId/modules/:moduleId/lessons` | Creates a lesson; course manager only |
+| `PUT /api/v1/courses/:courseId/modules/:moduleId/lessons/reorder` | Reorders lessons; course manager only |
+| `PATCH /api/v1/courses/:courseId/modules/:moduleId/lessons/:lessonId` | Updates a lesson; course manager only |
+| `DELETE /api/v1/courses/:courseId/modules/:moduleId/lessons/:lessonId` | Deletes a lesson; course manager only |
 
 ### 2.3 Worker (`apps/worker`)
 
@@ -118,7 +127,7 @@ A shared package for schemas and types used across processes.
 - Defines runtime validation with Zod.
 - Exports TypeScript types inferred from those schemas.
 - Keeps the API, worker, and web app aligned on payload shapes.
-- Currently defines health, notifications, authentication, sessions, user lists, role changes, status changes, terms, courses, sections, enrollments, and API errors.
+- Currently defines health, notifications, authentication, sessions, user lists, role changes, status changes, terms, courses, sections, enrollments, course content, and API errors.
 - Will define request/response schemas for all public modules.
 
 ### 2.5 PostgreSQL
@@ -252,13 +261,14 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/courses/` | Role-aware course listing, creation, updates, visibility, and course-manager checks |
 | `src/sections/` | Course section listing, creation, renaming, deletion, and audit events |
 | `src/enrollments/` | Enrollment search, candidate lookup, roster changes, summary counts, and audit events |
+| `src/content/` | Course module/lesson CRUD, ordering, visibility, and audit events |
 | `src/bootstrap/` | Administrator bootstrap service |
 | `src/health/health.module.ts` | Health feature module |
 | `src/health/health.controller.ts` | Public health endpoint |
 | `src/health/health.controller.test.ts` | API health integration test |
 | `dist/` | Generated build output; not committed |
 
-Planned module folders under `src/`: `content`, `files`, `assignments`, `submissions`, `gradebook`, `announcements`, `notifications`, `admin`, and `audit`.
+Planned module folders under `src/`: `files`, `assignments`, `submissions`, `gradebook`, `announcements`, `notifications`, `admin`, and `audit`.
 
 ### 3.4 `apps/worker`
 
