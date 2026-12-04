@@ -6,7 +6,7 @@ import type {
   TermListQuery,
   UpdateTermInput,
 } from "@enc/contracts";
-import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -25,6 +25,10 @@ export class TermsService {
 
     if (query.q) {
       where.name = { contains: query.q, mode: "insensitive" };
+    }
+
+    if (!query.includeArchived) {
+      where.archivedAt = null;
     }
 
     const [terms, total] = await this.prisma.$transaction([
@@ -118,25 +122,31 @@ export class TermsService {
     }
   }
 
-  async remove(actor: AuthUser, termId: string): Promise<void> {
-    const existing = await this.prisma.term.findUnique({
-      where: { id: termId },
-      include: { _count: { select: { courses: true } } },
-    });
-
+  async setArchived(actor: AuthUser, termId: string, archived: boolean): Promise<Term> {
+    const existing = await this.prisma.term.findUnique({ where: { id: termId } });
     if (!existing) {
       throw new NotFoundException("Term not found.");
     }
 
-    if (existing._count.courses > 0) {
-      throw new ConflictException("Remove or move courses before deleting this term.");
-    }
-
-    await this.prisma.$transaction(async (transaction) => {
-      await transaction.term.delete({ where: { id: termId } });
-      await writeAuditEvent(transaction, actor.id, "term.deleted", "Term", termId, {
-        name: existing.name,
+    return this.prisma.$transaction(async (transaction) => {
+      const archivedAt = archived ? new Date() : null;
+      const term = await transaction.term.update({
+        where: { id: termId },
+        data: { archivedAt },
+        include: termInclude,
       });
+      await transaction.course.updateMany({ where: { termId }, data: { archivedAt } });
+
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        archived ? "term.archived" : "term.restored",
+        "Term",
+        term.id,
+        { name: term.name, coursesAffected: true },
+      );
+
+      return toTerm(term);
     });
   }
 

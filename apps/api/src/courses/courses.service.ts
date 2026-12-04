@@ -32,6 +32,7 @@ export class CoursesService {
 
     if (!query.includeArchived || actor.systemRole !== "ADMIN") {
       where.archivedAt = null;
+      where.term = { archivedAt: null };
     }
 
     if (query.q) {

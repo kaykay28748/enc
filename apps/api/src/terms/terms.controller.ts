@@ -12,9 +12,7 @@ import {
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
   Inject,
   Param,
   ParseUUIDPipe,
@@ -60,14 +58,23 @@ export class TermsController {
     return this.termsService.update(actor, id, input);
   }
 
-  @Delete(":id")
+  @Post(":id/archive")
   @Roles("ADMIN")
-  @HttpCode(204)
-  @ApiOkResponse({ description: "Deletes an academic term with no courses." })
-  async remove(
+  @ApiOkResponse({ description: "Archives a term and its courses." })
+  archive(
     @CurrentUser() actor: AuthUser,
     @Param("id", new ParseUUIDPipe()) id: string,
-  ): Promise<void> {
-    await this.termsService.remove(actor, id);
+  ): Promise<Term> {
+    return this.termsService.setArchived(actor, id, true);
+  }
+
+  @Post(":id/restore")
+  @Roles("ADMIN")
+  @ApiOkResponse({ description: "Restores an archived term and its courses." })
+  restore(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<Term> {
+    return this.termsService.setArchived(actor, id, false);
   }
 }

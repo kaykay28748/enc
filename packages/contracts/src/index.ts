@@ -98,6 +98,7 @@ export type UpdateTermInput = z.infer<typeof updateTermSchema>;
 
 export const termListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
+  includeArchived: z.coerce.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -109,6 +110,7 @@ export const termSchema = z.object({
   name: z.string().min(1),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
+  archivedAt: z.string().datetime().nullable(),
   courseCount: z.number().int().nonnegative(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),

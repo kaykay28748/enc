@@ -11,6 +11,7 @@ export function toTerm(term: TermWithCount): Term {
     name: term.name,
     startsAt: term.startsAt.toISOString(),
     endsAt: term.endsAt.toISOString(),
+    archivedAt: term.archivedAt ? term.archivedAt.toISOString() : null,
     courseCount: term._count.courses,
     createdAt: term.createdAt.toISOString(),
     updatedAt: term.updatedAt.toISOString(),
