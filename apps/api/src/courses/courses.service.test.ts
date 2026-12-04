@@ -105,11 +105,12 @@ describe("CoursesService", () => {
   it("lists only active enrollments for students", async () => {
     const { service, prisma } = createService();
 
-    await service.list(student, { page: 1, pageSize: 20 });
+    await service.list(student, { page: 1, pageSize: 20, includeArchived: false });
 
     expect(prisma.course.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          archivedAt: null,
           enrollments: {
             some: {
               userId: student.id,
@@ -124,11 +125,12 @@ describe("CoursesService", () => {
   it("limits instructors to courses they teach", async () => {
     const { service, prisma } = createService();
 
-    await service.list(instructor, { page: 1, pageSize: 20 });
+    await service.list(instructor, { page: 1, pageSize: 20, includeArchived: false });
 
     expect(prisma.course.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          archivedAt: null,
           OR: [
             { instructorId: instructor.id },
             {
@@ -158,11 +160,17 @@ describe("CoursesService", () => {
   it("keeps instructor visibility restrictions when a search filter is applied", async () => {
     const { service, prisma } = createService();
 
-    await service.list(instructor, { q: "leadership", page: 1, pageSize: 20 });
+    await service.list(instructor, {
+      q: "leadership",
+      page: 1,
+      pageSize: 20,
+      includeArchived: false,
+    });
 
     expect(prisma.course.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          archivedAt: null,
           OR: expect.arrayContaining([
             { instructorId: instructor.id },
             expect.objectContaining({ enrollments: expect.any(Object) }),

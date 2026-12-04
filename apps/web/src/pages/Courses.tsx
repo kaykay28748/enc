@@ -1,6 +1,8 @@
 import type { Course, CreateCourseInput, CreateTermInput, Term } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
+  ArchiveRestore,
   BookOpen,
   CalendarDays,
   ChevronLeft,
@@ -9,6 +11,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,11 +19,14 @@ import { useCurrentUser } from "../auth/auth-hooks";
 import { CourseForm } from "../components/courses/CourseForm";
 import { TermForm } from "../components/courses/TermForm";
 import {
+  archiveCourse,
   createCourse,
   createTerm,
+  deleteTerm,
   fetchCourses,
   fetchTerms,
   fetchUsers,
+  restoreCourse,
   updateCourse,
   updateTerm,
 } from "../lib/api";
@@ -37,6 +43,7 @@ export function Courses() {
   const { data: user } = useCurrentUser();
   const [search, setSearch] = useState("");
   const [termFilter, setTermFilter] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(1);
   const [termEditor, setTermEditor] = useState<TermEditor>(null);
   const [courseEditor, setCourseEditor] = useState<CourseEditor>(null);
@@ -51,11 +58,12 @@ export function Courses() {
   });
 
   const courses = useQuery({
-    queryKey: ["courses", user?.id, deferredSearch, termFilter, page],
+    queryKey: ["courses", user?.id, deferredSearch, termFilter, showArchived, page],
     queryFn: () =>
       fetchCourses({
         q: deferredSearch.trim() || undefined,
         termId: termFilter || undefined,
+        includeArchived: showArchived || undefined,
         page,
         pageSize,
       }),
@@ -93,6 +101,24 @@ export function Courses() {
     },
   });
 
+  const deleteTermMutation = useMutation({
+    mutationFn: (termId: string) => deleteTerm(termId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["terms"] }),
+        queryClient.invalidateQueries({ queryKey: ["courses"] }),
+      ]);
+    },
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: ({ courseId, archived }: { courseId: string; archived: boolean }) =>
+      archived ? archiveCourse(courseId) : restoreCourse(courseId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    },
+  });
+
   const termItems = terms.data?.items ?? [];
   const instructorOptions = (users.data?.items ?? []).filter(
     (candidate) => candidate.isActive && candidate.systemRole !== "STUDENT",
@@ -112,8 +138,12 @@ export function Courses() {
   const lastItem = Math.min(page * pageSize, total);
   const editingTerm = termEditor && termEditor !== "new" ? termEditor : undefined;
   const editingCourse = courseEditor && courseEditor !== "new" ? courseEditor : undefined;
-  const termError = termMutation.error instanceof Error ? termMutation.error.message : null;
-  const courseError = courseMutation.error instanceof Error ? courseMutation.error.message : null;
+  const termError =
+    (termMutation.error instanceof Error ? termMutation.error.message : null) ??
+    (deleteTermMutation.error instanceof Error ? deleteTermMutation.error.message : null);
+  const courseError =
+    (courseMutation.error instanceof Error ? courseMutation.error.message : null) ??
+    (archiveMutation.error instanceof Error ? archiveMutation.error.message : null);
 
   function openNewTerm() {
     termMutation.reset();
@@ -207,6 +237,12 @@ export function Courses() {
             />
           ) : null}
 
+          {deleteTermMutation.error instanceof Error ? (
+            <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {deleteTermMutation.error.message}
+            </p>
+          ) : null}
+
           {terms.isError ? (
             <div className="px-4 py-8 text-center text-sm text-red-700">
               <p>{terms.error instanceof Error ? terms.error.message : "Could not load terms."}</p>
@@ -256,6 +292,24 @@ export function Courses() {
                     >
                       <Pencil aria-hidden="true" className="size-3.5" />
                       Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteTermMutation.isPending || term.courseCount > 0}
+                      title={
+                        term.courseCount > 0
+                          ? "Remove or move courses before deleting this term"
+                          : "Delete term"
+                      }
+                      onClick={() => {
+                        if (window.confirm(`Delete term "${term.name}"? This cannot be undone.`)) {
+                          deleteTermMutation.mutate(term.id);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                      Delete
                     </button>
                   </div>
                 </li>
@@ -308,6 +362,21 @@ export function Courses() {
             ))}
           </select>
 
+          {isAdmin ? (
+            <label className="inline-flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => {
+                  setShowArchived(event.target.checked);
+                  setPage(1);
+                }}
+                className="rounded border-slate-300"
+              />
+              Show archived
+            </label>
+          ) : null}
+
           {canManage ? (
             <button
               type="button"
@@ -335,6 +404,12 @@ export function Courses() {
             onSubmit={submitCourse}
             onCancel={closeCourseEditor}
           />
+        ) : null}
+
+        {archiveMutation.error instanceof Error ? (
+          <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {archiveMutation.error.message}
+          </p>
         ) : null}
 
         {canManage && termItems.length === 0 && terms.isSuccess ? (
@@ -393,6 +468,11 @@ export function Courses() {
                           <span className="font-mono text-xs text-navy-700">{course.code}</span>{" "}
                           {course.title}
                         </Link>
+                        {course.archivedAt ? (
+                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            Archived
+                          </span>
+                        ) : null}
                       </p>
                       {course.description ? (
                         <p className="mt-1 line-clamp-1 max-w-md text-xs text-slate-500">
@@ -415,7 +495,7 @@ export function Courses() {
                         >
                           Open
                         </Link>
-                        {canManage ? (
+                        {canManage && !course.archivedAt ? (
                           <button
                             type="button"
                             onClick={() => openCourseEditor(course)}
@@ -423,6 +503,30 @@ export function Courses() {
                           >
                             <Pencil aria-hidden="true" className="size-3.5" />
                             Edit
+                          </button>
+                        ) : null}
+                        {isAdmin ? (
+                          <button
+                            type="button"
+                            disabled={archiveMutation.isPending}
+                            onClick={() => {
+                              const nextArchived = !course.archivedAt;
+                              const label = nextArchived ? "Archive" : "Restore";
+                              if (window.confirm(`${label} "${course.code}"?`)) {
+                                archiveMutation.mutate({
+                                  courseId: course.id,
+                                  archived: nextArchived,
+                                });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          >
+                            {course.archivedAt ? (
+                              <ArchiveRestore aria-hidden="true" className="size-3.5" />
+                            ) : (
+                              <Archive aria-hidden="true" className="size-3.5" />
+                            )}
+                            {course.archivedAt ? "Restore" : "Archive"}
                           </button>
                         ) : null}
                       </div>

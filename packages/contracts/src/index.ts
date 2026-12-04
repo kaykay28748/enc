@@ -153,7 +153,7 @@ export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   termId: z.string().uuid().optional(),
-  includeArchived: z.coerce.boolean().optional().default(false),
+  includeArchived: z.coerce.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
