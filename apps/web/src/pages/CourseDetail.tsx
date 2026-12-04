@@ -1,0 +1,141 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Layers,
+  LoaderCircle,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { useCurrentUser } from "../auth/auth-hooks";
+import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
+import { SectionManager } from "../components/sections/SectionManager";
+import { fetchCourse } from "../lib/api";
+import { formatDateRange } from "../lib/dates";
+import { canManageCourse } from "../lib/roles";
+
+export function CourseDetail() {
+  const { courseId } = useParams();
+  const { data: user } = useCurrentUser();
+  const course = useQuery({
+    queryKey: ["courses", courseId],
+    queryFn: () => fetchCourse(courseId ?? ""),
+    enabled: Boolean(courseId),
+  });
+
+  if (!courseId) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white px-4 py-12 text-center text-sm text-slate-500">
+        Course not found.
+      </div>
+    );
+  }
+
+  if (course.isPending) {
+    return (
+      <div className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-16 text-sm text-slate-500">
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+        Loading course
+      </div>
+    );
+  }
+
+  if (course.isError) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white px-4 py-12 text-center">
+        <p className="text-sm text-red-700">
+          {course.error instanceof Error ? course.error.message : "Could not load this course."}
+        </p>
+        <Link
+          to="/courses"
+          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-teal-700 hover:text-teal-900"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Back to courses
+        </Link>
+      </div>
+    );
+  }
+
+  const item = course.data;
+  const canManage = canManageCourse(user?.systemRole, user?.id, item.instructorId);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center gap-2 text-sm text-slate-500">
+        <Link to="/courses" className="font-medium text-teal-700 hover:text-teal-900">
+          Courses
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className="font-mono text-xs text-slate-600">{item.code}</span>
+      </div>
+
+      <section className="rounded-xl bg-slate-950 px-6 py-7 text-white sm:px-8">
+        <p className="text-sm font-medium text-teal-300">{item.term.name}</p>
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="font-mono text-xs tracking-wide text-slate-400">{item.code}</p>
+            <h2 className="mt-1 max-w-3xl text-3xl font-semibold tracking-tight">{item.title}</h2>
+          </div>
+          <Link
+            to="/courses"
+            className="inline-flex items-center gap-2 self-start rounded-md border border-white/20 px-3 py-2 text-sm font-medium text-white hover:bg-white/10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            All courses
+          </Link>
+        </div>
+        {item.description ? (
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-300">{item.description}</p>
+        ) : null}
+
+        <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex items-start gap-2">
+            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <div>
+              <dt className="text-slate-400">Instructor</dt>
+              <dd className="font-medium">{item.instructor.displayName}</dd>
+              <dd className="text-xs text-slate-400">{item.instructor.email}</dd>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <div>
+              <dt className="text-slate-400">Term dates</dt>
+              <dd className="font-medium">{formatDateRange(item.term.startsAt, item.term.endsAt)}</dd>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <Layers aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <div>
+              <dt className="text-slate-400">Sections</dt>
+              <dd className="font-medium">{item.sectionCount}</dd>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <Users aria-hidden="true" className="mt-0.5 size-4 text-teal-300" />
+            <div>
+              <dt className="text-slate-400">Enrollments</dt>
+              <dd className="font-medium">{item.enrollmentCount}</dd>
+            </div>
+          </div>
+        </dl>
+      </section>
+
+      {canManage ? (
+        <div className="space-y-6">
+          <SectionManager courseId={courseId} />
+          <EnrollmentManager courseId={courseId} />
+        </div>
+      ) : (
+        <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <h2 className="font-semibold">You are enrolled in this course</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Course materials and assignments will appear here in a later milestone.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
 import { AdminUsers } from "./pages/AdminUsers";
+import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
 import { Login } from "./pages/Login";
@@ -35,6 +36,10 @@ const router = createBrowserRouter([
           {
             path: "courses",
             element: <Courses />,
+          },
+          {
+            path: "courses/:courseId",
+            element: <CourseDetail />,
           },
           {
             path: "assignments",

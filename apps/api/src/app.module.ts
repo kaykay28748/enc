@@ -4,9 +4,11 @@ import { AuthModule } from "./auth/auth.module.js";
 import { AdminBootstrapService } from "./bootstrap/admin-bootstrap.service.js";
 import { validateEnv } from "./config/env.js";
 import { CoursesModule } from "./courses/courses.module.js";
+import { EnrollmentsModule } from "./enrollments/enrollments.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { RedisModule } from "./redis/redis.module.js";
+import { SectionsModule } from "./sections/sections.module.js";
 import { TermsModule } from "./terms/terms.module.js";
 import { UsersModule } from "./users/users.module.js";
 
@@ -24,6 +26,8 @@ import { UsersModule } from "./users/users.module.js";
     UsersModule,
     TermsModule,
     CoursesModule,
+    SectionsModule,
+    EnrollmentsModule,
     HealthModule,
   ],
   providers: [AdminBootstrapService],

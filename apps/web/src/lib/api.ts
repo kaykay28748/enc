@@ -10,10 +10,25 @@ import {
   type CourseList,
   type CourseListQuery,
   type CreateCourseInput,
+  type CreateEnrollmentInput,
+  type CreateSectionInput,
   type CreateTermInput,
   courseListSchema,
   courseSchema,
   type DevLoginInput,
+  type Enrollment,
+  type EnrollmentCandidateList,
+  type EnrollmentList,
+  type EnrollmentListQuery,
+  type EnrollmentSummary,
+  enrollmentCandidateListSchema,
+  enrollmentListSchema,
+  enrollmentSchema,
+  enrollmentSummarySchema,
+  type Section,
+  type SectionList,
+  sectionListSchema,
+  sectionSchema,
   type SystemRole,
   type Term,
   type TermList,
@@ -21,6 +36,8 @@ import {
   termListSchema,
   termSchema,
   type UpdateCourseInput,
+  type UpdateEnrollmentInput,
+  type UpdateSectionInput,
   type UpdateTermInput,
   type UserList,
   type UserListQuery,
@@ -244,4 +261,115 @@ export function updateCourse(courseId: string, input: UpdateCourseInput): Promis
     },
     courseSchema,
   );
+}
+
+export function fetchSections(courseId: string): Promise<SectionList> {
+  return request(`/api/v1/courses/${courseId}/sections`, { method: "GET" }, sectionListSchema);
+}
+
+export function createSection(courseId: string, input: CreateSectionInput): Promise<Section> {
+  return request(
+    `/api/v1/courses/${courseId}/sections`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    sectionSchema,
+  );
+}
+
+export function updateSection(
+  courseId: string,
+  sectionId: string,
+  input: UpdateSectionInput,
+): Promise<Section> {
+  return request(
+    `/api/v1/courses/${courseId}/sections/${sectionId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    sectionSchema,
+  );
+}
+
+export function deleteSection(courseId: string, sectionId: string): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/sections/${sectionId}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchEnrollments(
+  courseId: string,
+  query: EnrollmentListQuery,
+): Promise<EnrollmentList> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+
+  if (query.q) {
+    params.set("q", query.q);
+  }
+
+  if (query.status) {
+    params.set("status", query.status);
+  }
+
+  if (query.role) {
+    params.set("role", query.role);
+  }
+
+  return request(
+    `/api/v1/courses/${courseId}/enrollments?${params.toString()}`,
+    { method: "GET" },
+    enrollmentListSchema,
+  );
+}
+
+export function fetchEnrollmentCandidates(
+  courseId: string,
+  q?: string,
+): Promise<EnrollmentCandidateList> {
+  const search = q?.trim();
+  const suffix = search ? `?${new URLSearchParams({ q: search }).toString()}` : "";
+
+  return request(
+    `/api/v1/courses/${courseId}/enrollments/candidates${suffix}`,
+    { method: "GET" },
+    enrollmentCandidateListSchema,
+  );
+}
+
+export function createEnrollment(
+  courseId: string,
+  input: CreateEnrollmentInput,
+): Promise<Enrollment> {
+  return request(
+    `/api/v1/courses/${courseId}/enrollments`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    enrollmentSchema,
+  );
+}
+
+export function updateEnrollment(
+  courseId: string,
+  enrollmentId: string,
+  input: UpdateEnrollmentInput,
+): Promise<Enrollment> {
+  return request(
+    `/api/v1/courses/${courseId}/enrollments/${enrollmentId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    enrollmentSchema,
+  );
+}
+
+export function fetchEnrollmentSummary(): Promise<EnrollmentSummary> {
+  return request("/api/v1/enrollments/summary", { method: "GET" }, enrollmentSummarySchema);
 }

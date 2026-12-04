@@ -11,6 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { CourseForm } from "../components/courses/CourseForm";
 import { TermForm } from "../components/courses/TermForm";
@@ -375,11 +376,9 @@ export function Courses() {
                   <th scope="col" className="px-4 py-3">
                     Enrollments
                   </th>
-                  {canManage ? (
-                    <th scope="col" className="px-4 py-3 text-right">
-                      Actions
-                    </th>
-                  ) : null}
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -387,8 +386,13 @@ export function Courses() {
                   <tr key={course.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <p className="font-medium">
-                        <span className="font-mono text-xs text-teal-700">{course.code}</span>{" "}
-                        {course.title}
+                        <Link
+                          to={`/courses/${course.id}`}
+                          className="hover:text-teal-700 hover:underline"
+                        >
+                          <span className="font-mono text-xs text-teal-700">{course.code}</span>{" "}
+                          {course.title}
+                        </Link>
                       </p>
                       {course.description ? (
                         <p className="mt-1 line-clamp-1 max-w-md text-xs text-slate-500">
@@ -403,18 +407,26 @@ export function Courses() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{course.sectionCount}</td>
                     <td className="px-4 py-3 text-slate-600">{course.enrollmentCount}</td>
-                    {canManage ? (
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openCourseEditor(course)}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          to={`/courses/${course.id}`}
+                          className="inline-flex items-center rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
-                          <Pencil aria-hidden="true" className="size-3.5" />
-                          Edit
-                        </button>
-                      </td>
-                    ) : null}
+                          Open
+                        </Link>
+                        {canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => openCourseEditor(course)}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <Pencil aria-hidden="true" className="size-3.5" />
+                            Edit
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

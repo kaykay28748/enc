@@ -4,6 +4,7 @@ A custom learning management system built with React, Vite, NestJS, Fastify, Pos
 
 ## Documentation
 
+- [Indicative build estimate](docs/ESTIMATE.md)
 - [Product and delivery plan](docs/PLAN.md)
 - [System overview, directories, and libraries](docs/SYSTEM.md)
 
