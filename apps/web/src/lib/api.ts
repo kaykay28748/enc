@@ -125,8 +125,15 @@ async function request<T>(path: string, init: RequestInit, parser: Parser<T>): P
 }
 
 async function requestVoid(path: string, init: RequestInit): Promise<void> {
+  const headers = new Headers(init.headers);
+
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(path, {
     ...init,
+    headers,
     credentials: "include",
   });
 
