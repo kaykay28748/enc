@@ -1342,6 +1342,7 @@ export class ContentService {
         title,
         points,
         position: (last?.position ?? -1) + 1,
+        releasedToStudents: false,
       },
     });
   }

@@ -727,10 +727,32 @@ export const gradebookItemSchema = z.object({
   title: z.string().min(1),
   points: z.number().int().positive(),
   position: z.number().int().nonnegative(),
+  releasedToStudents: z.boolean(),
   grades: z.array(gradebookGradeSchema),
 });
 
 export type GradebookItem = z.infer<typeof gradebookItemSchema>;
+
+export const gradebookVisibilityInputSchema = z.object({
+  releasedToStudents: z.boolean(),
+});
+export type GradebookVisibilityInput = z.infer<typeof gradebookVisibilityInputSchema>;
+
+export const studentGradebookItemSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().min(1),
+  points: z.number().int().positive(),
+  dueAt: z.string().datetime().nullable(),
+  score: z.number().nullable(),
+  feedback: z.string().nullable(),
+  gradedAt: z.string().datetime().nullable(),
+});
+export type StudentGradebookItem = z.infer<typeof studentGradebookItemSchema>;
+
+export const studentGradebookSchema = z.object({
+  items: z.array(studentGradebookItemSchema),
+});
+export type StudentGradebook = z.infer<typeof studentGradebookSchema>;
 
 export const gradebookStudentSchema = z.object({
   id: z.string().uuid(),

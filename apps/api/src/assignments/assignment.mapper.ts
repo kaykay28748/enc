@@ -100,6 +100,7 @@ export function toGradebook(data: {
     title: string;
     points: number;
     position: number;
+    releasedToStudents: boolean;
     grades: Array<{
       id: string;
       itemId: string;
@@ -120,6 +121,7 @@ export function toGradebook(data: {
       title: item.title,
       points: item.points,
       position: item.position,
+      releasedToStudents: item.releasedToStudents,
       grades: item.grades.map((g) => ({
         id: g.id,
         itemId: g.itemId,

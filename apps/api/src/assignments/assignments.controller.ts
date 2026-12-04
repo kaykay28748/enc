@@ -5,6 +5,9 @@ import {
   type CreateAssignmentInput,
   createAssignmentSchema,
   type Gradebook,
+  type StudentGradebook,
+  type GradebookVisibilityInput,
+  gradebookVisibilityInputSchema,
   type GradeSubmissionInput,
   gradeSubmissionSchema,
   type SubmissionList,
@@ -128,5 +131,28 @@ export class AssignmentsController {
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
   ): Promise<Gradebook> {
     return this.assignmentsService.gradebook(actor, courseId);
+  }
+
+  @Get("gradebook/student")
+  @Roles("STUDENT")
+  @ApiOkResponse({ description: "Returns released gradebook items for the current student." })
+  studentGradebook(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<StudentGradebook> {
+    return this.assignmentsService.studentGradebook(actor, courseId);
+  }
+
+  @Patch("gradebook/items/:itemId/visibility")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Updates whether students can see a gradebook item." })
+  async updateGradebookItemVisibility(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("itemId", new ParseUUIDPipe()) itemId: string,
+    @Body(new ZodValidationPipe(gradebookVisibilityInputSchema)) input: GradebookVisibilityInput,
+  ): Promise<void> {
+    await this.assignmentsService.updateGradebookItemVisibility(actor, courseId, itemId, input);
   }
 }

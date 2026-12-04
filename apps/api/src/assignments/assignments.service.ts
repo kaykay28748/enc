@@ -4,6 +4,8 @@ import type {
   AuthUser,
   CreateAssignmentInput,
   Gradebook,
+  StudentGradebook,
+  GradebookVisibilityInput,
   GradeSubmissionInput,
   SubmissionList,
   UpdateAssignmentInput,
@@ -269,6 +271,72 @@ export class AssignmentsService {
     return toGradebook({
       items: items as never,
       students: enrollments.map((e) => e.user),
+    });
+  }
+
+  async studentGradebook(actor: AuthUser, courseId: string): Promise<StudentGradebook> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    const items = await this.prisma.gradebookItem.findMany({
+      where: { courseId, releasedToStudents: true },
+      orderBy: { position: "asc" },
+      include: {
+        assignment: { select: { dueAt: true } },
+        grades: {
+          where: { studentId: actor.id },
+          select: { score: true, feedback: true, updatedAt: true },
+        },
+      },
+    });
+
+    return {
+      items: items.map((item) => {
+        const grade = item.grades[0];
+        return {
+          id: item.id,
+          title: item.title,
+          points: item.points,
+          dueAt: item.assignment?.dueAt?.toISOString() ?? null,
+          score: grade?.score ?? null,
+          feedback: grade?.feedback ?? null,
+          gradedAt: grade?.updatedAt.toISOString() ?? null,
+        };
+      }),
+    };
+  }
+
+  async updateGradebookItemVisibility(
+    actor: AuthUser,
+    courseId: string,
+    itemId: string,
+    input: GradebookVisibilityInput,
+  ): Promise<void> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const item = await this.prisma.gradebookItem.findFirst({
+      where: { id: itemId, courseId },
+      select: { id: true, title: true },
+    });
+    if (!item) {
+      throw new NotFoundException("Gradebook item not found.");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.gradebookItem.update({
+        where: { id: item.id },
+        data: { releasedToStudents: input.releasedToStudents },
+      });
+      await writeAuditEvent(
+        tx,
+        actor.id,
+        "gradebook_item.visibility_updated",
+        "GradebookItem",
+        item.id,
+        {
+          courseId,
+          courseCode: course.code,
+          title: item.title,
+          releasedToStudents: input.releasedToStudents,
+        },
+      );
     });
   }
 

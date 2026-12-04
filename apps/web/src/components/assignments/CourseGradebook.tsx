@@ -1,11 +1,24 @@
-import { useQuery } from "@tanstack/react-query";
-import { Download, LoaderCircle } from "lucide-react";
-import { fetchGradebook } from "../../lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { fetchGradebook, updateGradebookItemVisibility } from "../../lib/api";
 
 export function CourseGradebook({ courseId }: { courseId: string }) {
+  const queryClient = useQueryClient();
   const gradebook = useQuery({
     queryKey: ["gradebook", courseId],
     queryFn: () => fetchGradebook(courseId),
+  });
+  const visibility = useMutation({
+    mutationFn: ({
+      itemId,
+      releasedToStudents,
+    }: {
+      itemId: string;
+      releasedToStudents: boolean;
+    }) => updateGradebookItemVisibility(courseId, itemId, { releasedToStudents }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["gradebook", courseId] });
+    },
   });
 
   function exportCsv() {
@@ -62,11 +75,18 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
           {gradebook.error instanceof Error ? gradebook.error.message : "Could not load gradebook."}
         </div>
       ) : null}
+      {visibility.isError ? (
+        <p role="alert" className="px-4 pt-3 text-sm text-red-700">
+          {visibility.error instanceof Error
+            ? visibility.error.message
+            : "Could not update grade visibility."}
+        </p>
+      ) : null}
 
       {gradebook.data ? (
         gradebook.data.items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-slate-500">
-            No graded items yet. Create an assignment to start grading.
+            No graded items yet. Create an assignment or assessment to start grading.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -78,6 +98,34 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                     <th key={item.id} className="px-4 py-3 text-left font-medium text-slate-600">
                       <div>{item.title}</div>
                       <div className="text-xs font-normal text-slate-400">{item.points} pts</div>
+                      <div className="mt-2">
+                        <p className="mb-1 text-xs font-normal text-slate-500">
+                          {item.releasedToStudents ? "Released to students" : "Hidden from students"}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={visibility.isPending}
+                          onClick={() =>
+                            visibility.mutate({
+                              itemId: item.id,
+                              releasedToStudents: !item.releasedToStudents,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-50"
+                        >
+                          {item.releasedToStudents ? (
+                            <>
+                              <EyeOff aria-hidden="true" className="size-3.5" />
+                              Hide from students
+                            </>
+                          ) : (
+                            <>
+                              <Eye aria-hidden="true" className="size-3.5" />
+                              Release to students
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </th>
                   ))}
                 </tr>

@@ -203,6 +203,7 @@ model GradebookItem {
   title        String
   points       Int      @default(100)
   position     Int
+  releasedToStudents Boolean @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

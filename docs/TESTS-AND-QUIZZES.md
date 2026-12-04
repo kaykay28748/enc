@@ -94,6 +94,14 @@ Question prompts support up to 5,000 characters. Objective questions require 2â€
 
 Instructors can review attempts from the assessment list and grade short-answer responses. Automatically graded and instructor-entered scores sync to the course gradebook. Students can start or continue an attempt, submit responses, and review their own attempts. The API restricts students to published assessments and does not expose correct-answer keys to them.
 
+## Releasing scores to students
+
+Assessment scores continue syncing to the instructor's Gradebook, whether or not they are released. In **Gradebook**, instructors can choose **Release to students** or **Hide from students** for each item. Hidden items and scores remain available to instructors but are omitted from the student's Gradebook. Assignments remain released by default; newly created assessment items start hidden until an instructor releases them.
+
+This is separate from hiding a column in an instructor's own Gradebook view, and it does not change feedback shown in the Tests & quizzes attempt experience. Students see released assignment and assessment items together on the Gradebook page.
+
+Sakai's Gradebook follows the same distinction: **Release item to students?** controls student visibility, while instructor-only column hiding does not change the student view. See the [Sakai Gradebook item guide](https://sakai.screenstepslive.com/s/sakai_help/m/127913/l/1916901-how-do-i-add-items-to-gradebook), the [instructor display guide](https://sakai.screenstepslive.com/s/sakai_help/m/127913/l/1916906-how-can-instructors-customize-their-gradebook-display), and the [student Gradebook guide](https://sakai.screenstepslive.com/s/sakai_help/m/127913/l/1916965-how-do-students-view-their-grades-in-gradebook).
+
 ## API and implementation
 
 All assessment and question-pool endpoints are course-scoped. Question-pool endpoints require an administrator or instructor who can manage the course.
@@ -114,6 +122,9 @@ All assessment and question-pool endpoints are course-scoped. Question-pool endp
 | `GET /api/v1/courses/:courseId/assessments/:assessmentId/attempts` | List attempts for a course manager or the current student |
 | `PUT /api/v1/courses/:courseId/assessments/:assessmentId/attempts/:attemptId/submit` | Submit a student attempt |
 | `PUT /api/v1/courses/:courseId/assessments/:assessmentId/attempts/:attemptId/grade` | Grade short-answer responses; course manager only |
+| `GET /api/v1/courses/:courseId/gradebook` | Instructor gradebook, including hidden items and all student scores |
+| `GET /api/v1/courses/:courseId/gradebook/student` | Current student's released gradebook items only |
+| `PATCH /api/v1/courses/:courseId/gradebook/items/:itemId/visibility` | Release or hide an item from students; course manager only |
 
 The web implementation is in `apps/web/src/components/assessments/` and the local document parser is `apps/web/src/lib/assessment-import.ts`. Shared request/response validation lives in `packages/contracts/src/index.ts`; API authorization and persistence are handled in `apps/api/src/content/`.
 

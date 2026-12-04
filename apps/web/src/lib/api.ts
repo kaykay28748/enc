@@ -46,8 +46,11 @@ import {
   enrollmentSummarySchema,
   type GradeAttemptInput,
   type Gradebook,
+  type GradebookVisibilityInput,
+  type StudentGradebook,
   type GradeSubmissionInput,
   gradebookSchema,
+  studentGradebookSchema,
   type Lesson,
   lessonSchema,
   type Module,
@@ -759,4 +762,23 @@ export function gradeSubmission(
 
 export function fetchGradebook(courseId: string): Promise<Gradebook> {
   return request(`/api/v1/courses/${courseId}/gradebook`, { method: "GET" }, gradebookSchema);
+}
+
+export function fetchStudentGradebook(courseId: string): Promise<StudentGradebook> {
+  return request(
+    `/api/v1/courses/${courseId}/gradebook/student`,
+    { method: "GET" },
+    studentGradebookSchema,
+  );
+}
+
+export function updateGradebookItemVisibility(
+  courseId: string,
+  itemId: string,
+  input: GradebookVisibilityInput,
+): Promise<void> {
+  return requestVoid(
+    `/api/v1/courses/${courseId}/gradebook/items/${itemId}/visibility`,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
 }

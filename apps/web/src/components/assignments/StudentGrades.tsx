@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
-import { fetchAssignments } from "../../lib/api";
+import { fetchStudentGradebook } from "../../lib/api";
 
 function formatDue(dueAt: string | null) {
   if (!dueAt) return "No due date";
@@ -8,12 +8,12 @@ function formatDue(dueAt: string | null) {
 }
 
 export function StudentGrades({ courseId }: { courseId: string }) {
-  const assignments = useQuery({
-    queryKey: ["assignments", courseId],
-    queryFn: () => fetchAssignments(courseId),
+  const gradebook = useQuery({
+    queryKey: ["student-gradebook", courseId],
+    queryFn: () => fetchStudentGradebook(courseId),
   });
 
-  if (assignments.isPending) {
+  if (gradebook.isPending) {
     return (
       <section className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-sm text-slate-500">
         <div className="flex items-center justify-center gap-2">
@@ -24,18 +24,18 @@ export function StudentGrades({ courseId }: { courseId: string }) {
     );
   }
 
-  if (assignments.isError) {
+  if (gradebook.isError) {
     return (
       <section className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-sm text-red-700">
-        {assignments.error instanceof Error ? assignments.error.message : "Could not load grades."}
+        {gradebook.error instanceof Error ? gradebook.error.message : "Could not load grades."}
       </section>
     );
   }
 
-  const items = assignments.data.items;
-  const graded = items.filter((a) => a.mySubmission?.grade);
-  const totalScore = graded.reduce((sum, a) => sum + (a.mySubmission?.grade?.score ?? 0), 0);
-  const totalPossible = graded.reduce((sum, a) => sum + a.points, 0);
+  const items = gradebook.data.items;
+  const graded = items.filter((item) => item.score !== null);
+  const totalScore = graded.reduce((sum, item) => sum + (item.score ?? 0), 0);
+  const totalPossible = graded.reduce((sum, item) => sum + item.points, 0);
   const percent = totalPossible > 0 ? (totalScore / totalPossible) * 100 : null;
 
   return (
@@ -59,7 +59,9 @@ export function StudentGrades({ courseId }: { courseId: string }) {
       </div>
 
       {items.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-slate-500">No graded items yet.</p>
+        <p className="px-4 py-10 text-center text-sm text-slate-500">
+          No gradebook items have been released yet.
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -72,23 +74,22 @@ export function StudentGrades({ courseId }: { courseId: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {items.map((a) => {
-                const grade = a.mySubmission?.grade;
+              {items.map((item) => {
                 return (
-                  <tr key={a.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">{a.title}</td>
-                    <td className="px-4 py-3 text-slate-600">{formatDue(a.dueAt)}</td>
+                  <tr key={item.id}>
+                    <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
+                    <td className="px-4 py-3 text-slate-600">{formatDue(item.dueAt)}</td>
                     <td className="px-4 py-3 text-slate-700">
-                      {grade ? (
+                      {item.score !== null ? (
                         <span>
-                          {grade.score} / {a.points}
+                          {item.score} / {item.points}
                         </span>
                       ) : (
                         <span className="text-slate-400">Not graded</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {grade?.feedback ?? <span className="text-slate-400">-</span>}
+                      {item.feedback ?? <span className="text-slate-400">-</span>}
                     </td>
                   </tr>
                 );
