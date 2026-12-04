@@ -251,6 +251,10 @@ export function updateTerm(termId: string, input: UpdateTermInput): Promise<Term
   );
 }
 
+export function deleteTerm(termId: string): Promise<void> {
+  return requestVoid(`/api/v1/terms/${termId}`, { method: "DELETE" });
+}
+
 export function fetchCourses(query: CourseListQuery): Promise<CourseList> {
   const params = new URLSearchParams({
     page: String(query.page),
@@ -263,6 +267,10 @@ export function fetchCourses(query: CourseListQuery): Promise<CourseList> {
 
   if (query.termId) {
     params.set("termId", query.termId);
+  }
+
+  if (query.includeArchived) {
+    params.set("includeArchived", "true");
   }
 
   return request(`/api/v1/courses?${params.toString()}`, { method: "GET" }, courseListSchema);
@@ -292,6 +300,14 @@ export function updateCourse(courseId: string, input: UpdateCourseInput): Promis
     },
     courseSchema,
   );
+}
+
+export function archiveCourse(courseId: string): Promise<Course> {
+  return request(`/api/v1/courses/${courseId}/archive`, { method: "POST" }, courseSchema);
+}
+
+export function restoreCourse(courseId: string): Promise<Course> {
+  return request(`/api/v1/courses/${courseId}/restore`, { method: "POST" }, courseSchema);
 }
 
 export function fetchSections(courseId: string): Promise<SectionList> {

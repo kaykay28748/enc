@@ -118,6 +118,28 @@ export class TermsService {
     }
   }
 
+  async remove(actor: AuthUser, termId: string): Promise<void> {
+    const existing = await this.prisma.term.findUnique({
+      where: { id: termId },
+      include: { _count: { select: { courses: true } } },
+    });
+
+    if (!existing) {
+      throw new NotFoundException("Term not found.");
+    }
+
+    if (existing._count.courses > 0) {
+      throw new ConflictException("Remove or move courses before deleting this term.");
+    }
+
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.term.delete({ where: { id: termId } });
+      await writeAuditEvent(transaction, actor.id, "term.deleted", "Term", termId, {
+        name: existing.name,
+      });
+    });
+  }
+
   private async assertNameAvailable(name: string, excludeTermId?: string): Promise<void> {
     const duplicate = await this.prisma.term.findFirst({
       where: {

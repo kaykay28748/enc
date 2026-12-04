@@ -12,7 +12,9 @@ import {
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Inject,
   Param,
   ParseUUIDPipe,
@@ -56,5 +58,16 @@ export class TermsController {
     @Body(new ZodValidationPipe(updateTermSchema)) input: UpdateTermInput,
   ): Promise<Term> {
     return this.termsService.update(actor, id, input);
+  }
+
+  @Delete(":id")
+  @Roles("ADMIN")
+  @HttpCode(204)
+  @ApiOkResponse({ description: "Deletes an academic term with no courses." })
+  async remove(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    await this.termsService.remove(actor, id);
   }
 }
