@@ -260,6 +260,13 @@ describe("ContentService", () => {
     expect(result.questions[0].options).toEqual(["A", "B"]);
   });
 
+  it("returns an empty assessment list when the course has no quizzes", async () => {
+    const { service, prisma } = makeService();
+    prisma.assessment.findMany.mockResolvedValue([]);
+
+    await expect(service.listAssessments(actor, courseId)).resolves.toEqual({ items: [] });
+  });
+
   it("auto-grades objective answers when a student submits", async () => {
     const { service, prisma, tx } = makeService();
     const assessmentId = "77777777-7777-4777-8777-777777777777";

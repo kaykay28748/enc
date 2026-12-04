@@ -6,28 +6,30 @@ vi.mock("@tanstack/react-query", () => ({
   useMutation: () => ({ error: null, isError: false, isPending: false, mutate: vi.fn() }),
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
     if (queryKey[0] === "assessments") {
+      const items =
+        queryKey[1] === "empty-course"
+          ? []
+          : [
+              {
+                id: "77777777-7777-4777-8777-777777777777",
+                courseId: "22222222-2222-4222-8222-222222222222",
+                title: "Week one quiz",
+                instructions: null,
+                status: "PUBLISHED",
+                availableAt: null,
+                dueAt: null,
+                timeLimitMinutes: null,
+                attemptsAllowed: 2,
+                points: 5,
+                questionCount: 2,
+                attemptCount: 1,
+                myBestScore: null,
+                createdAt: "2026-12-01T00:00:00.000Z",
+                updatedAt: "2026-12-01T00:00:00.000Z",
+              },
+            ];
       return {
-        data: {
-          items: [
-            {
-              id: "77777777-7777-4777-8777-777777777777",
-              courseId: "22222222-2222-4222-8222-222222222222",
-              title: "Week one quiz",
-              instructions: null,
-              status: "PUBLISHED",
-              availableAt: null,
-              dueAt: null,
-              timeLimitMinutes: null,
-              attemptsAllowed: 2,
-              points: 5,
-              questionCount: 2,
-              attemptCount: 1,
-              myBestScore: null,
-              createdAt: "2026-12-01T00:00:00.000Z",
-              updatedAt: "2026-12-01T00:00:00.000Z",
-            },
-          ],
-        },
+        data: { items },
         isError: false,
         isPending: false,
         isSuccess: true,
@@ -71,5 +73,18 @@ describe("CourseAssessmentsManager", () => {
     expect(screen.getByText("Week one quiz")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start / continue" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create quiz" })).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state when a course has no quizzes", () => {
+    render(
+      <CourseAssessmentsManager
+        courseId="empty-course"
+        canManage={false}
+        isStudent
+      />,
+    );
+
+    expect(screen.getByText("No assessments are available yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Internal server error")).not.toBeInTheDocument();
   });
 });
