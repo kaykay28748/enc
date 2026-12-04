@@ -41,8 +41,8 @@ function makeService(overrides: Record<string, unknown> = {}) {
       findUnique: vi.fn(),
     },
     assessmentQuestion: { deleteMany: vi.fn() },
-    questionPool: { create: vi.fn() },
-    questionBankQuestion: { create: vi.fn() },
+    questionPool: { create: vi.fn(), delete: vi.fn() },
+    questionBankQuestion: { create: vi.fn(), deleteMany: vi.fn() },
     assessmentAttempt: {
       create: vi.fn(),
       update: vi.fn(),
@@ -151,6 +151,22 @@ describe("ContentService", () => {
     prisma.questionPool.findMany.mockResolvedValue([]);
 
     await expect(service.listQuestionPools(actor, courseId)).resolves.toEqual({ items: [] });
+  });
+
+  it("deletes a question pool and its bank questions in one transaction", async () => {
+    const { service, prisma, tx } = makeService();
+    const poolId = "88888888-8888-4888-8888-888888888888";
+    prisma.questionPool.findFirst.mockResolvedValue({
+      id: poolId,
+      name: "Midterm review",
+      _count: { questions: 3 },
+    });
+
+    await expect(service.removeQuestionPool(actor, courseId, poolId)).resolves.toBeUndefined();
+
+    expect(tx.questionBankQuestion.deleteMany).toHaveBeenCalledWith({ where: { poolId } });
+    expect(tx.questionPool.delete).toHaveBeenCalledWith({ where: { id: poolId } });
+    expect(tx.auditEvent.create).toHaveBeenCalled();
   });
 
   it("adds validated imported questions to a course pool", async () => {

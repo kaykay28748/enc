@@ -471,8 +471,9 @@ function AssessmentEditor({
   });
 
   useEffect(() => {
-    if (!selectedPoolId && questionPools.data?.items[0]) {
-      setSelectedPoolId(questionPools.data.items[0].id);
+    const availablePools = questionPools.data?.items;
+    if (availablePools && !availablePools.some((pool) => pool.id === selectedPoolId)) {
+      setSelectedPoolId(availablePools[0]?.id ?? "");
     }
   }, [selectedPoolId, questionPools.data]);
 

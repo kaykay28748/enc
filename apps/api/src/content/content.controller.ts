@@ -301,6 +301,18 @@ export class QuestionBankController {
     return this.contentService.createQuestionPool(actor, courseId, input);
   }
 
+  @Delete(":poolId")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Deletes a course question pool and its questions." })
+  async removePool(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+  ): Promise<void> {
+    await this.contentService.removeQuestionPool(actor, courseId, poolId);
+  }
+
   @Get(":poolId/questions")
   @Roles("ADMIN", "INSTRUCTOR")
   @ApiOkResponse({ description: "Lists questions in a course question pool." })

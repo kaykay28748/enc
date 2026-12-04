@@ -124,6 +124,19 @@ Answer: C`);
     );
   });
 
+  it("accepts 100 questions and rejects larger imports", () => {
+    const makeQuestionBank = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, index) => `Question ${index + 1}: Prompt ${index + 1}`,
+      ).join("\n");
+
+    expect(parseQuestionText(makeQuestionBank(100)).questions).toHaveLength(100);
+    expect(() => parseQuestionText(makeQuestionBank(101))).toThrow(
+      "An upload can contain at most 100 questions.",
+    );
+  });
+
   it("blocks incomplete imported questions before submitting them to the API", () => {
     expect(
       validateQuestionDrafts([

@@ -419,6 +419,37 @@ export class ContentService {
     });
   }
 
+  async removeQuestionPool(actor: AuthUser, courseId: string, poolId: string): Promise<void> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const pool = await this.prisma.questionPool.findFirst({
+      where: { id: poolId, courseId },
+      select: {
+        id: true,
+        name: true,
+        _count: { select: { questions: true } },
+      },
+    });
+    if (!pool) throw new NotFoundException("Question pool not found.");
+
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.questionBankQuestion.deleteMany({ where: { poolId } });
+      await transaction.questionPool.delete({ where: { id: poolId } });
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "question_pool.deleted",
+        "QuestionPool",
+        poolId,
+        {
+          courseId,
+          courseCode: course.code,
+          name: pool.name,
+          questionCount: pool._count.questions,
+        },
+      );
+    });
+  }
+
   async listQuestionBankQuestions(
     actor: AuthUser,
     courseId: string,

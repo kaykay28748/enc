@@ -15,8 +15,10 @@ A question pool is a named, course-specific collection of reusable questions. It
 1. In the selected course, open **Question bank**.
 2. Enter a pool name, such as `Midterm review`, and select **Create**. Pool names must be unique within that course.
 3. Choose a `.docx` Word document or a text-based `.pdf`. The file is read locally in the browser; it is not uploaded to the API.
-4. Review the extracted questions and warnings. Correct prompts, types, options, answers, and points before saving.
+4. Review the extracted questions and warnings. Up to 100 questions are accepted per file and shown 10 at a time; use **Previous** and **Next** to review them all. Correct prompts, types, options, answers, and points before saving.
 5. Select **Save questions to pool**. The saved questions can now be reused in quizzes for that course.
+
+To delete a pool, select it and choose **Delete** next to the pool selector. Confirming deletes the pool and its bank questions. Questions already copied into quizzes are not affected.
 
 The importer accepts files up to 10 MB. It does not support legacy `.doc` files or scanned/image-only PDFs. Scanned PDFs require OCR, which is not part of the current system.
 
@@ -105,6 +107,7 @@ All assessment and question-pool endpoints are course-scoped. Question-pool endp
 | `DELETE /api/v1/courses/:courseId/assessments/:assessmentId` | Delete an assessment and its attempts; course manager only |
 | `GET /api/v1/courses/:courseId/question-pools` | List course question pools; course manager only |
 | `POST /api/v1/courses/:courseId/question-pools` | Create a question pool; course manager only |
+| `DELETE /api/v1/courses/:courseId/question-pools/:poolId` | Delete a pool and its bank questions; course manager only |
 | `GET /api/v1/courses/:courseId/question-pools/:poolId/questions` | List pool questions; course manager only |
 | `POST /api/v1/courses/:courseId/question-pools/:poolId/questions` | Add reviewed questions to a pool; course manager only |
 | `POST /api/v1/courses/:courseId/assessments/:assessmentId/attempts` | Start or resume a student attempt |

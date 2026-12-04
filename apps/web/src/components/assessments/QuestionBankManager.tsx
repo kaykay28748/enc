@@ -1,9 +1,14 @@
 import type { AddQuestionBankQuestionsInput, QuestionType } from "@enc/contracts";
 import { countFillInBlankMarkers } from "@enc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, LoaderCircle, Plus, Save, X } from "lucide-react";
+import { FileUp, LoaderCircle, Plus, Save, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { addQuestionBankQuestions, createQuestionPool, fetchQuestionPools } from "../../lib/api";
+import {
+  addQuestionBankQuestions,
+  createQuestionPool,
+  deleteQuestionPool,
+  fetchQuestionPools,
+} from "../../lib/api";
 import {
   extractQuestionsFromFile,
   type ImportedQuestion,
@@ -31,12 +36,14 @@ const questionTypes: Array<{ value: QuestionType; label: string }> = [
   { value: "FILL_IN_BLANK", label: "Fill in the blank (auto-graded)" },
   { value: "SHORT_ANSWER", label: "Short answer (manual grading)" },
 ];
+const questionsPerPage = 10;
 
 export function QuestionBankManager({ courseId, onClose }: Props) {
   const queryClient = useQueryClient();
   const [poolName, setPoolName] = useState("");
   const [poolId, setPoolId] = useState("");
   const [questions, setQuestions] = useState<PreviewQuestion[]>([]);
+  const [questionPage, setQuestionPage] = useState(0);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [importError, setImportError] = useState("");
   const [validationError, setValidationError] = useState("");
@@ -45,6 +52,19 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   const pools = useQuery({
     queryKey: ["questionPools", courseId],
     queryFn: () => fetchQuestionPools(courseId),
+  });
+  const deletePool = useMutation({
+    mutationFn: (id: string) => deleteQuestionPool(courseId, id),
+    onSuccess: async () => {
+      setQuestions([]);
+      setQuestionPage(0);
+      setWarnings([]);
+      setImportError("");
+      setValidationError("");
+      setSavedCount(0);
+      setPoolId("");
+      await queryClient.invalidateQueries({ queryKey: ["questionPools", courseId] });
+    },
   });
   const createPool = useMutation({
     mutationFn: () => createQuestionPool(courseId, { name: poolName.trim() }),
@@ -60,6 +80,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     onSuccess: async (created, { poolId: savedPoolId }) => {
       setSavedCount(created.items.length);
       setQuestions([]);
+      setQuestionPage(0);
       setWarnings([]);
       setImportError("");
       setValidationError("");
@@ -73,8 +94,11 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   });
 
   useEffect(() => {
-    if (!poolId && pools.data?.items[0]) setPoolId(pools.data.items[0].id);
-  }, [poolId, pools.data]);
+    if (!pools.isSuccess) return;
+    if (!pools.data.items.some((pool) => pool.id === poolId)) {
+      setPoolId(pools.data.items[0]?.id ?? "");
+    }
+  }, [poolId, pools.data, pools.isSuccess]);
 
   async function importFile(file: File | undefined) {
     if (!file) return;
@@ -82,6 +106,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     setWarnings([]);
     setSavedCount(0);
     setQuestions([]);
+    setQuestionPage(0);
     setIsImporting(true);
     try {
       const result = await extractQuestionsFromFile(file);
@@ -116,6 +141,13 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     saveQuestions.mutate({ poolId, input });
   }
 
+  const selectedPool = pools.data?.items.find((pool) => pool.id === poolId);
+  const pageCount = Math.ceil(questions.length / questionsPerPage);
+  const firstQuestionIndex = questionPage * questionsPerPage;
+  const visibleQuestions = questions
+    .slice(firstQuestionIndex, firstQuestionIndex + questionsPerPage)
+    .map((question, pageIndex) => ({ question, index: firstQuestionIndex + pageIndex }));
+
   return (
     <section className="border-b border-slate-200 bg-slate-50 px-4 py-4">
       <div className="mb-4 flex items-start justify-between gap-3">
@@ -137,23 +169,47 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <label className="space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <span className="font-medium text-slate-700">Question pool</span>
-          <select
-            aria-label="Question pool"
-            value={poolId}
-            onChange={(event) => setPoolId(event.target.value)}
-            disabled={pools.isPending || pools.data?.items.length === 0}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100"
-          >
-            <option value="">Select a pool</option>
-            {pools.data?.items.map((pool) => (
-              <option key={pool.id} value={pool.id}>
-                {pool.name} ({pool.questionCount})
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="flex gap-2">
+            <select
+              aria-label="Question pool"
+              value={poolId}
+              onChange={(event) => setPoolId(event.target.value)}
+              disabled={pools.isPending || pools.data?.items.length === 0}
+              className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100"
+            >
+              <option value="">Select a pool</option>
+              {pools.data?.items.map((pool) => (
+                <option key={pool.id} value={pool.id}>
+                  {pool.name} ({pool.questionCount})
+                </option>
+              ))}
+            </select>
+            {selectedPool ? (
+              <button
+                type="button"
+                aria-label={`Delete pool ${selectedPool.name}`}
+                title="Delete selected pool"
+                disabled={deletePool.isPending}
+                onClick={() => {
+                  const confirmed = window.confirm(
+                    `Delete pool "${selectedPool.name}" and its ${selectedPool.questionCount} questions? Questions already copied into quizzes will remain.`,
+                  );
+                  if (confirmed) deletePool.mutate(selectedPool.id);
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                {deletePool.isPending ? (
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <Trash2 aria-hidden="true" className="size-4" />
+                )}
+                Delete
+              </button>
+            ) : null}
+          </div>
+        </div>
         <form
           className="flex items-end gap-2"
           onSubmit={(event) => {
@@ -185,6 +241,13 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
 
       {pools.isPending ? (
         <p className="mt-3 text-sm text-slate-500">Loading question pools...</p>
+      ) : null}
+      {deletePool.isError ? (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {deletePool.error instanceof Error
+            ? deletePool.error.message
+            : "Could not delete the question pool."}
+        </p>
       ) : null}
       {pools.isError ? (
         <p role="alert" className="mt-3 text-sm text-red-700">
@@ -250,7 +313,37 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
             Review and correct {questions.length} extracted{" "}
             {questions.length === 1 ? "question" : "questions"} before saving.
           </p>
-          {questions.map((question, index) => (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-600">
+              Showing {firstQuestionIndex + 1}–
+              {Math.min(firstQuestionIndex + questionsPerPage, questions.length)} of{" "}
+              {questions.length} questions.
+            </p>
+            {pageCount > 1 ? (
+              <nav aria-label="Imported question pages" className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={questionPage === 0}
+                  onClick={() => setQuestionPage((page) => Math.max(0, page - 1))}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <span className="text-sm text-slate-600">
+                  Page {questionPage + 1} of {pageCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={questionPage >= pageCount - 1}
+                  onClick={() => setQuestionPage((page) => Math.min(pageCount - 1, page + 1))}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </nav>
+            ) : null}
+          </div>
+          {visibleQuestions.map(({ question, index }) => (
             <fieldset
               key={question.key}
               className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2"

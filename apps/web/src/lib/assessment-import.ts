@@ -1,6 +1,7 @@
 import { countFillInBlankMarkers, type QuestionType } from "@enc/contracts";
 
 const maxFileSize = 10 * 1024 * 1024;
+export const maxQuestionsPerImport = 100;
 const questionHeading = /^(?:(?:question|q)\s*)?\d+\s*(?:[).:-]\s*|\s+)(.*)$/i;
 const optionLine = /^([A-J])[).:-]\s*(.+)$/i;
 const answerLine = /^(?:correct\s+)?answer\s*:\s*(.+)$/i;
@@ -28,7 +29,9 @@ export interface QuestionDraftForValidation {
 
 export function validateQuestionDrafts(questions: QuestionDraftForValidation[]): string | null {
   if (questions.length === 0) return "Add at least one question.";
-  if (questions.length > 100) return "Save at most 100 questions to a pool at a time.";
+  if (questions.length > maxQuestionsPerImport) {
+    return `Save at most ${maxQuestionsPerImport} questions to a pool at a time.`;
+  }
 
   for (const [index, question] of questions.entries()) {
     const questionNumber = index + 1;
@@ -138,6 +141,11 @@ export function parseQuestionText(text: string): QuestionImportResult {
     const line = rawLine.trim();
     const heading = questionHeading.exec(line);
     if (heading) {
+      if (blocks.length >= maxQuestionsPerImport) {
+        throw new Error(
+          `An upload can contain at most ${maxQuestionsPerImport} questions. Split larger banks into separate files.`,
+        );
+      }
       current = { heading: heading[1].trim(), lines: [] };
       blocks.push(current);
     } else if (current) {

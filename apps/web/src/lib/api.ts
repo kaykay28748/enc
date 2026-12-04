@@ -582,6 +582,12 @@ export function createQuestionPool(
   );
 }
 
+export function deleteQuestionPool(courseId: string, poolId: string): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/question-pools/${poolId}`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchQuestionBankQuestions(
   courseId: string,
   poolId: string,
