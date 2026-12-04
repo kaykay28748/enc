@@ -324,14 +324,20 @@ export function Courses() {
                       onClick={() => {
                         const nextArchived = !term.archivedAt;
                         const label = nextArchived ? "Archive" : "Restore";
-                        const note = nextArchived ? " This will also archive courses in this term and hide them from instructors/students." : " This will restore the term and its courses.";
+                        const note = nextArchived
+                          ? " This will also archive courses in this term and hide them from instructors/students."
+                          : " This will restore the term and its courses.";
                         if (window.confirm(`${label} term "${term.name}"?${note}`)) {
                           archiveTermMutation.mutate({ termId: term.id, archived: nextArchived });
                         }
                       }}
                       className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                     >
-                      {term.archivedAt ? <ArchiveRestore aria-hidden="true" className="size-3.5" /> : <Archive aria-hidden="true" className="size-3.5" />}
+                      {term.archivedAt ? (
+                        <ArchiveRestore aria-hidden="true" className="size-3.5" />
+                      ) : (
+                        <Archive aria-hidden="true" className="size-3.5" />
+                      )}
                       {term.archivedAt ? "Restore" : "Archive"}
                     </button>
                   </div>
