@@ -18,6 +18,70 @@ export interface QuestionImportResult {
   warnings: string[];
 }
 
+export interface QuestionDraftForValidation {
+  type: QuestionType;
+  prompt: string;
+  options: string;
+  correctAnswer: string;
+  points: string;
+}
+
+export function validateQuestionDrafts(questions: QuestionDraftForValidation[]): string | null {
+  if (questions.length === 0) return "Add at least one question.";
+  if (questions.length > 100) return "Save at most 100 questions to a pool at a time.";
+
+  for (const [index, question] of questions.entries()) {
+    const questionNumber = index + 1;
+    const prompt = question.prompt.trim();
+    if (!prompt) return `Question ${questionNumber}: add a prompt.`;
+    if (prompt.length > 5000) return `Question ${questionNumber}: prompt must be 5,000 characters or fewer.`;
+
+    const points = Number(question.points);
+    if (!Number.isInteger(points) || points < 1 || points > 1000) {
+      return `Question ${questionNumber}: points must be a whole number from 1 to 1,000.`;
+    }
+
+    if (question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI") {
+      const options = question.options
+        .split("\n")
+        .map((option) => option.trim())
+        .filter(Boolean);
+      if (options.length < 2) {
+        return `Question ${questionNumber}: add at least two options.`;
+      }
+      if (options.length > 10 || options.some((option) => option.length > 500)) {
+        return `Question ${questionNumber}: use at most 10 options, each 500 characters or fewer.`;
+      }
+      if (new Set(options).size !== options.length) {
+        return `Question ${questionNumber}: remove duplicate options.`;
+      }
+
+      const answers =
+        question.type === "MCQ_MULTI"
+          ? question.correctAnswer
+              .split("\n")
+              .map((answer) => answer.trim())
+              .filter(Boolean)
+          : [question.correctAnswer.trim()].filter(Boolean);
+      if (
+        answers.length === 0 ||
+        new Set(answers).size !== answers.length ||
+        answers.some((answer) => !options.includes(answer))
+      ) {
+        return `Question ${questionNumber}: select the correct answer${question.type === "MCQ_MULTI" ? "s" : ""} from the options.`;
+      }
+    } else if (
+      question.type === "TRUE_FALSE" &&
+      question.correctAnswer !== "true" &&
+      question.correctAnswer !== "false"
+    ) {
+      return `Question ${questionNumber}: choose True or False.`;
+    }
+  }
+
+  return null;
+}
+
 export async function extractQuestionsFromFile(file: File): Promise<QuestionImportResult> {
   if (file.size > maxFileSize) {
     throw new Error("Choose a document smaller than 10 MB.");

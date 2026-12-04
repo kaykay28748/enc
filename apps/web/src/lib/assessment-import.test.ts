@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseQuestionText } from "./assessment-import.js";
+import { parseQuestionText, validateQuestionDrafts } from "./assessment-import.js";
 
 describe("parseQuestionText", () => {
   it("extracts objective questions, answer keys, points, and manual questions", () => {
@@ -75,5 +75,19 @@ Answer: C`);
     expect(() => parseQuestionText("This has no question headings.")).toThrow(
       "No numbered questions found.",
     );
+  });
+
+  it("blocks incomplete imported questions before submitting them to the API", () => {
+    expect(
+      validateQuestionDrafts([
+        {
+          type: "MCQ_SINGLE",
+          prompt: "Choose an answer.",
+          options: "First\nSecond",
+          correctAnswer: "",
+          points: "1",
+        },
+      ]),
+    ).toBe("Question 1: select the correct answer from the options.");
   });
 });

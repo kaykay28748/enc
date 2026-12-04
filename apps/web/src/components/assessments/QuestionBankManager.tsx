@@ -7,7 +7,11 @@ import {
   createQuestionPool,
   fetchQuestionPools,
 } from "../../lib/api";
-import { extractQuestionsFromFile, type ImportedQuestion } from "../../lib/assessment-import";
+import {
+  extractQuestionsFromFile,
+  type ImportedQuestion,
+  validateQuestionDrafts,
+} from "../../lib/assessment-import";
 
 interface Props {
   courseId: string;
@@ -37,6 +41,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   const [questions, setQuestions] = useState<PreviewQuestion[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [importError, setImportError] = useState("");
+  const [validationError, setValidationError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const pools = useQuery({
@@ -59,6 +64,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       setQuestions([]);
       setWarnings([]);
       setImportError("");
+      setValidationError("");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["questionPools", courseId] }),
         queryClient.invalidateQueries({
@@ -91,6 +97,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   }
 
   function updateQuestion(index: number, patch: Partial<PreviewQuestion>) {
+    setValidationError("");
     setQuestions((current) =>
       current.map((question, currentIndex) =>
         currentIndex === index ? { ...question, ...patch } : question,
@@ -99,6 +106,12 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
   }
 
   function saveImportedQuestions() {
+    const validationMessage = validateQuestionDrafts(questions);
+    if (validationMessage) {
+      setValidationError(validationMessage);
+      return;
+    }
+    setValidationError("");
     const input: AddQuestionBankQuestionsInput = {
       questions: questions.map(toBankQuestionInput),
     };
@@ -207,6 +220,11 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       {importError ? (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {importError}
+        </p>
+      ) : null}
+      {validationError ? (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {validationError}
         </p>
       ) : null}
       {savedCount > 0 ? (
