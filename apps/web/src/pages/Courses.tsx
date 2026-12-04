@@ -20,13 +20,14 @@ import { CourseForm } from "../components/courses/CourseForm";
 import { TermForm } from "../components/courses/TermForm";
 import {
   archiveCourse,
+  archiveTerm,
   createCourse,
   createTerm,
-  deleteTerm,
   fetchCourses,
   fetchTerms,
   fetchUsers,
   restoreCourse,
+  restoreTerm,
   updateCourse,
   updateTerm,
 } from "../lib/api";
@@ -44,6 +45,7 @@ export function Courses() {
   const [search, setSearch] = useState("");
   const [termFilter, setTermFilter] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  const [showArchivedTerms, setShowArchivedTerms] = useState(false);
   const [page, setPage] = useState(1);
   const [termEditor, setTermEditor] = useState<TermEditor>(null);
   const [courseEditor, setCourseEditor] = useState<CourseEditor>(null);
@@ -52,8 +54,13 @@ export function Courses() {
   const canManage = canManageCourses(user?.systemRole);
 
   const terms = useQuery({
-    queryKey: ["terms", "all"],
-    queryFn: () => fetchTerms({ page: 1, pageSize: 100 }),
+    queryKey: ["terms", "all", showArchivedTerms],
+    queryFn: () =>
+      fetchTerms({
+        page: 1,
+        pageSize: 100,
+        includeArchived: showArchivedTerms || undefined,
+      }),
     staleTime: 60_000,
   });
 
@@ -101,8 +108,9 @@ export function Courses() {
     },
   });
 
-  const deleteTermMutation = useMutation({
-    mutationFn: (termId: string) => deleteTerm(termId),
+  const archiveTermMutation = useMutation({
+    mutationFn: ({ termId, archived }: { termId: string; archived: boolean }) =>
+      archived ? archiveTerm(termId) : restoreTerm(termId),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["terms"] }),
@@ -140,7 +148,7 @@ export function Courses() {
   const editingCourse = courseEditor && courseEditor !== "new" ? courseEditor : undefined;
   const termError =
     (termMutation.error instanceof Error ? termMutation.error.message : null) ??
-    (deleteTermMutation.error instanceof Error ? deleteTermMutation.error.message : null);
+    (archiveTermMutation.error instanceof Error ? archiveTermMutation.error.message : null);
   const courseError =
     (courseMutation.error instanceof Error ? courseMutation.error.message : null) ??
     (archiveMutation.error instanceof Error ? archiveMutation.error.message : null);
@@ -216,14 +224,25 @@ export function Courses() {
               <h3 className="font-semibold">Terms</h3>
               <p className="text-sm text-slate-500">Academic periods that courses belong to.</p>
             </div>
-            <button
-              type="button"
-              onClick={openNewTerm}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Add term
-            </button>
+            <div className="flex items-center gap-3">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={showArchivedTerms}
+                  onChange={(event) => setShowArchivedTerms(event.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Show archived
+              </label>
+              <button
+                type="button"
+                onClick={openNewTerm}
+                className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                Add term
+              </button>
+            </div>
           </div>
 
           {termEditor ? (
@@ -237,9 +256,9 @@ export function Courses() {
             />
           ) : null}
 
-          {deleteTermMutation.error instanceof Error ? (
+          {archiveTermMutation.error instanceof Error ? (
             <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {deleteTermMutation.error.message}
+              {archiveTermMutation.error.message}
             </p>
           ) : null}
 
@@ -275,7 +294,14 @@ export function Courses() {
                       <CalendarDays aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="font-medium">{term.name}</p>
+                      <p className="font-medium">
+                        {term.name}
+                        {term.archivedAt ? (
+                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            Archived
+                          </span>
+                        ) : null}
+                      </p>
                       <p className="text-xs text-slate-500">
                         {formatDateRange(term.startsAt, term.endsAt)}
                       </p>
@@ -295,21 +321,19 @@ export function Courses() {
                     </button>
                     <button
                       type="button"
-                      disabled={deleteTermMutation.isPending || term.courseCount > 0}
-                      title={
-                        term.courseCount > 0
-                          ? "Move or restore-then-move all courses in this term first (including archived courses)"
-                          : "Delete term"
-                      }
+                      disabled={archiveTermMutation.isPending}
                       onClick={() => {
-                        if (window.confirm(`Delete term "${term.name}"? This cannot be undone.`)) {
-                          deleteTermMutation.mutate(term.id);
+                        const nextArchived = !term.archivedAt;
+                        const label = nextArchived ? "Archive" : "Restore";
+                        const note = nextArchived ? " This will also archive courses in this term and hide them from instructors/students." : " This will restore the term and its courses.";
+                        if (window.confirm(`${label} term "${term.name}"?${note}`)) {
+                          archiveTermMutation.mutate({ termId: term.id, archived: nextArchived });
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                     >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                      Delete
+                      {term.archivedAt ? <ArchiveRestore aria-hidden="true" className="size-3.5" /> : <Archive aria-hidden="true" className="size-3.5" />}
+                      {term.archivedAt ? "Restore" : "Archive"}
                     </button>
                   </div>
                 </li>

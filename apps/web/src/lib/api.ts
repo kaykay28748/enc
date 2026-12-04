@@ -226,6 +226,10 @@ export function fetchTerms(query: TermListQuery): Promise<TermList> {
     params.set("q", query.q);
   }
 
+  if (query.includeArchived) {
+    params.set("includeArchived", "true");
+  }
+
   return request(`/api/v1/terms?${params.toString()}`, { method: "GET" }, termListSchema);
 }
 
@@ -251,8 +255,12 @@ export function updateTerm(termId: string, input: UpdateTermInput): Promise<Term
   );
 }
 
-export function deleteTerm(termId: string): Promise<void> {
-  return requestVoid(`/api/v1/terms/${termId}`, { method: "DELETE" });
+export function archiveTerm(termId: string): Promise<Term> {
+  return request(`/api/v1/terms/${termId}/archive`, { method: "POST" }, termSchema);
+}
+
+export function restoreTerm(termId: string): Promise<Term> {
+  return request(`/api/v1/terms/${termId}/restore`, { method: "POST" }, termSchema);
 }
 
 export function fetchCourses(query: CourseListQuery): Promise<CourseList> {
