@@ -1,16 +1,26 @@
 import type {
+  Assessment,
+  AssessmentAttempt,
+  AssessmentDetail,
+  AssessmentList,
+  AttemptList,
   AuthUser,
+  CreateAssessmentInput,
   CreateLessonInput,
   CreateModuleInput,
+  GradeAttemptInput,
   Lesson,
   Module,
   ModuleList,
   ReorderLessonsInput,
   ReorderModulesInput,
+  SubmitAttemptInput,
+  UpdateAssessmentInput,
   UpdateLessonInput,
   UpdateModuleInput,
 } from "@enc/contracts";
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { CourseAccessService } from "../courses/course-access.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -311,6 +321,490 @@ export class ContentService {
     });
   }
 
+  async listAssessments(actor: AuthUser, courseId: string): Promise<AssessmentList> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    const canManage = await this.canManageCourse(actor, courseId);
+    const assessments = await this.prisma.assessment.findMany({
+      where: { courseId, ...(canManage ? {} : { status: "PUBLISHED" }) },
+      include: {
+        _count: {
+          select: {
+            questions: true,
+            attempts: canManage ? true : { where: { studentId: actor.id } },
+          },
+        },
+      },
+      orderBy: [{ availableAt: "asc" }, { createdAt: "asc" }],
+    });
+
+    return {
+      items: await Promise.all(
+        assessments.map(async (assessment) => {
+          const myBestScore = canManage
+            ? undefined
+            : await this.getBestScore(assessment.id, actor.id);
+          return this.toAssessment(assessment, {
+            questionCount: assessment._count.questions,
+            attemptCount: assessment._count.attempts,
+            myBestScore,
+          });
+        }),
+      ),
+    };
+  }
+
+  async getAssessment(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+  ): Promise<AssessmentDetail> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    const canManage = await this.canManageCourse(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    if (!canManage && assessment.status !== "PUBLISHED") {
+      throw new NotFoundException("Assessment not found.");
+    }
+
+    return {
+      ...this.toAssessment(assessment, {
+        questionCount: assessment.questions.length,
+        attemptCount: assessment._count.attempts,
+        myBestScore: canManage ? undefined : await this.getBestScore(assessmentId, actor.id),
+      }),
+      questions: assessment.questions.map((question) => ({
+        id: question.id,
+        assessmentId: question.assessmentId,
+        type: question.type,
+        prompt: question.prompt,
+        options: this.questionOptions(question.options),
+        ...(canManage ? { correctAnswer: question.correctAnswer } : {}),
+        points: question.points,
+        position: question.position,
+      })),
+    };
+  }
+
+  async createAssessment(
+    actor: AuthUser,
+    courseId: string,
+    input: CreateAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    this.assertAssessmentDates(input.availableAt, input.dueAt);
+    this.assertAssessmentQuestions(input.status, input.questions);
+    const points = input.questions.reduce((total, question) => total + question.points, 0);
+
+    return this.prisma.$transaction(async (transaction) => {
+      const assessment = await transaction.assessment.create({
+        data: {
+          courseId,
+          title: input.title,
+          instructions: input.instructions ?? null,
+          status: input.status,
+          availableAt: input.availableAt ? new Date(input.availableAt) : null,
+          dueAt: input.dueAt ? new Date(input.dueAt) : null,
+          timeLimitMinutes: input.timeLimitMinutes ?? null,
+          attemptsAllowed: input.attemptsAllowed,
+          points,
+          questions: {
+            create: input.questions.map((question, position) => ({
+              type: question.type,
+              prompt: question.prompt,
+              options: question.options,
+              correctAnswer: this.toJsonInput(question.correctAnswer),
+              points: question.points,
+              position,
+            })),
+          },
+        },
+        include: this.assessmentInclude,
+      });
+      if (points > 0) {
+        await this.createGradebookItem(transaction, courseId, assessment.id, input.title, points);
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.created",
+        "Assessment",
+        assessment.id,
+        {
+          courseId,
+          courseCode: course.code,
+          title: assessment.title,
+          questionCount: assessment.questions.length,
+          points,
+        },
+      );
+      return this.toAssessmentDetail(assessment);
+    });
+  }
+
+  async updateAssessment(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+    input: UpdateAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const existing = await this.findAssessment(courseId, assessmentId);
+    if (existing._count.attempts > 0) {
+      throw new BadRequestException(
+        "An assessment cannot be changed after an attempt has started.",
+      );
+    }
+    this.assertAssessmentDates(input.availableAt, input.dueAt);
+    this.assertAssessmentQuestions(input.status, input.questions);
+    const points = input.questions.reduce((total, question) => total + question.points, 0);
+
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.assessmentQuestion.deleteMany({ where: { assessmentId } });
+      const assessment = await transaction.assessment.update({
+        where: { id: assessmentId },
+        data: {
+          title: input.title,
+          instructions: input.instructions ?? null,
+          status: input.status,
+          availableAt: input.availableAt ? new Date(input.availableAt) : null,
+          dueAt: input.dueAt ? new Date(input.dueAt) : null,
+          timeLimitMinutes: input.timeLimitMinutes ?? null,
+          attemptsAllowed: input.attemptsAllowed,
+          points,
+          questions: {
+            create: input.questions.map((question, position) => ({
+              type: question.type,
+              prompt: question.prompt,
+              options: question.options,
+              correctAnswer: this.toJsonInput(question.correctAnswer),
+              points: question.points,
+              position,
+            })),
+          },
+        },
+        include: this.assessmentInclude,
+      });
+      const gradebookItem = await transaction.gradebookItem.findUnique({
+        where: { assessmentId },
+        select: { id: true },
+      });
+      if (points > 0 && gradebookItem) {
+        await transaction.gradebookItem.update({
+          where: { id: gradebookItem.id },
+          data: { title: input.title, points },
+        });
+      } else if (points > 0) {
+        await this.createGradebookItem(transaction, courseId, assessmentId, input.title, points);
+      } else if (gradebookItem) {
+        await transaction.grade.deleteMany({ where: { itemId: gradebookItem.id } });
+        await transaction.gradebookItem.delete({ where: { id: gradebookItem.id } });
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.updated",
+        "Assessment",
+        assessmentId,
+        {
+          courseId,
+          courseCode: course.code,
+          before: { title: existing.title, points: existing.points },
+          after: { title: input.title, points },
+        },
+      );
+      return this.toAssessmentDetail(assessment);
+    });
+  }
+
+  async removeAssessment(actor: AuthUser, courseId: string, assessmentId: string): Promise<void> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.attemptAnswer.deleteMany({
+        where: { attempt: { assessmentId } },
+      });
+      await transaction.assessmentAttempt.deleteMany({ where: { assessmentId } });
+      await transaction.assessmentQuestion.deleteMany({ where: { assessmentId } });
+      const gradebookItem = await transaction.gradebookItem.findUnique({
+        where: { assessmentId },
+        select: { id: true },
+      });
+      if (gradebookItem) {
+        await transaction.grade.deleteMany({ where: { itemId: gradebookItem.id } });
+        await transaction.gradebookItem.delete({ where: { id: gradebookItem.id } });
+      }
+      await transaction.assessment.delete({ where: { id: assessmentId } });
+      const remaining = await transaction.gradebookItem.findMany({
+        where: { courseId },
+        orderBy: { position: "asc" },
+        select: { id: true },
+      });
+      for (const [index, item] of remaining.entries()) {
+        await transaction.gradebookItem.update({
+          where: { id: item.id },
+          data: { position: index + 100000 },
+        });
+      }
+      for (const [index, item] of remaining.entries()) {
+        await transaction.gradebookItem.update({
+          where: { id: item.id },
+          data: { position: index },
+        });
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.deleted",
+        "Assessment",
+        assessmentId,
+        {
+          courseId,
+          courseCode: course.code,
+          title: assessment.title,
+        },
+      );
+    });
+  }
+
+  async startAttempt(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+  ): Promise<AssessmentAttempt> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    await this.courseAccess.assertCanSubmit(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    this.assertAssessmentCanStart(assessment);
+    const existingAttempt = await this.prisma.assessmentAttempt.findFirst({
+      where: { assessmentId, studentId: actor.id, status: "IN_PROGRESS" },
+      include: { answers: true },
+    });
+    if (existingAttempt) return this.toAttempt(existingAttempt);
+
+    const attempts = await this.prisma.assessmentAttempt.count({
+      where: { assessmentId, studentId: actor.id },
+    });
+    if (attempts >= assessment.attemptsAllowed) {
+      throw new BadRequestException("You have used all allowed attempts for this assessment.");
+    }
+
+    try {
+      const attempt = await this.prisma.assessmentAttempt.create({
+        data: { assessmentId, studentId: actor.id, attemptNo: attempts + 1 },
+        include: { answers: true },
+      });
+      await this.prisma.auditEvent.create({
+        data: {
+          actorId: actor.id,
+          action: "assessment.attempt.started",
+          entityType: "AssessmentAttempt",
+          entityId: attempt.id,
+          metadata: { courseId, assessmentId, attemptNo: attempt.attemptNo },
+        },
+      });
+      return this.toAttempt(attempt);
+    } catch (error) {
+      if (this.isPrismaUniqueConflict(error)) {
+        const concurrentAttempt = await this.prisma.assessmentAttempt.findFirst({
+          where: { assessmentId, studentId: actor.id, status: "IN_PROGRESS" },
+          include: { answers: true },
+        });
+        if (concurrentAttempt) return this.toAttempt(concurrentAttempt);
+      }
+      throw error;
+    }
+  }
+
+  async listAttempts(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+  ): Promise<AttemptList> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    const canManage = await this.canManageCourse(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    if (!canManage && assessment.status !== "PUBLISHED") {
+      throw new NotFoundException("Assessment not found.");
+    }
+    const attempts = await this.prisma.assessmentAttempt.findMany({
+      where: { assessmentId, ...(canManage ? {} : { studentId: actor.id }) },
+      include: {
+        answers: true,
+        ...(canManage ? { student: { select: { id: true, displayName: true, email: true } } } : {}),
+      },
+      orderBy: [{ attemptNo: "asc" }, { startedAt: "desc" }],
+    });
+    return { items: attempts.map((attempt) => this.toAttempt(attempt)) };
+  }
+
+  async submitAttempt(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+    attemptId: string,
+    input: SubmitAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    await this.courseAccess.assertCanSubmit(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    const attempt = await this.prisma.assessmentAttempt.findFirst({
+      where: { id: attemptId, assessmentId, studentId: actor.id },
+      include: { answers: true },
+    });
+    if (!attempt) throw new NotFoundException("Assessment attempt not found.");
+    if (attempt.status !== "IN_PROGRESS") {
+      throw new BadRequestException("This attempt has already been submitted.");
+    }
+
+    const questionIds = new Set(assessment.questions.map((question) => question.id));
+    const providedIds = input.answers.map((answer) => answer.questionId);
+    if (
+      new Set(providedIds).size !== providedIds.length ||
+      providedIds.some((questionId) => !questionIds.has(questionId))
+    ) {
+      throw new BadRequestException("Answers must refer to distinct questions in this assessment.");
+    }
+    const answerByQuestion = new Map(
+      input.answers.map((answer) => [answer.questionId, answer.answer]),
+    );
+    let autoScore = 0;
+    let hasManualQuestions = false;
+    const storedAnswers = assessment.questions.map((question) => {
+      const answer = answerByQuestion.has(question.id) ? answerByQuestion.get(question.id) : null;
+      if (question.type === "SHORT_ANSWER") {
+        hasManualQuestions = true;
+        return { questionId: question.id, answer: this.toJsonInput(answer), score: null };
+      }
+      const correct = this.isCorrectAnswer(question.type, question.correctAnswer, answer);
+      const score = correct ? question.points : 0;
+      autoScore += score;
+      return { questionId: question.id, answer: this.toJsonInput(answer), score };
+    });
+    const submittedAt = new Date();
+    const updatedAttempt = await this.prisma.$transaction(async (transaction) => {
+      for (const answer of storedAnswers) {
+        await transaction.attemptAnswer.create({
+          data: {
+            attemptId,
+            questionId: answer.questionId,
+            answer: answer.answer,
+            score: answer.score,
+          },
+        });
+      }
+      const result = await transaction.assessmentAttempt.update({
+        where: { id: attemptId },
+        data: {
+          status: "SUBMITTED",
+          submittedAt,
+          score: hasManualQuestions ? null : autoScore,
+        },
+        include: { answers: true },
+      });
+      if (!hasManualQuestions) {
+        await this.syncAssessmentGrade(transaction, assessment, actor.id, autoScore);
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.attempt.submitted",
+        "AssessmentAttempt",
+        attemptId,
+        { courseId, assessmentId, score: hasManualQuestions ? null : autoScore },
+      );
+      return result;
+    });
+    return this.toAttempt(updatedAttempt);
+  }
+
+  async gradeAttempt(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+    attemptId: string,
+    input: GradeAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    if (input.answers.length === 0) {
+      throw new BadRequestException("At least one short-answer question must be graded.");
+    }
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    const attempt = await this.prisma.assessmentAttempt.findFirst({
+      where: { id: attemptId, assessmentId },
+      include: { answers: true, student: { select: { id: true, displayName: true, email: true } } },
+    });
+    if (!attempt) throw new NotFoundException("Assessment attempt not found.");
+    if (attempt.status === "IN_PROGRESS") {
+      throw new BadRequestException("An attempt must be submitted before it can be graded.");
+    }
+    const questions = new Map(assessment.questions.map((question) => [question.id, question]));
+    const answersToGrade = new Set<string>();
+    for (const answer of input.answers) {
+      const question = questions.get(answer.questionId);
+      if (question?.type !== "SHORT_ANSWER" || answersToGrade.has(answer.questionId)) {
+        throw new BadRequestException(
+          "Only distinct short-answer questions can be graded manually.",
+        );
+      }
+      if (answer.score > question.points) {
+        throw new BadRequestException(`Score cannot exceed ${question.points} points.`);
+      }
+      answersToGrade.add(answer.questionId);
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      for (const answer of input.answers) {
+        await transaction.attemptAnswer.update({
+          where: { attemptId_questionId: { attemptId, questionId: answer.questionId } },
+          data: { score: answer.score, feedback: answer.feedback ?? null },
+        });
+      }
+      const gradedAnswers = await transaction.attemptAnswer.findMany({
+        where: { attemptId },
+        select: { score: true, questionId: true },
+      });
+      const complete =
+        gradedAnswers.length === questions.size &&
+        gradedAnswers.every((answer) => answer.score !== null);
+      const score = complete
+        ? gradedAnswers.reduce((total, answer) => total + (answer.score ?? 0), 0)
+        : null;
+      const updatedAttempt = await transaction.assessmentAttempt.update({
+        where: { id: attemptId },
+        data: { status: complete ? "GRADED" : "SUBMITTED", score },
+        include: {
+          answers: true,
+          student: { select: { id: true, displayName: true, email: true } },
+        },
+      });
+      if (complete) {
+        await this.syncAssessmentGrade(
+          transaction,
+          assessment,
+          attempt.studentId,
+          score ?? 0,
+          actor.id,
+        );
+      }
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.attempt.graded",
+        "AssessmentAttempt",
+        attemptId,
+        {
+          courseId,
+          courseCode: course.code,
+          assessmentId,
+          studentId: attempt.studentId,
+          score,
+          complete,
+        },
+      );
+      return this.toAttempt(updatedAttempt);
+    });
+  }
+
   private async assertCanViewCourse(actor: AuthUser, courseId: string): Promise<void> {
     if (actor.systemRole === "ADMIN") {
       const course = await this.prisma.course.findUnique({
@@ -376,6 +870,283 @@ export class ContentService {
       throw new NotFoundException("Lesson not found.");
     }
     return lesson;
+  }
+
+  private readonly assessmentInclude = {
+    questions: { orderBy: { position: "asc" as const } },
+    _count: { select: { questions: true, attempts: true } },
+  };
+
+  private async findAssessment(courseId: string, assessmentId: string) {
+    const assessment = await this.prisma.assessment.findUnique({
+      where: { id: assessmentId },
+      include: this.assessmentInclude,
+    });
+    if (!assessment || assessment.courseId !== courseId) {
+      throw new NotFoundException("Assessment not found.");
+    }
+    return assessment;
+  }
+
+  private toAssessment(
+    assessment: {
+      id: string;
+      courseId: string;
+      title: string;
+      instructions: string | null;
+      status: "DRAFT" | "PUBLISHED";
+      availableAt: Date | null;
+      dueAt: Date | null;
+      timeLimitMinutes: number | null;
+      attemptsAllowed: number;
+      points: number;
+      createdAt: Date;
+      updatedAt: Date;
+    },
+    counts: { questionCount: number; attemptCount: number; myBestScore?: number | null },
+  ): Assessment {
+    return {
+      id: assessment.id,
+      courseId: assessment.courseId,
+      title: assessment.title,
+      instructions: assessment.instructions,
+      status: assessment.status,
+      availableAt: assessment.availableAt?.toISOString() ?? null,
+      dueAt: assessment.dueAt?.toISOString() ?? null,
+      timeLimitMinutes: assessment.timeLimitMinutes,
+      attemptsAllowed: assessment.attemptsAllowed,
+      points: assessment.points,
+      questionCount: counts.questionCount,
+      attemptCount: counts.attemptCount,
+      ...(counts.myBestScore !== undefined ? { myBestScore: counts.myBestScore } : {}),
+      createdAt: assessment.createdAt.toISOString(),
+      updatedAt: assessment.updatedAt.toISOString(),
+    };
+  }
+
+  private toAssessmentDetail(assessment: Awaited<ReturnType<ContentService["findAssessment"]>>) {
+    return {
+      ...this.toAssessment(assessment, {
+        questionCount: assessment.questions.length,
+        attemptCount: assessment._count.attempts,
+      }),
+      questions: assessment.questions.map((question) => ({
+        id: question.id,
+        assessmentId: question.assessmentId,
+        type: question.type,
+        prompt: question.prompt,
+        options: this.questionOptions(question.options),
+        correctAnswer: question.correctAnswer,
+        points: question.points,
+        position: question.position,
+      })),
+    } satisfies AssessmentDetail;
+  }
+
+  private toAttempt(attempt: {
+    id: string;
+    assessmentId: string;
+    studentId: string;
+    attemptNo: number;
+    status: "IN_PROGRESS" | "SUBMITTED" | "GRADED";
+    startedAt: Date;
+    submittedAt: Date | null;
+    score: number | null;
+    answers: Array<{
+      id: string;
+      questionId: string;
+      answer: Prisma.JsonValue;
+      score: number | null;
+      feedback: string | null;
+    }>;
+    student?: { id: string; displayName: string; email: string };
+  }): AssessmentAttempt {
+    return {
+      id: attempt.id,
+      assessmentId: attempt.assessmentId,
+      studentId: attempt.studentId,
+      attemptNo: attempt.attemptNo,
+      status: attempt.status,
+      startedAt: attempt.startedAt.toISOString(),
+      submittedAt: attempt.submittedAt?.toISOString() ?? null,
+      score: attempt.score,
+      answers: attempt.answers.map((answer) => ({
+        id: answer.id,
+        questionId: answer.questionId,
+        answer: answer.answer,
+        score: answer.score,
+        feedback: answer.feedback,
+      })),
+      ...(attempt.student ? { student: attempt.student } : {}),
+    };
+  }
+
+  private questionOptions(options: Prisma.JsonValue): string[] | null {
+    return Array.isArray(options) && options.every((option) => typeof option === "string")
+      ? options
+      : null;
+  }
+
+  private toJsonInput(value: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined {
+    if (value === undefined) return undefined;
+    return value === null ? Prisma.JsonNull : (value as Prisma.InputJsonValue);
+  }
+
+  private assertValidQuestions(questions: CreateAssessmentInput["questions"]): void {
+    for (const [index, question] of questions.entries()) {
+      if (question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI") {
+        if (!question.options || question.options.length < 2) {
+          throw new BadRequestException(`Question ${index + 1} must have at least two options.`);
+        }
+        if (new Set(question.options).size !== question.options.length) {
+          throw new BadRequestException(`Question ${index + 1} cannot have duplicate options.`);
+        }
+        if (question.type === "MCQ_SINGLE") {
+          if (
+            typeof question.correctAnswer !== "string" ||
+            !question.options.includes(question.correctAnswer)
+          ) {
+            throw new BadRequestException(
+              `Question ${index + 1} must have one correct answer from its options.`,
+            );
+          }
+        } else if (
+          !Array.isArray(question.correctAnswer) ||
+          question.correctAnswer.length === 0 ||
+          new Set(question.correctAnswer).size !== question.correctAnswer.length ||
+          question.correctAnswer.some(
+            (answer) => typeof answer !== "string" || !question.options?.includes(answer),
+          )
+        ) {
+          throw new BadRequestException(
+            `Question ${index + 1} must have correct answers from its options.`,
+          );
+        }
+      } else if (question.type === "TRUE_FALSE" && typeof question.correctAnswer !== "boolean") {
+        throw new BadRequestException(
+          `Question ${index + 1} must specify true or false as its answer.`,
+        );
+      }
+    }
+  }
+
+  private assertAssessmentQuestions(
+    status: CreateAssessmentInput["status"],
+    questions: CreateAssessmentInput["questions"],
+  ): void {
+    if (status === "PUBLISHED" && questions.length === 0) {
+      throw new BadRequestException("A published assessment must have at least one question.");
+    }
+    this.assertValidQuestions(questions);
+  }
+
+  private assertAssessmentDates(availableAt?: string | null, dueAt?: string | null): void {
+    if (availableAt && dueAt && new Date(dueAt) <= new Date(availableAt)) {
+      throw new BadRequestException("Assessment due date must be after its availability date.");
+    }
+  }
+
+  private assertAssessmentCanStart(
+    assessment: Awaited<ReturnType<ContentService["findAssessment"]>>,
+  ): void {
+    const now = Date.now();
+    if (assessment.status !== "PUBLISHED") {
+      throw new NotFoundException("Assessment not found.");
+    }
+    if (!assessment.questions.length) {
+      throw new BadRequestException("This assessment has no questions yet.");
+    }
+    if (assessment.availableAt && assessment.availableAt.getTime() > now) {
+      throw new BadRequestException("This assessment is not available yet.");
+    }
+    if (assessment.dueAt && assessment.dueAt.getTime() < now) {
+      throw new BadRequestException("The due date for this assessment has passed.");
+    }
+  }
+
+  private isCorrectAnswer(type: string, correctAnswer: Prisma.JsonValue, answer: unknown): boolean {
+    if (type === "MCQ_MULTI") {
+      if (!Array.isArray(correctAnswer) || !Array.isArray(answer)) return false;
+      const expected = correctAnswer.filter((value): value is string => typeof value === "string");
+      const actual = answer.filter((value): value is string => typeof value === "string");
+      return (
+        expected.length === correctAnswer.length &&
+        actual.length === answer.length &&
+        expected.length === actual.length &&
+        expected.every((value) => actual.includes(value)) &&
+        actual.every((value) => expected.includes(value))
+      );
+    }
+    if (type === "TRUE_FALSE") return typeof answer === "boolean" && answer === correctAnswer;
+    return typeof answer === "string" && answer === correctAnswer;
+  }
+
+  private async getBestScore(assessmentId: string, studentId: string): Promise<number | null> {
+    const result = await this.prisma.assessmentAttempt.aggregate({
+      where: { assessmentId, studentId, status: { in: ["SUBMITTED", "GRADED"] } },
+      _max: { score: true },
+    });
+    return result._max.score;
+  }
+
+  private async createGradebookItem(
+    transaction: Prisma.TransactionClient,
+    courseId: string,
+    assessmentId: string,
+    title: string,
+    points: number,
+  ): Promise<void> {
+    const last = await transaction.gradebookItem.findFirst({
+      where: { courseId },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    await transaction.gradebookItem.create({
+      data: {
+        courseId,
+        assessmentId,
+        title,
+        points,
+        position: (last?.position ?? -1) + 1,
+      },
+    });
+  }
+
+  private async syncAssessmentGrade(
+    transaction: Prisma.TransactionClient,
+    assessment: Awaited<ReturnType<ContentService["findAssessment"]>>,
+    studentId: string,
+    score: number,
+    gradedById?: string,
+  ): Promise<void> {
+    const item = await transaction.gradebookItem.findUnique({
+      where: { assessmentId: assessment.id },
+      select: { id: true },
+    });
+    if (!item) return;
+    const course = await transaction.course.findUnique({
+      where: { id: assessment.courseId },
+      select: { instructorId: true },
+    });
+    if (!course) throw new NotFoundException("Course not found.");
+    await transaction.grade.upsert({
+      where: { itemId_studentId: { itemId: item.id, studentId } },
+      create: {
+        itemId: item.id,
+        studentId,
+        gradedById: gradedById ?? course.instructorId,
+        score,
+      },
+      update: {
+        gradedById: gradedById ?? course.instructorId,
+        score,
+        feedback: null,
+      },
+    });
+  }
+
+  private isPrismaUniqueConflict(error: unknown): boolean {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
   }
 
   private assertSameIds(currentIds: string[], requestedIds: string[], label: "module" | "lesson") {

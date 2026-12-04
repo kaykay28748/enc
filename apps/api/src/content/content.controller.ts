@@ -1,9 +1,17 @@
 import {
+  type AssessmentAttempt,
+  type AssessmentDetail,
+  type AssessmentList,
+  type AttemptList,
   type AuthUser,
+  type CreateAssessmentInput,
   type CreateLessonInput,
   type CreateModuleInput,
+  createAssessmentSchema,
   createLessonSchema,
   createModuleSchema,
+  type GradeAttemptInput,
+  gradeAttemptSchema,
   type Lesson,
   type Module,
   type ModuleList,
@@ -11,8 +19,12 @@ import {
   type ReorderModulesInput,
   reorderLessonsSchema,
   reorderModulesSchema,
+  type SubmitAttemptInput,
+  submitAttemptSchema,
+  type UpdateAssessmentInput,
   type UpdateLessonInput,
   type UpdateModuleInput,
+  updateAssessmentSchema,
   updateLessonSchema,
   updateModuleSchema,
 } from "@enc/contracts";
@@ -143,5 +155,116 @@ export class ContentController {
     @Param("lessonId", new ParseUUIDPipe()) lessonId: string,
   ): Promise<void> {
     await this.contentService.removeLesson(actor, courseId, moduleId, lessonId);
+  }
+}
+
+@ApiTags("assessments")
+@Controller("courses/:courseId/assessments")
+export class AssessmentController {
+  constructor(@Inject(ContentService) private readonly contentService: ContentService) {}
+
+  @Get()
+  @ApiOkResponse({ description: "Lists assessments available in a course." })
+  list(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<AssessmentList> {
+    return this.contentService.listAssessments(actor, courseId);
+  }
+
+  @Post()
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiCreatedResponse({ description: "Creates an assessment." })
+  create(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createAssessmentSchema)) input: CreateAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    return this.contentService.createAssessment(actor, courseId, input);
+  }
+
+  @Get(":assessmentId")
+  @ApiOkResponse({
+    description: "Returns assessment details without exposing student answer keys.",
+  })
+  get(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+  ): Promise<AssessmentDetail> {
+    return this.contentService.getAssessment(actor, courseId, assessmentId);
+  }
+
+  @Patch(":assessmentId")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Updates an assessment before attempts have started." })
+  update(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Body(new ZodValidationPipe(updateAssessmentSchema)) input: UpdateAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    return this.contentService.updateAssessment(actor, courseId, assessmentId, input);
+  }
+
+  @Delete(":assessmentId")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Deletes an assessment and its attempts." })
+  async remove(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+  ): Promise<void> {
+    await this.contentService.removeAssessment(actor, courseId, assessmentId);
+  }
+
+  @Post(":assessmentId/attempts")
+  @Roles("STUDENT")
+  @ApiCreatedResponse({ description: "Starts or resumes a student's assessment attempt." })
+  startAttempt(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+  ): Promise<AssessmentAttempt> {
+    return this.contentService.startAttempt(actor, courseId, assessmentId);
+  }
+
+  @Get(":assessmentId/attempts")
+  @ApiOkResponse({
+    description: "Lists attempts for instructors or the current student's attempts.",
+  })
+  attempts(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+  ): Promise<AttemptList> {
+    return this.contentService.listAttempts(actor, courseId, assessmentId);
+  }
+
+  @Put(":assessmentId/attempts/:attemptId/submit")
+  @Roles("STUDENT")
+  @ApiOkResponse({ description: "Submits answers for an in-progress attempt." })
+  submitAttempt(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Param("attemptId", new ParseUUIDPipe()) attemptId: string,
+    @Body(new ZodValidationPipe(submitAttemptSchema)) input: SubmitAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    return this.contentService.submitAttempt(actor, courseId, assessmentId, attemptId, input);
+  }
+
+  @Put(":assessmentId/attempts/:attemptId/grade")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Grades short-answer responses for an attempt." })
+  gradeAttempt(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Param("attemptId", new ParseUUIDPipe()) attemptId: string,
+    @Body(new ZodValidationPipe(gradeAttemptSchema)) input: GradeAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    return this.contentService.gradeAttempt(actor, courseId, assessmentId, attemptId, input);
   }
 }

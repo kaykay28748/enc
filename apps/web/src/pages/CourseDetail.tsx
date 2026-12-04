@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { CourseAssessmentsManager } from "../components/assessments/CourseAssessmentsManager";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
@@ -115,6 +116,11 @@ export function CourseDetail() {
       </section>
 
       <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+      <CourseAssessmentsManager
+        courseId={courseId}
+        canManage={item.access.canManageCourse}
+        isStudent={!item.access.canManageCourse}
+      />
 
       {item.access.canManageCourse ? (
         <div className="space-y-6">

@@ -1,0 +1,1155 @@
+import type {
+  Assessment,
+  AssessmentAttempt,
+  AssessmentDetail,
+  CreateAssessmentInput,
+  QuestionType,
+} from "@enc/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarClock,
+  ClipboardCheck,
+  Eye,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import {
+  createAssessment,
+  deleteAssessment,
+  fetchAssessment,
+  fetchAssessmentAttempts,
+  fetchAssessments,
+  gradeAssessmentAttempt,
+  startAssessmentAttempt,
+  submitAssessmentAttempt,
+  updateAssessment,
+} from "../../lib/api";
+
+interface Props {
+  courseId: string;
+  canManage: boolean;
+  isStudent: boolean;
+}
+
+interface QuestionDraft {
+  key: string;
+  type: QuestionType;
+  prompt: string;
+  options: string;
+  correctAnswer: string;
+  points: string;
+}
+
+let nextQuestionKey = 0;
+
+interface ActiveAttempt {
+  assessmentId: string;
+  attemptId: string;
+}
+
+const questionTypes: Array<{ value: QuestionType; label: string }> = [
+  { value: "MCQ_SINGLE", label: "Multiple choice (one answer)" },
+  { value: "MCQ_MULTI", label: "Multiple choice (select all)" },
+  { value: "TRUE_FALSE", label: "True / false" },
+  { value: "SHORT_ANSWER", label: "Short answer (manual grading)" },
+];
+
+const emptyQuestion = (): QuestionDraft => ({
+  key: `question-${nextQuestionKey++}`,
+  type: "MCQ_SINGLE",
+  prompt: "",
+  options: "",
+  correctAnswer: "",
+  points: "1",
+});
+
+export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Props) {
+  const queryClient = useQueryClient();
+  const [editorId, setEditorId] = useState<string | "new" | null>(null);
+  const [attemptsFor, setAttemptsFor] = useState<string | null>(null);
+  const [activeAttempt, setActiveAttempt] = useState<ActiveAttempt | null>(null);
+  const assessments = useQuery({
+    queryKey: ["assessments", courseId],
+    queryFn: () => fetchAssessments(courseId),
+  });
+  const assessmentDetail = useQuery({
+    queryKey: ["assessment", courseId, activeAttempt?.assessmentId],
+    queryFn: () => fetchAssessment(courseId, activeAttempt?.assessmentId ?? ""),
+    enabled: Boolean(activeAttempt),
+  });
+  const start = useMutation({
+    mutationFn: (assessmentId: string) => startAssessmentAttempt(courseId, assessmentId),
+    onSuccess: async (attempt, assessmentId) => {
+      setActiveAttempt({ assessmentId, attemptId: attempt.id });
+      await queryClient.invalidateQueries({ queryKey: ["assessments", courseId] });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (assessmentId: string) => deleteAssessment(courseId, assessmentId),
+    onSuccess: async () => {
+      setAttemptsFor(null);
+      await refreshAssessmentData(queryClient, courseId);
+    },
+  });
+
+  async function refreshAssessmentData(client = queryClient, id = courseId) {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["assessments", id] }),
+      client.invalidateQueries({ queryKey: ["gradebook", id] }),
+    ]);
+  }
+
+  const items = assessments.data?.items ?? [];
+  const error = [start.error, remove.error].find((value): value is Error => value instanceof Error);
+
+  return (
+    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+        <div>
+          <h3 className="font-semibold">Tests &amp; quizzes</h3>
+          <p className="text-sm text-slate-500">
+            {canManage
+              ? "Build assessments, review attempts, and grade written answers."
+              : "Take course assessments and review your results."}
+          </p>
+        </div>
+        {canManage ? (
+          <button
+            type="button"
+            onClick={() => setEditorId("new")}
+            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Create quiz
+          </button>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {error.message}
+        </p>
+      ) : null}
+
+      {editorId === "new" ? (
+        <AssessmentEditor
+          courseId={courseId}
+          onCancel={() => setEditorId(null)}
+          onSaved={async () => {
+            setEditorId(null);
+            await refreshAssessmentData();
+          }}
+        />
+      ) : null}
+
+      {editorId && editorId !== "new" ? (
+        <AssessmentEditorLoader
+          courseId={courseId}
+          assessmentId={editorId}
+          onCancel={() => setEditorId(null)}
+          onSaved={async () => {
+            setEditorId(null);
+            await refreshAssessmentData();
+          }}
+        />
+      ) : null}
+
+      {assessments.isPending ? (
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          Loading assessments
+        </div>
+      ) : null}
+      {assessments.isError ? (
+        <div className="px-4 py-10 text-center text-sm text-red-700">
+          <p>
+            {assessments.error instanceof Error
+              ? assessments.error.message
+              : "Could not load assessments."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void assessments.refetch()}
+            className="mt-3 font-medium text-navy-700 underline"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {items.length > 0 ? (
+        <ul className="divide-y divide-slate-200">
+          {items.map((assessment) => (
+            <li key={assessment.id} className="px-4 py-4">
+              <div className="flex flex-wrap items-start gap-3">
+                <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                  <ClipboardCheck aria-hidden="true" className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-slate-900">{assessment.title}</p>
+                    <span
+                      className={[
+                        "rounded-full px-2 py-0.5 text-xs font-medium",
+                        assessment.status === "PUBLISHED"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-800",
+                      ].join(" ")}
+                    >
+                      {assessment.status === "PUBLISHED" ? "Published" : "Draft"}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      {assessment.points} pts
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      {assessment.questionCount ?? 0}{" "}
+                      {(assessment.questionCount ?? 0) === 1 ? "question" : "questions"}
+                    </span>
+                    {!canManage &&
+                    assessment.myBestScore !== null &&
+                    assessment.myBestScore !== undefined ? (
+                      <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
+                        Best: {assessment.myBestScore}/{assessment.points}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {assessment.attemptCount ?? 0} {canManage ? "attempts" : "attempts used"} ·{" "}
+                    {assessment.attemptsAllowed} allowed
+                  </p>
+                  {assessment.availableAt ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                      <CalendarClock aria-hidden="true" className="size-3.5" />
+                      Opens {new Date(assessment.availableAt).toLocaleString()}
+                    </p>
+                  ) : null}
+                  {assessment.dueAt ? (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                      <CalendarClock aria-hidden="true" className="size-3.5" />
+                      Due {new Date(assessment.dueAt).toLocaleString()}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isStudent ? (
+                    <button
+                      type="button"
+                      disabled={!isAssessmentOpen(assessment) || start.isPending}
+                      onClick={() => start.mutate(assessment.id)}
+                      className="rounded-md bg-navy-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                    >
+                      {start.isPending ? "Opening..." : "Start / continue"}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAttemptsFor(attemptsFor === assessment.id ? null : assessment.id)
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Eye aria-hidden="true" className="size-3.5" />
+                    {attemptsFor === assessment.id
+                      ? "Hide attempts"
+                      : canManage
+                        ? "Review attempts"
+                        : "My attempts"}
+                  </button>
+                  {canManage ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEditorId(assessment.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Delete "${assessment.title}" and all attempts?`)) {
+                            remove.mutate(assessment.id);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        Delete
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
+              {attemptsFor === assessment.id ? (
+                <AttemptHistory courseId={courseId} assessment={assessment} canManage={canManage} />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {assessments.isSuccess && items.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-slate-500">
+          {canManage
+            ? "No quizzes yet. Create one when you are ready."
+            : "No assessments are available yet."}
+        </p>
+      ) : null}
+
+      {activeAttempt ? (
+        <div className="border-t border-slate-200 bg-slate-50 px-4 py-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h4 className="font-semibold">Assessment attempt</h4>
+            <button
+              type="button"
+              onClick={() => setActiveAttempt(null)}
+              className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-white"
+              aria-label="Close assessment"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+          {assessmentDetail.isPending ? (
+            <p className="flex items-center gap-2 text-sm text-slate-500">
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+              Loading questions
+            </p>
+          ) : assessmentDetail.isError ? (
+            <p role="alert" className="text-sm text-red-700">
+              {assessmentDetail.error instanceof Error
+                ? assessmentDetail.error.message
+                : "Could not load the assessment."}
+            </p>
+          ) : assessmentDetail.data ? (
+            <AssessmentTaker
+              courseId={courseId}
+              detail={assessmentDetail.data}
+              attemptId={activeAttempt.attemptId}
+              onSubmitted={async () => {
+                setActiveAttempt(null);
+                await refreshAssessmentData();
+                await queryClient.invalidateQueries({
+                  queryKey: ["assessmentAttempts", courseId, activeAttempt.assessmentId],
+                });
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function isAssessmentOpen(assessment: Assessment): boolean {
+  const now = Date.now();
+  return (
+    assessment.status === "PUBLISHED" &&
+    (!assessment.availableAt || new Date(assessment.availableAt).getTime() <= now) &&
+    (!assessment.dueAt || new Date(assessment.dueAt).getTime() >= now)
+  );
+}
+
+function AssessmentEditorLoader({
+  courseId,
+  assessmentId,
+  onCancel,
+  onSaved,
+}: {
+  courseId: string;
+  assessmentId: string;
+  onCancel: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const query = useQuery({
+    queryKey: ["assessment", courseId, assessmentId],
+    queryFn: () => fetchAssessment(courseId, assessmentId),
+  });
+  if (query.isPending) {
+    return (
+      <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-5 text-sm text-slate-500">
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+        Loading quiz
+      </div>
+    );
+  }
+  if (query.isError) {
+    return (
+      <div
+        role="alert"
+        className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      >
+        {query.error instanceof Error ? query.error.message : "Could not load this quiz."}
+      </div>
+    );
+  }
+  return (
+    <AssessmentEditor
+      key={query.data.id}
+      courseId={courseId}
+      initial={query.data}
+      onCancel={onCancel}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function AssessmentEditor({
+  courseId,
+  initial,
+  onCancel,
+  onSaved,
+}: {
+  courseId: string;
+  initial?: AssessmentDetail;
+  onCancel: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [instructions, setInstructions] = useState(initial?.instructions ?? "");
+  const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">(initial?.status ?? "DRAFT");
+  const [availableAt, setAvailableAt] = useState(toLocalDateTime(initial?.availableAt));
+  const [dueAt, setDueAt] = useState(toLocalDateTime(initial?.dueAt));
+  const [timeLimit, setTimeLimit] = useState(
+    initial?.timeLimitMinutes ? String(initial.timeLimitMinutes) : "",
+  );
+  const [attemptsAllowed, setAttemptsAllowed] = useState(String(initial?.attemptsAllowed ?? 1));
+  const [questions, setQuestions] = useState<QuestionDraft[]>(
+    initial?.questions.map(toQuestionDraft) ?? [emptyQuestion()],
+  );
+  const save = useMutation({
+    mutationFn: (input: CreateAssessmentInput) =>
+      initial ? updateAssessment(courseId, initial.id, input) : createAssessment(courseId, input),
+    onSuccess: onSaved,
+  });
+
+  function updateQuestion(index: number, patch: Partial<QuestionDraft>) {
+    setQuestions((current) =>
+      current.map((question, currentIndex) =>
+        currentIndex === index ? { ...question, ...patch } : question,
+      ),
+    );
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const parsedQuestions = questions
+      .filter((question) => question.prompt.trim())
+      .map(toQuestionInput);
+    const input: CreateAssessmentInput = {
+      title: title.trim(),
+      instructions: instructions.trim() || null,
+      status,
+      availableAt: availableAt ? new Date(availableAt).toISOString() : null,
+      dueAt: dueAt ? new Date(dueAt).toISOString() : null,
+      timeLimitMinutes: timeLimit ? Number(timeLimit) : null,
+      attemptsAllowed: Number(attemptsAllowed),
+      questions: parsedQuestions,
+    };
+    save.mutate(input);
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1 text-sm sm:col-span-2">
+          <span className="font-medium text-slate-700">Quiz title</span>
+          <input
+            required
+            maxLength={160}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          />
+        </label>
+        <label className="space-y-1 text-sm sm:col-span-2">
+          <span className="font-medium text-slate-700">Instructions (optional)</span>
+          <textarea
+            rows={3}
+            maxLength={20000}
+            value={instructions}
+            onChange={(event) => setInstructions(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Availability</span>
+          <input
+            type="datetime-local"
+            value={availableAt}
+            onChange={(event) => setAvailableAt(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Due date</span>
+          <input
+            type="datetime-local"
+            value={dueAt}
+            onChange={(event) => setDueAt(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Time limit in minutes (optional)</span>
+          <input
+            type="number"
+            min={1}
+            max={600}
+            value={timeLimit}
+            onChange={(event) => setTimeLimit(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Attempts allowed</span>
+          <input
+            type="number"
+            min={1}
+            max={20}
+            required
+            value={attemptsAllowed}
+            onChange={(event) => setAttemptsAllowed(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-slate-700">Status</span>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as "DRAFT" | "PUBLISHED")}
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+          >
+            <option value="DRAFT">Draft</option>
+            <option value="PUBLISHED">Published</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-medium text-slate-900">Questions</h4>
+            <p className="text-xs text-slate-500">
+              Question points add up to the quiz total. Short answers are graded by an instructor.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQuestions((current) => [...current, emptyQuestion()])}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Plus aria-hidden="true" className="size-3.5" />
+            Add question
+          </button>
+        </div>
+        {questions.map((question, index) => {
+          const options = splitOptions(question.options);
+          const keyedOptions = withOptionKeys(options, question.key);
+          return (
+            <fieldset
+              key={question.key}
+              className="space-y-3 rounded-md border border-slate-200 bg-white p-3"
+            >
+              <legend className="px-1 text-sm font-medium text-slate-700">
+                Question {index + 1}
+              </legend>
+              <div className="grid gap-3 sm:grid-cols-[1fr_130px]">
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium text-slate-700">Question type</span>
+                  <select
+                    value={question.type}
+                    onChange={(event) => {
+                      const type = event.target.value as QuestionType;
+                      updateQuestion(index, {
+                        type,
+                        correctAnswer: type === "TRUE_FALSE" ? "true" : "",
+                      });
+                    }}
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                  >
+                    {questionTypes.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="font-medium text-slate-700">Points</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    required
+                    value={question.points}
+                    onChange={(event) => updateQuestion(index, { points: event.target.value })}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                  />
+                </label>
+                <label className="space-y-1 text-sm sm:col-span-2">
+                  <span className="font-medium text-slate-700">Prompt</span>
+                  <textarea
+                    required
+                    rows={2}
+                    maxLength={5000}
+                    value={question.prompt}
+                    onChange={(event) => updateQuestion(index, { prompt: event.target.value })}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                  />
+                </label>
+              </div>
+
+              {question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI" ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1 text-sm">
+                    <span className="font-medium text-slate-700">Options (one per line)</span>
+                    <textarea
+                      rows={4}
+                      value={question.options}
+                      onChange={(event) => updateQuestion(index, { options: event.target.value })}
+                      className="w-full rounded-md border border-slate-300 px-3 py-2"
+                      placeholder={"First option\nSecond option"}
+                    />
+                  </label>
+                  {question.type === "MCQ_SINGLE" ? (
+                    <label className="space-y-1 text-sm">
+                      <span className="font-medium text-slate-700">Correct option</span>
+                      <select
+                        value={question.correctAnswer}
+                        onChange={(event) =>
+                          updateQuestion(index, { correctAnswer: event.target.value })
+                        }
+                        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                      >
+                        <option value="">Choose the correct option</option>
+                        {keyedOptions.map(({ value, key }) => (
+                          <option key={key} value={value}>
+                            {value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <fieldset className="space-y-1 text-sm">
+                      <legend className="font-medium text-slate-700">Correct options</legend>
+                      {options.length ? (
+                        <div className="space-y-2 rounded-md border border-slate-200 p-3">
+                          {keyedOptions.map(({ value: option, key }) => {
+                            const selected = splitOptions(question.correctAnswer).includes(option);
+                            return (
+                              <label key={key} className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  onChange={(event) => {
+                                    const current = splitOptions(question.correctAnswer);
+                                    const next = event.target.checked
+                                      ? [...current, option]
+                                      : current.filter((value) => value !== option);
+                                    updateQuestion(index, { correctAnswer: next.join("\n") });
+                                  }}
+                                />
+                                {option}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">Enter options first.</p>
+                      )}
+                    </fieldset>
+                  )}
+                </div>
+              ) : null}
+
+              {question.type === "TRUE_FALSE" ? (
+                <label className="block max-w-xs space-y-1 text-sm">
+                  <span className="font-medium text-slate-700">Correct answer</span>
+                  <select
+                    value={question.correctAnswer}
+                    onChange={(event) =>
+                      updateQuestion(index, { correctAnswer: event.target.value })
+                    }
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                  >
+                    <option value="true">True</option>
+                    <option value="false">False</option>
+                  </select>
+                </label>
+              ) : null}
+
+              {questions.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuestions((current) =>
+                      current.filter((_, currentIndex) => currentIndex !== index),
+                    )
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline"
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Remove question
+                </button>
+              ) : null}
+            </fieldset>
+          );
+        })}
+      </div>
+
+      {save.isError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {save.error instanceof Error ? save.error.message : "Could not save this quiz."}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={save.isPending || !title.trim()}
+          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+        >
+          {save.isPending ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : null}
+          {initial ? "Save changes" : "Create quiz"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+        >
+          <X aria-hidden="true" className="size-4" />
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function toQuestionDraft(question: AssessmentDetail["questions"][number]): QuestionDraft {
+  const correctAnswer =
+    question.type === "TRUE_FALSE"
+      ? String(question.correctAnswer ?? true)
+      : Array.isArray(question.correctAnswer)
+        ? question.correctAnswer.join("\n")
+        : typeof question.correctAnswer === "string"
+          ? question.correctAnswer
+          : "";
+  return {
+    key: question.id,
+    type: question.type,
+    prompt: question.prompt,
+    options: question.options?.join("\n") ?? "",
+    correctAnswer,
+    points: String(question.points),
+  };
+}
+
+function toQuestionInput(question: QuestionDraft): CreateAssessmentInput["questions"][number] {
+  const common = {
+    prompt: question.prompt.trim(),
+    points: Number(question.points),
+  };
+  if (question.type === "MCQ_SINGLE") {
+    return {
+      ...common,
+      type: question.type,
+      options: splitOptions(question.options),
+      correctAnswer: question.correctAnswer,
+    };
+  }
+  if (question.type === "MCQ_MULTI") {
+    return {
+      ...common,
+      type: question.type,
+      options: splitOptions(question.options),
+      correctAnswer: splitOptions(question.correctAnswer),
+    };
+  }
+  if (question.type === "TRUE_FALSE") {
+    return { ...common, type: question.type, correctAnswer: question.correctAnswer === "true" };
+  }
+  return { ...common, type: question.type };
+}
+
+function splitOptions(value: string): string[] {
+  return value
+    .split("\n")
+    .map((option) => option.trim())
+    .filter(Boolean);
+}
+
+function withOptionKeys(options: string[], prefix: string) {
+  const occurrences = new Map<string, number>();
+  return options.map((value) => {
+    const occurrence = occurrences.get(value) ?? 0;
+    occurrences.set(value, occurrence + 1);
+    return { value, key: `${prefix}-${value}-${occurrence}` };
+  });
+}
+
+function toLocalDateTime(value?: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function AssessmentTaker({
+  courseId,
+  detail,
+  attemptId,
+  onSubmitted,
+}: {
+  courseId: string;
+  detail: AssessmentDetail;
+  attemptId: string;
+  onSubmitted: () => Promise<void>;
+}) {
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const submit = useMutation({
+    mutationFn: () =>
+      submitAssessmentAttempt(courseId, detail.id, attemptId, {
+        answers: detail.questions.map((question) => {
+          const answer = answers[question.id];
+          return {
+            questionId: question.id,
+            answer:
+              question.type === "TRUE_FALSE"
+                ? answer === undefined
+                  ? null
+                  : answer === "true"
+                : (answer ?? null),
+          };
+        }),
+      }),
+    onSuccess: onSubmitted,
+  });
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit.mutate();
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <h5 className="text-lg font-semibold text-slate-900">{detail.title}</h5>
+        {detail.instructions ? (
+          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{detail.instructions}</p>
+        ) : null}
+        {detail.timeLimitMinutes ? (
+          <p className="mt-1 text-xs text-amber-800">
+            Time limit: {detail.timeLimitMinutes} minutes from the start of this attempt.
+          </p>
+        ) : null}
+      </div>
+      {detail.questions.map((question, index) => {
+        const answer = answers[question.id];
+        return (
+          <fieldset
+            key={question.id}
+            className="space-y-3 rounded-md border border-slate-200 bg-white p-4"
+          >
+            <legend className="px-1 text-sm font-medium text-slate-700">
+              Question {index + 1} · {question.points} {question.points === 1 ? "point" : "points"}
+            </legend>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
+              {question.prompt}
+            </p>
+            {question.type === "MCQ_SINGLE" ? (
+              <div className="space-y-2">
+                {withOptionKeys(question.options ?? [], question.id).map(
+                  ({ value: option, key }) => (
+                    <label key={key} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name={question.id}
+                        checked={answer === option}
+                        onChange={() =>
+                          setAnswers((current) => ({ ...current, [question.id]: option }))
+                        }
+                      />
+                      {option}
+                    </label>
+                  ),
+                )}
+              </div>
+            ) : null}
+            {question.type === "MCQ_MULTI" ? (
+              <div className="space-y-2">
+                {withOptionKeys(question.options ?? [], question.id).map(
+                  ({ value: option, key }) => {
+                    const selected = Array.isArray(answer) && answer.includes(option);
+                    return (
+                      <label key={key} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={(event) => {
+                            const current = Array.isArray(answer) ? answer : [];
+                            setAnswers((value) => ({
+                              ...value,
+                              [question.id]: event.target.checked
+                                ? [...current, option]
+                                : current.filter((item) => item !== option),
+                            }));
+                          }}
+                        />
+                        {option}
+                      </label>
+                    );
+                  },
+                )}
+              </div>
+            ) : null}
+            {question.type === "TRUE_FALSE" ? (
+              <div className="flex gap-4">
+                {["true", "false"].map((value) => (
+                  <label key={value} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name={question.id}
+                      value={value}
+                      checked={answer === value}
+                      onChange={() =>
+                        setAnswers((current) => ({ ...current, [question.id]: value }))
+                      }
+                    />
+                    {value === "true" ? "True" : "False"}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            {question.type === "SHORT_ANSWER" ? (
+              <textarea
+                rows={3}
+                maxLength={10000}
+                value={typeof answer === "string" ? answer : ""}
+                onChange={(event) =>
+                  setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                }
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                aria-label={`Answer for question ${index + 1}`}
+              />
+            ) : null}
+          </fieldset>
+        );
+      })}
+      {submit.isError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {submit.error instanceof Error ? submit.error.message : "Could not submit this attempt."}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={submit.isPending}
+        className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+      >
+        {submit.isPending ? (
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+        ) : null}
+        Submit attempt
+      </button>
+    </form>
+  );
+}
+
+function AttemptHistory({
+  courseId,
+  assessment,
+  canManage,
+}: {
+  courseId: string;
+  assessment: Assessment;
+  canManage: boolean;
+}) {
+  const attempts = useQuery({
+    queryKey: ["assessmentAttempts", courseId, assessment.id],
+    queryFn: () => fetchAssessmentAttempts(courseId, assessment.id),
+  });
+  const detail = useQuery({
+    queryKey: ["assessment", courseId, assessment.id],
+    queryFn: () => fetchAssessment(courseId, assessment.id),
+    enabled: canManage,
+  });
+  if (attempts.isPending) {
+    return <p className="mt-3 text-sm text-slate-500">Loading attempts...</p>;
+  }
+  if (attempts.isError) {
+    return (
+      <p role="alert" className="mt-3 text-sm text-red-700">
+        {attempts.error instanceof Error ? attempts.error.message : "Could not load attempts."}
+      </p>
+    );
+  }
+  if (attempts.data.items.length === 0) {
+    return <p className="mt-3 text-sm text-slate-500">No attempts have been submitted.</p>;
+  }
+  return (
+    <div className="mt-3 space-y-3 sm:ml-11">
+      {attempts.data.items.map((attempt) => (
+        <div key={attempt.id} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-medium text-slate-900">
+                {canManage ? attempt.student?.displayName : `Attempt ${attempt.attemptNo}`}
+              </p>
+              {canManage && attempt.student ? (
+                <p className="text-xs text-slate-500">{attempt.student.email}</p>
+              ) : null}
+              <p className="text-xs text-slate-500">
+                {attempt.status} · Started {new Date(attempt.startedAt).toLocaleString()}
+              </p>
+            </div>
+            <span className="text-sm font-medium text-navy-800">
+              {attempt.score === null
+                ? "Awaiting grading"
+                : `${attempt.score}/${assessment.points}`}
+            </span>
+          </div>
+          {canManage && detail.data ? (
+            <AttemptGrader courseId={courseId} detail={detail.data} attempt={attempt} />
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AttemptGrader({
+  courseId,
+  detail,
+  attempt,
+}: {
+  courseId: string;
+  detail: AssessmentDetail;
+  attempt: AssessmentAttempt;
+}) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [scores, setScores] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
+  const shortQuestions = detail.questions.filter((question) => question.type === "SHORT_ANSWER");
+  const grade = useMutation({
+    mutationFn: () =>
+      gradeAssessmentAttempt(courseId, detail.id, attempt.id, {
+        answers: shortQuestions
+          .filter((question) => scores[question.id] !== undefined && scores[question.id] !== "")
+          .map((question) => ({
+            questionId: question.id,
+            score: Number(scores[question.id]),
+            feedback: feedback[question.id]?.trim() || null,
+          })),
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["assessmentAttempts", courseId, detail.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["assessments", courseId] }),
+        queryClient.invalidateQueries({ queryKey: ["gradebook", courseId] }),
+      ]);
+      setOpen(false);
+    },
+  });
+  if (shortQuestions.length === 0) {
+    return <p className="mt-2 text-xs text-slate-500">All questions are auto-graded.</p>;
+  }
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="text-xs font-medium text-navy-700 underline"
+      >
+        {open ? "Hide written answers" : "Grade written answers"}
+      </button>
+      {open ? (
+        <div className="mt-3 space-y-3">
+          {shortQuestions.map((question) => {
+            const answer = attempt.answers.find((row) => row.questionId === question.id);
+            const score =
+              scores[question.id] ?? (answer?.score === null ? "" : String(answer?.score ?? ""));
+            const note = feedback[question.id] ?? answer?.feedback ?? "";
+            return (
+              <div key={question.id} className="rounded border border-slate-200 bg-white p-3">
+                <p className="text-sm font-medium">{question.prompt}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
+                  Student answer: {displayAnswer(answer?.answer)}
+                </p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[120px_1fr]">
+                  <label className="space-y-1 text-xs">
+                    <span className="font-medium text-slate-600">Score / {question.points}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={question.points}
+                      step={1}
+                      value={score}
+                      onChange={(event) =>
+                        setScores((current) => ({ ...current, [question.id]: event.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <span className="font-medium text-slate-600">Feedback (optional)</span>
+                    <input
+                      value={note}
+                      onChange={(event) =>
+                        setFeedback((current) => ({
+                          ...current,
+                          [question.id]: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    />
+                  </label>
+                </div>
+              </div>
+            );
+          })}
+          {grade.isError ? (
+            <p role="alert" className="text-sm text-red-700">
+              {grade.error instanceof Error ? grade.error.message : "Could not save grades."}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={
+              grade.isPending ||
+              !shortQuestions.some(
+                (question) => scores[question.id] !== undefined && scores[question.id] !== "",
+              ) ||
+              shortQuestions.some((question) => {
+                const value = scores[question.id];
+                return value !== undefined && value !== "" && Number(value) > question.points;
+              })
+            }
+            onClick={() => grade.mutate()}
+            className="rounded-md bg-navy-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+          >
+            {grade.isPending ? "Saving..." : "Save written grades"}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function displayAnswer(answer: unknown): string {
+  if (answer === null || answer === undefined) return "No answer";
+  if (typeof answer === "string") return answer || "No answer";
+  if (Array.isArray(answer)) return answer.join(", ");
+  return JSON.stringify(answer);
+}

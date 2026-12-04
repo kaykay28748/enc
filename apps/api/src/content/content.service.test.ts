@@ -34,6 +34,37 @@ function makeService(overrides: Record<string, unknown> = {}) {
       deleteMany: vi.fn(),
       findMany: vi.fn(),
     },
+    assessment: {
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      findUnique: vi.fn(),
+    },
+    assessmentQuestion: { deleteMany: vi.fn() },
+    assessmentAttempt: {
+      create: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn(),
+      findFirst: vi.fn(),
+      count: vi.fn(),
+      findMany: vi.fn(),
+    },
+    attemptAnswer: {
+      create: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn(),
+      findMany: vi.fn(),
+    },
+    gradebookItem: {
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      findMany: vi.fn(),
+    },
+    grade: { upsert: vi.fn(), deleteMany: vi.fn() },
+    course: { findUnique: vi.fn() },
     auditEvent: { create: vi.fn() },
   };
   const prisma = {
@@ -47,6 +78,14 @@ function makeService(overrides: Record<string, unknown> = {}) {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
     },
+    assessment: { findMany: vi.fn(), findUnique: vi.fn() },
+    assessmentAttempt: {
+      findFirst: vi.fn(),
+      count: vi.fn(),
+      findMany: vi.fn(),
+      aggregate: vi.fn(),
+      create: vi.fn(),
+    },
     course: { findUnique: vi.fn(), findFirst: vi.fn() },
     $transaction: vi.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
     ...overrides,
@@ -55,6 +94,8 @@ function makeService(overrides: Record<string, unknown> = {}) {
     assertCanManage: vi
       .fn()
       .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
+    assertCanAccess: vi.fn().mockResolvedValue({ id: courseId }),
+    assertCanSubmit: vi.fn().mockResolvedValue(undefined),
   };
   return {
     service: new ContentService(
@@ -64,6 +105,39 @@ function makeService(overrides: Record<string, unknown> = {}) {
     prisma,
     tx,
     courseAccess,
+  };
+}
+
+function makeAssessment(overrides: Record<string, unknown> = {}) {
+  const now = new Date("2026-01-01T00:00:00Z");
+  return {
+    id: "77777777-7777-4777-8777-777777777777",
+    courseId,
+    title: "Quiz 1",
+    instructions: null,
+    status: "PUBLISHED",
+    availableAt: null,
+    dueAt: null,
+    timeLimitMinutes: null,
+    attemptsAllowed: 2,
+    points: 2,
+    createdAt: now,
+    updatedAt: now,
+    questions: [
+      {
+        id: "88888888-8888-4888-8888-888888888888",
+        assessmentId: "77777777-7777-4777-8777-777777777777",
+        type: "MCQ_SINGLE",
+        prompt: "Which answer?",
+        options: ["A", "B"],
+        correctAnswer: "B",
+        points: 2,
+        position: 0,
+      },
+    ],
+    attempts: [],
+    _count: { questions: 1, attempts: 0 },
+    ...overrides,
   };
 }
 
@@ -169,5 +243,110 @@ describe("ContentService", () => {
     await expect(
       service.createModule({ ...actor, systemRole: "STUDENT" }, courseId, { title: "M" }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("does not reveal correct answers to students", async () => {
+    const { service, prisma } = makeService();
+    prisma.assessment.findUnique.mockResolvedValue(makeAssessment());
+    prisma.assessmentAttempt.aggregate.mockResolvedValue({ _max: { score: null } });
+
+    const result = await service.getAssessment(
+      { ...actor, systemRole: "STUDENT" },
+      courseId,
+      "77777777-7777-4777-8777-777777777777",
+    );
+
+    expect(result.questions[0]).not.toHaveProperty("correctAnswer");
+    expect(result.questions[0].options).toEqual(["A", "B"]);
+  });
+
+  it("auto-grades objective answers when a student submits", async () => {
+    const { service, prisma, tx } = makeService();
+    const assessmentId = "77777777-7777-4777-8777-777777777777";
+    const questionId = "88888888-8888-4888-8888-888888888888";
+    const attemptId = "99999999-9999-4999-8999-999999999999";
+    prisma.assessment.findUnique.mockResolvedValue(makeAssessment());
+    prisma.assessmentAttempt.findFirst.mockResolvedValue({
+      id: attemptId,
+      assessmentId,
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "IN_PROGRESS",
+      startedAt: new Date("2026-01-01T00:00:00Z"),
+      submittedAt: null,
+      score: null,
+      answers: [],
+    });
+    tx.assessmentAttempt.update.mockResolvedValue({
+      id: attemptId,
+      assessmentId,
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "SUBMITTED",
+      startedAt: new Date("2026-01-01T00:00:00Z"),
+      submittedAt: new Date("2026-01-01T00:01:00Z"),
+      score: 2,
+      answers: [],
+    });
+    tx.gradebookItem.findUnique.mockResolvedValue(null);
+
+    const result = await service.submitAttempt(
+      { ...actor, systemRole: "STUDENT" },
+      courseId,
+      assessmentId,
+      attemptId,
+      { answers: [{ questionId, answer: "B" }] },
+    );
+
+    expect(result.score).toBe(2);
+    expect(tx.assessmentAttempt.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ score: 2, status: "SUBMITTED" }) }),
+    );
+    expect(tx.attemptAnswer.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ questionId, score: 2 }) }),
+    );
+  });
+
+  it("rejects answers for questions outside the assessment", async () => {
+    const { service, prisma } = makeService();
+    prisma.assessment.findUnique.mockResolvedValue(makeAssessment());
+    prisma.assessmentAttempt.findFirst.mockResolvedValue({
+      id: "99999999-9999-4999-8999-999999999999",
+      assessmentId: "77777777-7777-4777-8777-777777777777",
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "IN_PROGRESS",
+      startedAt: new Date(),
+      submittedAt: null,
+      score: null,
+      answers: [],
+    });
+
+    await expect(
+      service.submitAttempt(
+        { ...actor, systemRole: "STUDENT" },
+        courseId,
+        "77777777-7777-4777-8777-777777777777",
+        "99999999-9999-4999-8999-999999999999",
+        {
+          answers: [{ questionId: lessonId, answer: "B" }],
+        },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("enforces the configured attempt limit", async () => {
+    const { service, prisma } = makeService();
+    prisma.assessment.findUnique.mockResolvedValue(makeAssessment({ attemptsAllowed: 1 }));
+    prisma.assessmentAttempt.findFirst.mockResolvedValue(null);
+    prisma.assessmentAttempt.count.mockResolvedValue(1);
+
+    await expect(
+      service.startAttempt(
+        { ...actor, systemRole: "STUDENT" },
+        courseId,
+        "77777777-7777-4777-8777-777777777777",
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
