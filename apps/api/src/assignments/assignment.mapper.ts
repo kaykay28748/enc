@@ -99,7 +99,14 @@ export function toGradebook(data: {
     title: string;
     points: number;
     position: number;
-    grades: Array<{ id: string; itemId: string; studentId: string; score: number; feedback: string | null; updatedAt: Date }>;
+    grades: Array<{
+      id: string;
+      itemId: string;
+      studentId: string;
+      score: number;
+      feedback: string | null;
+      updatedAt: Date;
+    }>;
   }>;
   students: Array<{ id: string; displayName: string; email: string }>;
 }): Gradebook {

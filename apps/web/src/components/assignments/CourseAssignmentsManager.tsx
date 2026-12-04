@@ -31,7 +31,10 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   const [submissionText, setSubmissionText] = useState("");
   const [gradeOpen, setGradeOpen] = useState<string | null>(null);
 
-  const assignments = useQuery({ queryKey: ["assignments", courseId], queryFn: () => fetchAssignments(courseId) });
+  const assignments = useQuery({
+    queryKey: ["assignments", courseId],
+    queryFn: () => fetchAssignments(courseId),
+  });
 
   async function refresh() {
     await Promise.all([
@@ -48,7 +51,9 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
         dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         points: Number(points) || 100,
       };
-      return payload.id ? updateAssignment(courseId, payload.id, input) : createAssignment(courseId, input);
+      return payload.id
+        ? updateAssignment(courseId, payload.id, input)
+        : createAssignment(courseId, input);
     },
     onSuccess: async () => {
       setEditor(null);
@@ -62,7 +67,8 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   });
 
   const submit = useMutation({
-    mutationFn: (assignmentId: string) => submitAssignment(courseId, assignmentId, { content: submissionText || null }),
+    mutationFn: (assignmentId: string) =>
+      submitAssignment(courseId, assignmentId, { content: submissionText || null }),
     onSuccess: async () => {
       setOpenSubmission(null);
       setSubmissionText("");
@@ -87,18 +93,29 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   }
 
   const items = assignments.data?.items ?? [];
-  const error = [save.error, remove.error, submit.error].find((e): e is Error => e instanceof Error)?.message;
+  const error = [save.error, remove.error, submit.error].find(
+    (e): e is Error => e instanceof Error,
+  )?.message;
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Assignments</h3>
-          <p className="text-sm text-slate-500">{canManage ? "Create assignments and grade submissions." : "Submit work and view your grades."}</p>
+          <p className="text-sm text-slate-500">
+            {canManage
+              ? "Create assignments and grade submissions."
+              : "Submit work and view your grades."}
+          </p>
         </div>
         {canManage ? (
-          <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800">
-            <Plus aria-hidden="true" className="size-4" />Add assignment
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add assignment
           </button>
         ) : null}
       </div>
@@ -113,83 +130,261 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
           className="space-y-3 border-b border-slate-200 bg-slate-50 px-4 py-4"
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium text-slate-700">Title</span><input required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" /></label>
-            <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium text-slate-700">Instructions</span><textarea rows={4} maxLength={10000} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" /></label>
-            <label className="space-y-1 text-sm"><span className="font-medium text-slate-700">Due date (optional)</span><input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" /></label>
-            <label className="space-y-1 text-sm"><span className="font-medium text-slate-700">Points</span><input type="number" min={1} max={10000} value={points} onChange={(e) => setPoints(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" /></label>
+            <label className="space-y-1 text-sm sm:col-span-2">
+              <span className="font-medium text-slate-700">Title</span>
+              <input
+                required
+                maxLength={160}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              />
+            </label>
+            <label className="space-y-1 text-sm sm:col-span-2">
+              <span className="font-medium text-slate-700">Instructions</span>
+              <textarea
+                rows={4}
+                maxLength={10000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="font-medium text-slate-700">Due date (optional)</span>
+              <input
+                type="datetime-local"
+                value={dueAt}
+                onChange={(e) => setDueAt(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="font-medium text-slate-700">Points</span>
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                value={points}
+                onChange={(e) => setPoints(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              />
+            </label>
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={save.isPending || !title.trim()} className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">{save.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}Save</button>
-            <button type="button" onClick={() => setEditor(null)} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"><X aria-hidden="true" className="size-4" />Cancel</button>
+            <button
+              type="submit"
+              disabled={save.isPending || !title.trim()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+            >
+              {save.isPending ? (
+                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+              ) : null}
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditor(null)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+            >
+              <X aria-hidden="true" className="size-4" />
+              Cancel
+            </button>
           </div>
         </form>
       ) : null}
 
-      {error ? <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
-      {assignments.isPending ? <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading assignments</div> : null}
-      {assignments.isError ? <div className="px-4 py-10 text-center text-sm text-red-700">{assignments.error instanceof Error ? assignments.error.message : "Could not load assignments."}</div> : null}
+      {error ? (
+        <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+      ) : null}
+      {assignments.isPending ? (
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          Loading assignments
+        </div>
+      ) : null}
+      {assignments.isError ? (
+        <div className="px-4 py-10 text-center text-sm text-red-700">
+          {assignments.error instanceof Error
+            ? assignments.error.message
+            : "Could not load assignments."}
+        </div>
+      ) : null}
 
       {items.length > 0 ? (
         <ul className="divide-y divide-slate-200">
           {items.map((a) => (
             <li key={a.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start gap-3">
-                <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700"><ClipboardList aria-hidden="true" className="size-4" /></span>
+                <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                  <ClipboardList aria-hidden="true" className="size-4" />
+                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-slate-900">{a.title}</p>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{a.points} pts</span>
-                    {a.mySubmission ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Submitted</span> : null}
-                    {a.mySubmission?.grade ? <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">Graded: {a.mySubmission.grade.score}/{a.points}</span> : null}
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      {a.points} pts
+                    </span>
+                    {a.mySubmission ? (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                        Submitted
+                      </span>
+                    ) : null}
+                    {a.mySubmission?.grade ? (
+                      <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
+                        Graded: {a.mySubmission.grade.score}/{a.points}
+                      </span>
+                    ) : null}
                   </div>
-                  {a.dueAt ? <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500"><CalendarClock aria-hidden="true" className="size-3.5" />Due {new Date(a.dueAt).toLocaleString()}</p> : <p className="mt-1 text-xs text-slate-500">No due date</p>}
-                  {a.description ? <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{a.description}</p> : null}
-                  {canManage ? <p className="mt-2 text-xs text-slate-500">{a.submissionCount ?? 0} submissions, {a.gradedCount ?? 0} graded</p> : null}
-                  {a.mySubmission?.grade?.feedback ? <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700"><span className="font-medium">Feedback:</span> {a.mySubmission.grade.feedback}</p> : null}
+                  {a.dueAt ? (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                      <CalendarClock aria-hidden="true" className="size-3.5" />
+                      Due {new Date(a.dueAt).toLocaleString()}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-slate-500">No due date</p>
+                  )}
+                  {a.description ? (
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                      {a.description}
+                    </p>
+                  ) : null}
+                  {canManage ? (
+                    <p className="mt-2 text-xs text-slate-500">
+                      {a.submissionCount ?? 0} submissions, {a.gradedCount ?? 0} graded
+                    </p>
+                  ) : null}
+                  {a.mySubmission?.grade?.feedback ? (
+                    <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                      <span className="font-medium">Feedback:</span> {a.mySubmission.grade.feedback}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {isStudent ? (
-                    <button type="button" onClick={() => { setOpenSubmission(openSubmission === a.id ? null : a.id); setSubmissionText(a.mySubmission?.content ?? ""); }} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenSubmission(openSubmission === a.id ? null : a.id);
+                        setSubmissionText(a.mySubmission?.content ?? "");
+                      }}
+                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    >
                       {a.mySubmission ? "Edit submission" : "Submit"}
                     </button>
                   ) : null}
                   {canManage ? (
                     <>
-                      <button type="button" onClick={() => setGradeOpen(gradeOpen === a.id ? null : a.id)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">{gradeOpen === a.id ? "Hide grading" : "Grade"}</button>
-                      <button type="button" onClick={() => openEdit(a)} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Pencil aria-hidden="true" className="size-3.5" />Edit</button>
-                      <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete "${a.title}"?`)) remove.mutate(a.id); }} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"><Trash2 aria-hidden="true" className="size-3.5" />Delete</button>
+                      <button
+                        type="button"
+                        onClick={() => setGradeOpen(gradeOpen === a.id ? null : a.id)}
+                        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        {gradeOpen === a.id ? "Hide grading" : "Grade"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(a)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Delete "${a.title}"?`)) remove.mutate(a.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        Delete
+                      </button>
                     </>
                   ) : null}
                 </div>
               </div>
 
               {isStudent && openSubmission === a.id ? (
-                <form onSubmit={(e) => { e.preventDefault(); submit.mutate(a.id); }} className="mt-3 space-y-3 rounded-md border border-navy-100 bg-slate-50 p-4 sm:ml-11">
-                  <label className="space-y-1 text-sm block"><span className="font-medium text-slate-700">Your submission</span><textarea rows={5} maxLength={50000} value={submissionText} onChange={(e) => setSubmissionText(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" placeholder="Paste text or a link to your work..." /></label>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submit.mutate(a.id);
+                  }}
+                  className="mt-3 space-y-3 rounded-md border border-navy-100 bg-slate-50 p-4 sm:ml-11"
+                >
+                  <label className="space-y-1 text-sm block">
+                    <span className="font-medium text-slate-700">Your submission</span>
+                    <textarea
+                      rows={5}
+                      maxLength={50000}
+                      value={submissionText}
+                      onChange={(e) => setSubmissionText(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                      placeholder="Paste text or a link to your work..."
+                    />
+                  </label>
                   <div className="flex gap-2">
-                    <button type="submit" disabled={submit.isPending} className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">{submit.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}Save submission</button>
-                    <button type="button" onClick={() => setOpenSubmission(null)} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white">Cancel</button>
+                    <button
+                      type="submit"
+                      disabled={submit.isPending}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                    >
+                      {submit.isPending ? (
+                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                      ) : null}
+                      Save submission
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpenSubmission(null)}
+                      className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </form>
               ) : null}
 
-              {canManage && gradeOpen === a.id ? <SubmissionGrader courseId={courseId} assignmentId={a.id} points={a.points} /> : null}
+              {canManage && gradeOpen === a.id ? (
+                <SubmissionGrader courseId={courseId} assignmentId={a.id} points={a.points} />
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
 
-      {assignments.isSuccess && items.length === 0 ? <p className="px-4 py-10 text-center text-sm text-slate-500">{canManage ? "No assignments yet." : "No assignments have been posted yet."}</p> : null}
+      {assignments.isSuccess && items.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-slate-500">
+          {canManage ? "No assignments yet." : "No assignments have been posted yet."}
+        </p>
+      ) : null}
     </section>
   );
 }
 
-function SubmissionGrader({ courseId, assignmentId, points }: { courseId: string; assignmentId: string; points: number }) {
+function SubmissionGrader({
+  courseId,
+  assignmentId,
+  points,
+}: {
+  courseId: string;
+  assignmentId: string;
+  points: number;
+}) {
   const qc = useQueryClient();
-  const subs = useQuery({ queryKey: ["submissions", courseId, assignmentId], queryFn: () => fetchSubmissions(courseId, assignmentId) });
+  const subs = useQuery({
+    queryKey: ["submissions", courseId, assignmentId],
+    queryFn: () => fetchSubmissions(courseId, assignmentId),
+  });
   const [drafts, setDrafts] = useState<Record<string, { score: string; feedback: string }>>({});
   const grade = useMutation({
-    mutationFn: (payload: { studentId: string; score: number; feedback: string | null }) => gradeSubmission(courseId, assignmentId, payload.studentId, { score: payload.score, feedback: payload.feedback }),
+    mutationFn: (payload: { studentId: string; score: number; feedback: string | null }) =>
+      gradeSubmission(courseId, assignmentId, payload.studentId, {
+        score: payload.score,
+        feedback: payload.feedback,
+      }),
     onSuccess: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["submissions", courseId, assignmentId] }),
@@ -199,30 +394,92 @@ function SubmissionGrader({ courseId, assignmentId, points }: { courseId: string
     },
   });
 
-  if (subs.isPending) return <div className="mt-3 text-sm text-slate-500 sm:ml-11">Loading submissions...</div>;
-  if (subs.isError) return <div className="mt-3 text-sm text-red-700 sm:ml-11">Could not load submissions.</div>;
-  if (subs.data.items.length === 0) return <div className="mt-3 text-sm text-slate-500 sm:ml-11">No submissions yet.</div>;
+  if (subs.isPending)
+    return <div className="mt-3 text-sm text-slate-500 sm:ml-11">Loading submissions...</div>;
+  if (subs.isError)
+    return <div className="mt-3 text-sm text-red-700 sm:ml-11">Could not load submissions.</div>;
+  if (subs.data.items.length === 0)
+    return <div className="mt-3 text-sm text-slate-500 sm:ml-11">No submissions yet.</div>;
 
   return (
     <div className="mt-3 space-y-3 sm:ml-11">
       {subs.data.items.map((s) => {
-        const draft = drafts[s.studentId] ?? { score: s.grade ? String(s.grade.score) : "", feedback: s.grade?.feedback ?? "" };
+        const draft = drafts[s.studentId] ?? {
+          score: s.grade ? String(s.grade.score) : "",
+          feedback: s.grade?.feedback ?? "",
+        };
         return (
           <div key={s.id} className="rounded-md border border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-medium text-slate-900">{s.student.displayName}</p>
-                <p className="text-xs text-slate-500">{s.student.email} · Submitted {new Date(s.submittedAt).toLocaleString()}</p>
+                <p className="text-xs text-slate-500">
+                  {s.student.email} · Submitted {new Date(s.submittedAt).toLocaleString()}
+                </p>
               </div>
-              {s.grade ? <span className="text-xs font-medium text-navy-700">Current: {s.grade.score}/{points}</span> : <span className="text-xs text-amber-700">Not graded</span>}
+              {s.grade ? (
+                <span className="text-xs font-medium text-navy-700">
+                  Current: {s.grade.score}/{points}
+                </span>
+              ) : (
+                <span className="text-xs text-amber-700">Not graded</span>
+              )}
             </div>
-            {s.content ? <p className="mt-2 whitespace-pre-wrap rounded bg-white px-3 py-2 text-sm text-slate-700">{s.content}</p> : <p className="mt-2 text-sm text-slate-400">No text content.</p>}
+            {s.content ? (
+              <p className="mt-2 whitespace-pre-wrap rounded bg-white px-3 py-2 text-sm text-slate-700">
+                {s.content}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-slate-400">No text content.</p>
+            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-[120px_1fr_auto]">
-              <label className="text-sm"><span className="sr-only">Score</span><input type="number" min={0} max={points} step="0.5" value={draft.score} onChange={(e) => setDrafts((d) => ({ ...d, [s.studentId]: { ...draft, score: e.target.value } }))} placeholder={`Score / ${points}`} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600" /></label>
-              <label className="text-sm"><span className="sr-only">Feedback</span><input value={draft.feedback} onChange={(e) => setDrafts((d) => ({ ...d, [s.studentId]: { ...draft, feedback: e.target.value } }))} placeholder="Feedback (optional)" className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600" /></label>
-              <button type="button" disabled={grade.isPending || draft.score === ""} onClick={() => grade.mutate({ studentId: s.studentId, score: Number(draft.score), feedback: draft.feedback || null })} className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">Save grade</button>
+              <label className="text-sm">
+                <span className="sr-only">Score</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={points}
+                  step="0.5"
+                  value={draft.score}
+                  onChange={(e) =>
+                    setDrafts((d) => ({ ...d, [s.studentId]: { ...draft, score: e.target.value } }))
+                  }
+                  placeholder={`Score / ${points}`}
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="sr-only">Feedback</span>
+                <input
+                  value={draft.feedback}
+                  onChange={(e) =>
+                    setDrafts((d) => ({
+                      ...d,
+                      [s.studentId]: { ...draft, feedback: e.target.value },
+                    }))
+                  }
+                  placeholder="Feedback (optional)"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={grade.isPending || draft.score === ""}
+                onClick={() =>
+                  grade.mutate({
+                    studentId: s.studentId,
+                    score: Number(draft.score),
+                    feedback: draft.feedback || null,
+                  })
+                }
+                className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+              >
+                Save grade
+              </button>
             </div>
-            {grade.error instanceof Error ? <p className="mt-2 text-xs text-red-700">{grade.error.message}</p> : null}
+            {grade.error instanceof Error ? (
+              <p className="mt-2 text-xs text-red-700">{grade.error.message}</p>
+            ) : null}
           </div>
         );
       })}

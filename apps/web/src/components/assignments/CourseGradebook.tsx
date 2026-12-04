@@ -3,7 +3,10 @@ import { Download, LoaderCircle } from "lucide-react";
 import { fetchGradebook } from "../../lib/api";
 
 export function CourseGradebook({ courseId }: { courseId: string }) {
-  const gradebook = useQuery({ queryKey: ["gradebook", courseId], queryFn: () => fetchGradebook(courseId) });
+  const gradebook = useQuery({
+    queryKey: ["gradebook", courseId],
+    queryFn: () => fetchGradebook(courseId),
+  });
 
   function exportCsv() {
     const data = gradebook.data;
@@ -33,19 +36,38 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Gradebook</h3>
-          <p className="text-sm text-slate-500">Points-based grades for active enrolled students.</p>
+          <p className="text-sm text-slate-500">
+            Points-based grades for active enrolled students.
+          </p>
         </div>
-        <button type="button" onClick={exportCsv} disabled={!gradebook.data} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-          <Download aria-hidden="true" className="size-4" />Export CSV
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={!gradebook.data}
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <Download aria-hidden="true" className="size-4" />
+          Export CSV
         </button>
       </div>
 
-      {gradebook.isPending ? <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading gradebook</div> : null}
-      {gradebook.isError ? <div className="px-4 py-10 text-center text-sm text-red-700">{gradebook.error instanceof Error ? gradebook.error.message : "Could not load gradebook."}</div> : null}
+      {gradebook.isPending ? (
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          Loading gradebook
+        </div>
+      ) : null}
+      {gradebook.isError ? (
+        <div className="px-4 py-10 text-center text-sm text-red-700">
+          {gradebook.error instanceof Error ? gradebook.error.message : "Could not load gradebook."}
+        </div>
+      ) : null}
 
       {gradebook.data ? (
         gradebook.data.items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">No graded items yet. Create an assignment to start grading.</p>
+          <p className="px-4 py-10 text-center text-sm text-slate-500">
+            No graded items yet. Create an assignment to start grading.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -62,7 +84,14 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {gradebook.data.students.length === 0 ? (
-                  <tr><td colSpan={gradebook.data.items.length + 1} className="px-4 py-8 text-center text-slate-500">No active student enrollments.</td></tr>
+                  <tr>
+                    <td
+                      colSpan={gradebook.data.items.length + 1}
+                      className="px-4 py-8 text-center text-slate-500"
+                    >
+                      No active student enrollments.
+                    </td>
+                  </tr>
                 ) : (
                   gradebook.data.students.map((student) => (
                     <tr key={student.id}>
@@ -72,7 +101,15 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                       </td>
                       {gradebook.data.items.map((item) => {
                         const grade = item.grades.find((g) => g.studentId === student.id);
-                        return <td key={item.id} className="px-4 py-3 text-slate-700">{grade ? `${grade.score} / ${item.points}` : <span className="text-slate-400">—</span>}</td>;
+                        return (
+                          <td key={item.id} className="px-4 py-3 text-slate-700">
+                            {grade ? (
+                              `${grade.score} / ${item.points}`
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                        );
                       })}
                     </tr>
                   ))

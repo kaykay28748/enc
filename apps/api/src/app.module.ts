@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { AssignmentsModule } from "./assignments/assignments.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { AdminBootstrapService } from "./bootstrap/admin-bootstrap.service.js";
 import { validateEnv } from "./config/env.js";
-import { AssignmentsModule } from "./assignments/assignments.module.js";
 import { ContentModule } from "./content/content.module.js";
 import { CoursesModule } from "./courses/courses.module.js";
 import { EnrollmentsModule } from "./enrollments/enrollments.module.js";

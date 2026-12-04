@@ -81,15 +81,33 @@ export class CourseAccessService {
     }
 
     if (actor.systemRole === "ADMIN") {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      return {
+        id: course.id,
+        code: course.code,
+        title: course.title,
+        instructorId: course.instructorId,
+      };
     }
 
-    if (actor.systemRole === "INSTRUCTOR" && (course.instructorId === actor.id || course.enrollments.length > 0)) {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+    if (
+      actor.systemRole === "INSTRUCTOR" &&
+      (course.instructorId === actor.id || course.enrollments.length > 0)
+    ) {
+      return {
+        id: course.id,
+        code: course.code,
+        title: course.title,
+        instructorId: course.instructorId,
+      };
     }
 
     if (actor.systemRole === "STUDENT" && course.enrollments.length > 0) {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      return {
+        id: course.id,
+        code: course.code,
+        title: course.title,
+        instructorId: course.instructorId,
+      };
     }
 
     throw new NotFoundException("Course not found.");

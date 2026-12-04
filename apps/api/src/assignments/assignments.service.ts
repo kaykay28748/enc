@@ -3,8 +3,8 @@ import type {
   AssignmentList,
   AuthUser,
   CreateAssignmentInput,
-  GradeSubmissionInput,
   Gradebook,
+  GradeSubmissionInput,
   SubmissionList,
   UpdateAssignmentInput,
   UpsertSubmissionInput,
@@ -60,7 +60,11 @@ export class AssignmentsService {
     return { items };
   }
 
-  async create(actor: AuthUser, courseId: string, input: CreateAssignmentInput): Promise<Assignment> {
+  async create(
+    actor: AuthUser,
+    courseId: string,
+    input: CreateAssignmentInput,
+  ): Promise<Assignment> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
     return this.prisma.$transaction(async (tx) => {
       const last = await tx.gradebookItem.findFirst({
@@ -177,7 +181,11 @@ export class AssignmentsService {
     return submission;
   }
 
-  async listSubmissions(actor: AuthUser, courseId: string, assignmentId: string): Promise<SubmissionList> {
+  async listSubmissions(
+    actor: AuthUser,
+    courseId: string,
+    assignmentId: string,
+  ): Promise<SubmissionList> {
     await this.courseAccess.assertCanManage(actor, courseId);
     const assignment = await this.findAssignment(courseId, assignmentId);
     const submissions = await this.prisma.submission.findMany({
@@ -194,7 +202,9 @@ export class AssignmentsService {
       : [];
     const gradeByStudent = new Map(grades.map((g) => [g.studentId, g]));
     return {
-      items: submissions.map((s) => toSubmission(s as never, (gradeByStudent.get(s.studentId) as never) ?? null)),
+      items: submissions.map((s) =>
+        toSubmission(s as never, (gradeByStudent.get(s.studentId) as never) ?? null),
+      ),
     };
   }
 
@@ -223,7 +233,13 @@ export class AssignmentsService {
     await this.prisma.$transaction(async (tx) => {
       await tx.grade.upsert({
         where: { itemId_studentId: { itemId, studentId } },
-        create: { itemId, studentId, gradedById: actor.id, score: input.score, feedback: input.feedback ?? null },
+        create: {
+          itemId,
+          studentId,
+          gradedById: actor.id,
+          score: input.score,
+          feedback: input.feedback ?? null,
+        },
         update: { gradedById: actor.id, score: input.score, feedback: input.feedback ?? null },
       });
       await writeAuditEvent(tx, actor.id, "submission.graded", "Submission", submission.id, {
@@ -259,7 +275,10 @@ export class AssignmentsService {
   private async findAssignment(courseId: string, assignmentId: string) {
     const assignment = await this.prisma.assignment.findUnique({
       where: { id: assignmentId },
-      include: { gradebookItem: { select: { id: true } }, _count: { select: { submissions: true } } },
+      include: {
+        gradebookItem: { select: { id: true } },
+        _count: { select: { submissions: true } },
+      },
     });
     if (!assignment || assignment.courseId !== courseId) {
       throw new NotFoundException("Assignment not found.");
@@ -283,11 +302,12 @@ export class AssignmentsService {
     return Boolean(course);
   }
 
-  private async reindexGradebook(
-    tx: Prisma.TransactionClient,
-    courseId: string,
-  ): Promise<void> {
-    const items = await tx.gradebookItem.findMany({ where: { courseId }, orderBy: { position: "asc" }, select: { id: true } });
+  private async reindexGradebook(tx: Prisma.TransactionClient, courseId: string): Promise<void> {
+    const items = await tx.gradebookItem.findMany({
+      where: { courseId },
+      orderBy: { position: "asc" },
+      select: { id: true },
+    });
     for (const [index, row] of items.entries()) {
       await tx.gradebookItem.update({ where: { id: row.id }, data: { position: index + 100000 } });
     }
@@ -296,4 +316,3 @@ export class AssignmentsService {
     }
   }
 }
-

@@ -9,8 +9,8 @@ import {
   gradeSubmissionSchema,
   type SubmissionList,
   type UpdateAssignmentInput,
-  updateAssignmentSchema,
   type UpsertSubmissionInput,
+  updateAssignmentSchema,
   upsertSubmissionSchema,
 } from "@enc/contracts";
 import {
@@ -35,7 +35,9 @@ import { AssignmentsService } from "./assignments.service.js";
 @ApiTags("assignments")
 @Controller("courses/:courseId")
 export class AssignmentsController {
-  constructor(@Inject(AssignmentsService) private readonly assignmentsService: AssignmentsService) {}
+  constructor(
+    @Inject(AssignmentsService) private readonly assignmentsService: AssignmentsService,
+  ) {}
 
   @Get("assignments")
   @ApiOkResponse({ description: "Lists assignments for a course." })

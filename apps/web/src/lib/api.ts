@@ -496,31 +496,72 @@ export function deleteLesson(courseId: string, moduleId: string, lessonId: strin
 }
 
 export function fetchAssignments(courseId: string): Promise<AssignmentList> {
-  return request(`/api/v1/courses/${courseId}/assignments`, { method: "GET" }, assignmentListSchema);
+  return request(
+    `/api/v1/courses/${courseId}/assignments`,
+    { method: "GET" },
+    assignmentListSchema,
+  );
 }
 
-export function createAssignment(courseId: string, input: CreateAssignmentInput): Promise<Assignment> {
-  return request(`/api/v1/courses/${courseId}/assignments`, { method: "POST", body: JSON.stringify(input) }, assignmentSchema);
+export function createAssignment(
+  courseId: string,
+  input: CreateAssignmentInput,
+): Promise<Assignment> {
+  return request(
+    `/api/v1/courses/${courseId}/assignments`,
+    { method: "POST", body: JSON.stringify(input) },
+    assignmentSchema,
+  );
 }
 
-export function updateAssignment(courseId: string, assignmentId: string, input: UpdateAssignmentInput): Promise<Assignment> {
-  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}`, { method: "PATCH", body: JSON.stringify(input) }, assignmentSchema);
+export function updateAssignment(
+  courseId: string,
+  assignmentId: string,
+  input: UpdateAssignmentInput,
+): Promise<Assignment> {
+  return request(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    assignmentSchema,
+  );
 }
 
 export function deleteAssignment(courseId: string, assignmentId: string): Promise<void> {
-  return requestVoid(`/api/v1/courses/${courseId}/assignments/${assignmentId}`, { method: "DELETE" });
+  return requestVoid(`/api/v1/courses/${courseId}/assignments/${assignmentId}`, {
+    method: "DELETE",
+  });
 }
 
-export function submitAssignment(courseId: string, assignmentId: string, input: UpsertSubmissionInput): Promise<{ id: string }> {
-  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submission`, { method: "PUT", body: JSON.stringify(input) }, { parse: (v: unknown) => v as { id: string } });
+export function submitAssignment(
+  courseId: string,
+  assignmentId: string,
+  input: UpsertSubmissionInput,
+): Promise<{ id: string }> {
+  return request(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}/submission`,
+    { method: "PUT", body: JSON.stringify(input) },
+    { parse: (v: unknown) => v as { id: string } },
+  );
 }
 
 export function fetchSubmissions(courseId: string, assignmentId: string): Promise<SubmissionList> {
-  return request(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions`, { method: "GET" }, submissionListSchema);
+  return request(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions`,
+    { method: "GET" },
+    submissionListSchema,
+  );
 }
 
-export function gradeSubmission(courseId: string, assignmentId: string, studentId: string, input: GradeSubmissionInput): Promise<void> {
-  return requestVoid(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${studentId}/grade`, { method: "PUT", body: JSON.stringify(input) });
+export function gradeSubmission(
+  courseId: string,
+  assignmentId: string,
+  studentId: string,
+  input: GradeSubmissionInput,
+): Promise<void> {
+  return requestVoid(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${studentId}/grade`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
 }
 
 export function fetchGradebook(courseId: string): Promise<Gradebook> {
