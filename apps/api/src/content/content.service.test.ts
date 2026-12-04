@@ -146,6 +146,36 @@ function makeAssessment(overrides: Record<string, unknown> = {}) {
 }
 
 describe("ContentService", () => {
+  it("creates assessment gradebook items hidden until an instructor releases them", async () => {
+    const { service, tx } = makeService();
+    tx.assessment.create.mockResolvedValue(makeAssessment());
+
+    await service.createAssessment(actor, courseId, {
+      title: "Quiz 1",
+      instructions: null,
+      status: "PUBLISHED",
+      availableAt: null,
+      dueAt: null,
+      timeLimitMinutes: null,
+      attemptsAllowed: 1,
+      questions: [
+        {
+          type: "MCQ_SINGLE",
+          prompt: "Which answer?",
+          options: ["A", "B"],
+          correctAnswer: "B",
+          points: 2,
+        },
+      ],
+    });
+
+    expect(tx.gradebookItem.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ releasedToStudents: false }),
+      }),
+    );
+  });
+
   it("returns an empty question-pool list for a course with no pools", async () => {
     const { service, prisma } = makeService();
     prisma.questionPool.findMany.mockResolvedValue([]);

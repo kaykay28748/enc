@@ -88,8 +88,8 @@ describe("Gradebook views", () => {
   it("shows released assessment grades in the student's gradebook", () => {
     render(<StudentGrades courseId="22222222-2222-4222-8222-222222222222" />);
 
-    expect(screen.getByText("Quiz 1")).toBeInTheDocument();
-    expect(screen.getByText("8 / 10")).toBeInTheDocument();
-    expect(screen.getByText("Good work")).toBeInTheDocument();
+    const quizRow = screen.getByRole("row", { name: /Quiz 1/ });
+    expect(quizRow).toHaveTextContent("8 / 10");
+    expect(quizRow).toHaveTextContent("Good work");
   });
 });
