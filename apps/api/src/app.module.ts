@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "./auth/auth.module.js";
 import { AdminBootstrapService } from "./bootstrap/admin-bootstrap.service.js";
 import { validateEnv } from "./config/env.js";
+import { ContentModule } from "./content/content.module.js";
 import { CoursesModule } from "./courses/courses.module.js";
 import { EnrollmentsModule } from "./enrollments/enrollments.module.js";
 import { HealthModule } from "./health/health.module.js";
@@ -28,6 +29,7 @@ import { UsersModule } from "./users/users.module.js";
     CoursesModule,
     SectionsModule,
     EnrollmentsModule,
+    ContentModule,
     HealthModule,
   ],
   providers: [AdminBootstrapService],

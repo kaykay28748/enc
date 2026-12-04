@@ -394,6 +394,7 @@ Planned module folders under `src/`: `content`, `files`, `assignments`, `submiss
 - The API is the only process that owns authorization decisions.
 - The worker only performs jobs that the API has authorized and enqueued.
 - Session cookies are `httpOnly`, `SameSite=Lax`, optionally secure, and backed by random server-side Redis records.
+- Unsafe requests must have an `Origin` matching the configured web/CORS origins; do not rely on CORS alone as CSRF protection.
 - Inactive users are rejected on every authenticated request, even if an old session exists.
 - OIDC uses discovery, nonce, PKCE S256, one-time Redis transactions, and a browser-bound state cookie.
 - SSO account linking rejects unverified email claims and conflicting subjects.
@@ -402,9 +403,10 @@ Planned module folders under `src/`: `content`, `files`, `assignments`, `submiss
 - Only administrators manage terms; instructors can only edit courses assigned to them and cannot reassign them.
 - Administrators manage official enrollments; course owners and active co-instructors can view rosters and manage sections.
 - Enrollments are unique per course and user; inactive enrollments remove student course visibility without deleting history.
-- Enrolled sections must belong to the same course, and a section cannot be deleted while enrollments reference it.
+- The database enforces that an enrolled section belongs to the same course, and a section cannot be deleted while enrollments reference it.
 - System students cannot be enrolled under the course-instructor role.
 - Development sign-in is forced off in production.
 - Uploaded files are untrusted until scanned.
 - Secrets come from environment variables or a secret manager, never source control.
-- Audit events record sensitive changes such as login, role, account status, term, course, section, and enrollment changes.
+- Administrative, roster, and catalog changes are written with their audit events in the same database transaction.
+- Audit events also record sensitive changes such as login, role, account status, term, course, section, and enrollment changes.

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { useCurrentUser } from "../auth/auth-hooks";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
 import { fetchCourse } from "../lib/api";
@@ -8,10 +9,11 @@ import { formatDateRange } from "../lib/dates";
 
 export function CourseDetail() {
   const { courseId } = useParams();
+  const { data: user } = useCurrentUser();
   const course = useQuery({
-    queryKey: ["courses", courseId],
+    queryKey: ["courses", courseId, user?.id],
     queryFn: () => fetchCourse(courseId ?? ""),
-    enabled: Boolean(courseId),
+    enabled: Boolean(courseId && user),
   });
 
   if (!courseId) {

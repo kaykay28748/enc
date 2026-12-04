@@ -51,7 +51,7 @@ export function Courses() {
   });
 
   const courses = useQuery({
-    queryKey: ["courses", deferredSearch, termFilter, page],
+    queryKey: ["courses", user?.id, deferredSearch, termFilter, page],
     queryFn: () =>
       fetchCourses({
         q: deferredSearch.trim() || undefined,
