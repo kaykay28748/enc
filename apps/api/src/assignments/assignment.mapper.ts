@@ -96,6 +96,7 @@ export function toGradebook(data: {
     id: string;
     courseId: string;
     assignmentId: string | null;
+    assessmentId?: string | null;
     title: string;
     points: number;
     position: number;
@@ -115,6 +116,7 @@ export function toGradebook(data: {
       id: item.id,
       courseId: item.courseId,
       assignmentId: item.assignmentId,
+      assessmentId: item.assessmentId ?? null,
       title: item.title,
       points: item.points,
       position: item.position,

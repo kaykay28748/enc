@@ -27,6 +27,19 @@ enum ContentStatus {
   PUBLISHED
 }
 
+enum QuestionType {
+  MCQ_SINGLE
+  MCQ_MULTI
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
 model User {
   id          String     @id @default(uuid()) @db.Uuid
   email       String     @unique
@@ -38,13 +51,14 @@ model User {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  taughtCourses Course[]       @relation("CourseInstructor")
-  enrollments   Enrollment[]
-  submissions   Submission[]   @relation("SubmissionStudent")
-  grades        Grade[]        @relation("GradeStudent")
-  gradedGrades  Grade[]        @relation("GradeGrader")
-  announcements Announcement[] @relation("AnnouncementAuthor")
-  auditEvents   AuditEvent[]   @relation("AuditActor")
+  taughtCourses      Course[]            @relation("CourseInstructor")
+  enrollments        Enrollment[]
+  submissions        Submission[]        @relation("SubmissionStudent")
+  assessmentAttempts AssessmentAttempt[] @relation("AssessmentAttemptStudent")
+  grades             Grade[]             @relation("GradeStudent")
+  gradedGrades       Grade[]             @relation("GradeGrader")
+  announcements      Announcement[]      @relation("AnnouncementAuthor")
+  auditEvents        AuditEvent[]        @relation("AuditActor")
 }
 
 model Term {
@@ -65,24 +79,25 @@ model Term {
 model Course {
   id           String    @id @default(uuid()) @db.Uuid
   termId       String    @db.Uuid
-  code         String
+  code         String    @unique
   title        String
-  description  String?
+  description  String?   @db.Text
   instructorId String    @db.Uuid
   archivedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  term           Term            @relation(fields: [termId], references: [id])
-  instructor     User            @relation("CourseInstructor", fields: [instructorId], references: [id])
-  sections       Section[]
-  enrollments    Enrollment[]
-  modules        Module[]
-  assignments    Assignment[]
-  gradebookItems GradebookItem[]
-  announcements  Announcement[]
+  term          Term            @relation(fields: [termId], references: [id])
+  instructor    User            @relation("CourseInstructor", fields: [instructorId], references: [id])
+  sections      Section[]
+  enrollments   Enrollment[]
+  modules       Module[]
+  assignments   Assignment[]
+  assessments   Assessment[]
+  gradebook     GradebookItem[]
+  announcements Announcement[]
 
-  @@unique([termId, code])
+  @@index([termId])
   @@index([instructorId])
   @@index([archivedAt])
 }
@@ -182,6 +197,7 @@ model GradebookItem {
   id           String   @id @default(uuid()) @db.Uuid
   courseId     String   @db.Uuid
   assignmentId String?  @unique @db.Uuid
+  assessmentId String?  @unique @db.Uuid
   title        String
   points       Int      @default(100)
   position     Int
@@ -190,6 +206,7 @@ model GradebookItem {
 
   course     Course      @relation(fields: [courseId], references: [id])
   assignment Assignment? @relation(fields: [assignmentId], references: [id])
+  assessment Assessment? @relation(fields: [assessmentId], references: [id])
   grades     Grade[]
 
   @@unique([courseId, position])
@@ -210,6 +227,82 @@ model Grade {
   gradedBy User          @relation("GradeGrader", fields: [gradedById], references: [id])
 
   @@unique([itemId, studentId])
+}
+
+model Assessment {
+  id              String        @id @default(uuid()) @db.Uuid
+  courseId        String        @db.Uuid
+  title           String
+  instructions    String?       @db.Text
+  status          ContentStatus @default(DRAFT)
+  availableAt     DateTime?
+  dueAt           DateTime?
+  timeLimitMinutes Int?
+  attemptsAllowed Int           @default(1)
+  points          Int           @default(100)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  course        Course              @relation(fields: [courseId], references: [id])
+  questions     AssessmentQuestion[]
+  attempts      AssessmentAttempt[]
+  gradebookItem GradebookItem?
+
+  @@index([courseId, status])
+}
+
+model AssessmentQuestion {
+  id           String       @id @default(uuid()) @db.Uuid
+  assessmentId String       @db.Uuid
+  type         QuestionType
+  prompt       String       @db.Text
+  options      Json?
+  correctAnswer Json?
+  points       Int          @default(1)
+  position     Int
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  assessment Assessment      @relation(fields: [assessmentId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@unique([assessmentId, position])
+}
+
+model AssessmentAttempt {
+  id           String        @id @default(uuid()) @db.Uuid
+  assessmentId String        @db.Uuid
+  studentId    String        @db.Uuid
+  attemptNo    Int
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now())
+  submittedAt  DateTime?
+  score        Float?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  assessment Assessment      @relation(fields: [assessmentId], references: [id])
+  student    User            @relation("AssessmentAttemptStudent", fields: [studentId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@unique([assessmentId, studentId, attemptNo])
+  @@index([assessmentId, studentId, status])
+}
+
+model AttemptAnswer {
+  id         String   @id @default(uuid()) @db.Uuid
+  attemptId  String   @db.Uuid
+  questionId String   @db.Uuid
+  answer     Json?
+  score      Float?
+  feedback   String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  attempt  AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  question AssessmentQuestion @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
 }
 
 model Announcement {
