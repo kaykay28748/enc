@@ -521,8 +521,18 @@ export const gradeSubmissionSchema = z.object({
 
 export type GradeSubmissionInput = z.infer<typeof gradeSubmissionSchema>;
 
-export const questionTypeSchema = z.enum(["MCQ_SINGLE", "MCQ_MULTI", "TRUE_FALSE", "SHORT_ANSWER"]);
+export const questionTypeSchema = z.enum([
+  "MCQ_SINGLE",
+  "MCQ_MULTI",
+  "TRUE_FALSE",
+  "FILL_IN_BLANK",
+  "SHORT_ANSWER",
+]);
 export type QuestionType = z.infer<typeof questionTypeSchema>;
+
+export function countFillInBlankMarkers(prompt: string): number {
+  return [...prompt.matchAll(/_{2,}|\[\s*blank\s*\]|\{\{\s*blank\s*\}\}/gi)].length;
+}
 
 export const attemptStatusSchema = z.enum(["IN_PROGRESS", "SUBMITTED", "GRADED"]);
 export type AttemptStatus = z.infer<typeof attemptStatusSchema>;
@@ -620,11 +630,23 @@ export type AddQuestionBankQuestionsInput = z.infer<typeof addQuestionBankQuesti
 
 export const createAssessmentSchema = z.object({
   title: z.string().trim().min(1).max(160),
-  instructions: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(20000).nullable().optional()),
+  instructions: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().max(20000).nullable().optional(),
+  ),
   status: contentStatusSchema.default("DRAFT"),
-  availableAt: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().datetime({ offset: true }).nullable().optional()),
-  dueAt: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().datetime({ offset: true }).nullable().optional()),
-  timeLimitMinutes: z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number().int().min(1).max(600).nullable().optional()),
+  availableAt: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().datetime({ offset: true }).nullable().optional(),
+  ),
+  dueAt: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().datetime({ offset: true }).nullable().optional(),
+  ),
+  timeLimitMinutes: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? null : v),
+    z.coerce.number().int().min(1).max(600).nullable().optional(),
+  ),
   attemptsAllowed: z.coerce.number().int().min(1).max(20).default(1),
   questions: z.array(questionInputSchema).default([]),
 });
@@ -663,7 +685,9 @@ export const assessmentAttemptSchema = z.object({
   submittedAt: z.string().datetime().nullable(),
   score: z.number().nullable(),
   answers: z.array(attemptAnswerSchema),
-  student: z.object({ id: z.string().uuid(), displayName: z.string().min(1), email: z.string().email() }).optional(),
+  student: z
+    .object({ id: z.string().uuid(), displayName: z.string().min(1), email: z.string().email() })
+    .optional(),
 });
 export type AssessmentAttempt = z.infer<typeof assessmentAttemptSchema>;
 
@@ -671,11 +695,16 @@ export const attemptListSchema = z.object({ items: z.array(assessmentAttemptSche
 export type AttemptList = z.infer<typeof attemptListSchema>;
 
 export const gradeAttemptSchema = z.object({
-  answers: z.array(z.object({
-    questionId: z.string().uuid(),
-    score: z.coerce.number().min(0),
-    feedback: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(5000).nullable().optional()),
-  })),
+  answers: z.array(
+    z.object({
+      questionId: z.string().uuid(),
+      score: z.coerce.number().min(0),
+      feedback: z.preprocess(
+        (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+        z.string().trim().max(5000).nullable().optional(),
+      ),
+    }),
+  ),
 });
 export type GradeAttemptInput = z.infer<typeof gradeAttemptSchema>;
 

@@ -6,6 +6,7 @@ import type {
   QuestionBankQuestion,
   QuestionType,
 } from "@enc/contracts";
+import { countFillInBlankMarkers } from "@enc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
@@ -20,13 +21,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  fetchQuestionBankQuestions,
-  fetchQuestionPools,
   createAssessment,
   deleteAssessment,
   fetchAssessment,
   fetchAssessmentAttempts,
   fetchAssessments,
+  fetchQuestionBankQuestions,
+  fetchQuestionPools,
   gradeAssessmentAttempt,
   startAssessmentAttempt,
   submitAssessmentAttempt,
@@ -60,6 +61,7 @@ const questionTypes: Array<{ value: QuestionType; label: string }> = [
   { value: "MCQ_SINGLE", label: "Multiple choice (one answer)" },
   { value: "MCQ_MULTI", label: "Multiple choice (select all)" },
   { value: "TRUE_FALSE", label: "True / false" },
+  { value: "FILL_IN_BLANK", label: "Fill in the blank (auto-graded)" },
   { value: "SHORT_ANSWER", label: "Short answer (manual grading)" },
 ];
 
@@ -748,6 +750,27 @@ function AssessmentEditor({
                   </select>
                 </label>
               ) : null}
+              {question.type === "FILL_IN_BLANK" ? (
+                <label className="block space-y-1 text-sm">
+                  <span className="font-medium text-slate-700">
+                    Accepted answers (one line per blank; alternatives separated by |)
+                  </span>
+                  <textarea
+                    rows={Math.max(2, countFillInBlankMarkers(question.prompt))}
+                    required
+                    value={question.correctAnswer}
+                    onChange={(event) =>
+                      updateQuestion(index, { correctAnswer: event.target.value })
+                    }
+                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    placeholder={"Paris | City of Light"}
+                  />
+                  <span className="block text-xs text-slate-500">
+                    Add a blank marker (_____, [blank], or {"{{blank}}"}) in the prompt. Answers
+                    ignore case and extra spaces.
+                  </span>
+                </label>
+              ) : null}
 
               {questions.length > 1 ? (
                 <button
@@ -905,11 +928,13 @@ function toQuestionDraftFromBank(question: QuestionBankQuestion): QuestionDraft 
       ? typeof question.correctAnswer === "boolean"
         ? String(question.correctAnswer)
         : ""
-      : Array.isArray(question.correctAnswer)
-        ? question.correctAnswer.join("\n")
-        : typeof question.correctAnswer === "string"
-          ? question.correctAnswer
-          : "";
+      : question.type === "FILL_IN_BLANK"
+        ? formatFillInBlankAnswers(question.correctAnswer)
+        : Array.isArray(question.correctAnswer)
+          ? question.correctAnswer.join("\n")
+          : typeof question.correctAnswer === "string"
+            ? question.correctAnswer
+            : "";
   return {
     key: `bank-${question.id}-${nextQuestionKey++}`,
     type: question.type,
@@ -924,11 +949,13 @@ function toQuestionDraft(question: AssessmentDetail["questions"][number]): Quest
   const correctAnswer =
     question.type === "TRUE_FALSE"
       ? String(question.correctAnswer ?? true)
-      : Array.isArray(question.correctAnswer)
-        ? question.correctAnswer.join("\n")
-        : typeof question.correctAnswer === "string"
-          ? question.correctAnswer
-          : "";
+      : question.type === "FILL_IN_BLANK"
+        ? formatFillInBlankAnswers(question.correctAnswer)
+        : Array.isArray(question.correctAnswer)
+          ? question.correctAnswer.join("\n")
+          : typeof question.correctAnswer === "string"
+            ? question.correctAnswer
+            : "";
   return {
     key: question.id,
     type: question.type,
@@ -963,6 +990,13 @@ function toQuestionInput(question: QuestionDraft): CreateAssessmentInput["questi
   if (question.type === "TRUE_FALSE") {
     return { ...common, type: question.type, correctAnswer: question.correctAnswer === "true" };
   }
+  if (question.type === "FILL_IN_BLANK") {
+    return {
+      ...common,
+      type: question.type,
+      correctAnswer: parseFillInBlankAnswers(question.correctAnswer),
+    };
+  }
   return { ...common, type: question.type };
 }
 
@@ -971,6 +1005,26 @@ function splitOptions(value: string): string[] {
     .split("\n")
     .map((option) => option.trim())
     .filter(Boolean);
+}
+
+function formatFillInBlankAnswers(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((answers) =>
+      Array.isArray(answers)
+        ? answers.filter((answer): answer is string => typeof answer === "string").join(" | ")
+        : "",
+    )
+    .join("\n");
+}
+
+function parseFillInBlankAnswers(value: string): string[][] {
+  return value.split("\n").map((line) =>
+    line
+      .split("|")
+      .map((answer) => answer.trim())
+      .filter(Boolean),
+  );
 }
 
 function withOptionKeys(options: string[], prefix: string) {
@@ -1047,9 +1101,11 @@ function AssessmentTaker({
             <legend className="px-1 text-sm font-medium text-slate-700">
               Question {index + 1} · {question.points} {question.points === 1 ? "point" : "points"}
             </legend>
-            <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
-              {question.prompt}
-            </p>
+            {question.type !== "FILL_IN_BLANK" ? (
+              <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
+                {question.prompt}
+              </p>
+            ) : null}
             {question.type === "MCQ_SINGLE" ? (
               <div className="space-y-2">
                 {withOptionKeys(question.options ?? [], question.id).map(
@@ -1126,6 +1182,18 @@ function AssessmentTaker({
                 aria-label={`Answer for question ${index + 1}`}
               />
             ) : null}
+            {question.type === "FILL_IN_BLANK" ? (
+              <FillInBlankPrompt
+                prompt={question.prompt}
+                questionNumber={index + 1}
+                answers={Array.isArray(answer) ? answer : []}
+                onChange={(blankIndex, value) => {
+                  const nextAnswers = Array.isArray(answer) ? [...answer] : [];
+                  nextAnswers[blankIndex] = value;
+                  setAnswers((current) => ({ ...current, [question.id]: nextAnswers }));
+                }}
+              />
+            ) : null}
           </fieldset>
         );
       })}
@@ -1145,6 +1213,48 @@ function AssessmentTaker({
         Submit attempt
       </button>
     </form>
+  );
+}
+
+function FillInBlankPrompt({
+  prompt,
+  questionNumber,
+  answers,
+  onChange,
+}: {
+  prompt: string;
+  questionNumber: number;
+  answers: string[];
+  onChange: (blankIndex: number, value: string) => void;
+}) {
+  const parts = prompt.split(/(_{2,}|\[\s*blank\s*\]|\{\{\s*blank\s*\}\})/gi);
+  let blankIndex = 0;
+  const keyCounts = new Map<string, number>();
+  const nextKey = (part: string, type: string) => {
+    const base = `${type}-${part}`;
+    const occurrence = keyCounts.get(base) ?? 0;
+    keyCounts.set(base, occurrence + 1);
+    return `${base}-${occurrence}`;
+  };
+  return (
+    <p className="whitespace-pre-wrap text-sm leading-8 text-slate-900">
+      {parts.map((part) => {
+        if (!/^(_{2,}|\[\s*blank\s*\]|\{\{\s*blank\s*\}\})$/i.test(part)) {
+          return <span key={nextKey(part, "text")}>{part}</span>;
+        }
+        const currentBlank = blankIndex++;
+        return (
+          <input
+            key={nextKey(part, "blank")}
+            type="text"
+            value={answers[currentBlank] ?? ""}
+            onChange={(event) => onChange(currentBlank, event.target.value)}
+            aria-label={`Answer for question ${questionNumber}, blank ${currentBlank + 1}`}
+            className="mx-1 inline-block w-40 rounded-md border border-slate-300 px-2 py-1 align-middle"
+          />
+        );
+      })}
+    </p>
   );
 }
 

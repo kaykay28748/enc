@@ -1,12 +1,9 @@
 import type { AddQuestionBankQuestionsInput, QuestionType } from "@enc/contracts";
+import { countFillInBlankMarkers } from "@enc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, LoaderCircle, Plus, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  addQuestionBankQuestions,
-  createQuestionPool,
-  fetchQuestionPools,
-} from "../../lib/api";
+import { addQuestionBankQuestions, createQuestionPool, fetchQuestionPools } from "../../lib/api";
 import {
   extractQuestionsFromFile,
   type ImportedQuestion,
@@ -20,7 +17,7 @@ interface Props {
 
 interface PreviewQuestion {
   key: string;
-  type: QuestionType;
+  type: QuestionType | "";
   prompt: string;
   options: string;
   correctAnswer: string;
@@ -31,6 +28,7 @@ const questionTypes: Array<{ value: QuestionType; label: string }> = [
   { value: "MCQ_SINGLE", label: "Multiple choice (one answer)" },
   { value: "MCQ_MULTI", label: "Multiple choice (select all)" },
   { value: "TRUE_FALSE", label: "True / false" },
+  { value: "FILL_IN_BLANK", label: "Fill in the blank (auto-graded)" },
   { value: "SHORT_ANSWER", label: "Short answer (manual grading)" },
 ];
 
@@ -194,9 +192,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
         </p>
       ) : null}
       {pools.isSuccess && pools.data.items.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600">
-          Create a pool before importing questions.
-        </p>
+        <p className="mt-3 text-sm text-slate-600">Create a pool before importing questions.</p>
       ) : null}
 
       <div className="mt-4">
@@ -212,8 +208,8 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           />
         </label>
         <p className="mt-2 text-xs text-slate-500">
-          Use numbered question headings (for example, “Question 1:”), one option per line like
-          “A. Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines.
+          Use numbered question headings (for example, “Question 1:”), one option per line like “A.
+          Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines.
         </p>
       </div>
 
@@ -265,10 +261,11 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                 <select
                   value={question.type}
                   onChange={(event) =>
-                    updateQuestion(index, { type: event.target.value as QuestionType })
+                    updateQuestion(index, { type: event.target.value as QuestionType | "" })
                   }
                   className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
                 >
+                  <option value="">Choose a type</option>
                   {questionTypes.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -364,6 +361,25 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   </select>
                 </label>
               ) : null}
+              {question.type === "FILL_IN_BLANK" ? (
+                <label className="space-y-1 text-sm sm:col-span-2">
+                  <span className="font-medium text-slate-700">
+                    Accepted answers (one line per blank; alternatives separated by |)
+                  </span>
+                  <textarea
+                    rows={Math.max(2, countFillInBlankMarkers(question.prompt))}
+                    value={question.correctAnswer}
+                    onChange={(event) =>
+                      updateQuestion(index, { correctAnswer: event.target.value })
+                    }
+                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    placeholder={"Paris | City of Light"}
+                  />
+                  <span className="block text-xs text-slate-500">
+                    Answers are matched without regard to case or extra spaces.
+                  </span>
+                </label>
+              ) : null}
             </fieldset>
           ))}
         </div>
@@ -405,12 +421,17 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
 function toPreviewQuestion(question: ImportedQuestion, index: number): PreviewQuestion {
   return {
     key: `imported-${index}`,
-    type: question.type,
+    type: question.type ?? "",
     prompt: question.prompt,
     options: question.options.join("\n"),
-    correctAnswer: Array.isArray(question.correctAnswer)
-      ? question.correctAnswer.join("\n")
-      : String(question.correctAnswer ?? ""),
+    correctAnswer:
+      question.type === "FILL_IN_BLANK" && Array.isArray(question.correctAnswer)
+        ? question.correctAnswer
+            .map((answers) => (Array.isArray(answers) ? answers.join(" | ") : ""))
+            .join("\n")
+        : Array.isArray(question.correctAnswer)
+          ? question.correctAnswer.join("\n")
+          : String(question.correctAnswer ?? ""),
     points: String(question.points),
   };
 }
@@ -418,6 +439,7 @@ function toPreviewQuestion(question: ImportedQuestion, index: number): PreviewQu
 function toBankQuestionInput(
   question: PreviewQuestion,
 ): AddQuestionBankQuestionsInput["questions"][number] {
+  if (!question.type) throw new Error("Choose a question type before saving.");
   const common = {
     prompt: question.prompt.trim(),
     points: Number(question.points),
@@ -440,6 +462,18 @@ function toBankQuestionInput(
   }
   if (question.type === "TRUE_FALSE") {
     return { ...common, type: question.type, correctAnswer: question.correctAnswer === "true" };
+  }
+  if (question.type === "FILL_IN_BLANK") {
+    return {
+      ...common,
+      type: question.type,
+      correctAnswer: question.correctAnswer.split("\n").map((line) =>
+        line
+          .split("|")
+          .map((answer) => answer.trim())
+          .filter(Boolean),
+      ),
+    };
   }
   return { ...common, type: question.type };
 }

@@ -47,7 +47,7 @@ A) first
 B) second
 C) third
 Type: MCQ_MULTI
-Answer: A, C
+Answer: A and C
 
 2. Select an option.
 A. yes
@@ -57,6 +57,53 @@ B. no`);
     expect(result.warnings).toContain(
       "Question 2: correct answer not found; select it in the preview.",
     );
+  });
+
+  it("detects select-all questions and fill-in-the-blank answer groups", () => {
+    const result = parseQuestionText(`Question 1: Select each correct option.
+A. First
+B. Second
+C. Third
+Answer: A, C
+
+Question 2: The capital of France is _____.
+Answer: Paris | City of Light
+
+Question 3: _____ is the largest planet, and _____ is closest to the Sun.
+Answer: Jupiter; Mercury | the planet Mercury`);
+
+    expect(result.questions.map((question) => question.type)).toEqual([
+      "MCQ_MULTI",
+      "FILL_IN_BLANK",
+      "FILL_IN_BLANK",
+    ]);
+    expect(result.questions[1].correctAnswer).toEqual([["Paris", "City of Light"]]);
+    expect(result.questions[2].correctAnswer).toEqual([
+      ["Jupiter"],
+      ["Mercury", "the planet Mercury"],
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("requires a type choice when the document declares an unsupported type", () => {
+    const result = parseQuestionText(`Question 1: Match the terms.
+Type: MATCHING`);
+
+    expect(result.questions[0].type).toBeUndefined();
+    expect(result.warnings).toContain(
+      "Question 1: type “matching” is not recognized; choose a type in the preview.",
+    );
+    expect(
+      validateQuestionDrafts([
+        {
+          type: "",
+          prompt: result.questions[0].prompt,
+          options: "",
+          correctAnswer: "",
+          points: "1",
+        },
+      ]),
+    ).toBe("Question 1: choose a question type.");
   });
 
   it("flags an answer that does not match the extracted options", () => {
@@ -89,5 +136,19 @@ Answer: C`);
         },
       ]),
     ).toBe("Question 1: select the correct answer from the options.");
+  });
+
+  it("requires an answer group for each detected blank", () => {
+    expect(
+      validateQuestionDrafts([
+        {
+          type: "FILL_IN_BLANK",
+          prompt: "_____ and _____",
+          options: "",
+          correctAnswer: "first",
+          points: "1",
+        },
+      ]),
+    ).toContain("provide accepted answers for each blank");
   });
 });

@@ -369,6 +369,56 @@ describe("ContentService", () => {
     );
   });
 
+  it("auto-grades fill-in-the-blank answers against normalized accepted answers", async () => {
+    const { service, prisma, tx } = makeService();
+    const assessmentId = "77777777-7777-4777-8777-777777777777";
+    const questionId = "88888888-8888-4888-8888-888888888888";
+    const attemptId = "99999999-9999-4999-8999-999999999999";
+    const fillQuestion = {
+      ...makeAssessment().questions[0],
+      type: "FILL_IN_BLANK",
+      prompt: "The capital is _____.",
+      correctAnswer: [["Paris", "City of Light"]],
+    };
+    prisma.assessment.findUnique.mockResolvedValue(makeAssessment({ questions: [fillQuestion] }));
+    prisma.assessmentAttempt.findFirst.mockResolvedValue({
+      id: attemptId,
+      assessmentId,
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "IN_PROGRESS",
+      startedAt: new Date("2026-01-01T00:00:00Z"),
+      submittedAt: null,
+      score: null,
+      answers: [],
+    });
+    tx.assessmentAttempt.update.mockResolvedValue({
+      id: attemptId,
+      assessmentId,
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "SUBMITTED",
+      startedAt: new Date("2026-01-01T00:00:00Z"),
+      submittedAt: new Date("2026-01-01T00:01:00Z"),
+      score: 2,
+      answers: [],
+    });
+    tx.gradebookItem.findUnique.mockResolvedValue(null);
+
+    const result = await service.submitAttempt(
+      { ...actor, systemRole: "STUDENT" },
+      courseId,
+      assessmentId,
+      attemptId,
+      { answers: [{ questionId, answer: ["  city   of light "] }] },
+    );
+
+    expect(result.score).toBe(2);
+    expect(tx.attemptAnswer.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ questionId, score: 2 }) }),
+    );
+  });
+
   it("rejects answers for questions outside the assessment", async () => {
     const { service, prisma } = makeService();
     prisma.assessment.findUnique.mockResolvedValue(makeAssessment());

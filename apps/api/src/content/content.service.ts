@@ -1,15 +1,15 @@
 import type {
+  AddQuestionBankQuestionsInput,
   Assessment,
   AssessmentAttempt,
   AssessmentDetail,
   AssessmentList,
-  AddQuestionBankQuestionsInput,
   AttemptList,
   AuthUser,
-  CreateQuestionPoolInput,
   CreateAssessmentInput,
   CreateLessonInput,
   CreateModuleInput,
+  CreateQuestionPoolInput,
   GradeAttemptInput,
   Lesson,
   Module,
@@ -23,6 +23,7 @@ import type {
   UpdateLessonInput,
   UpdateModuleInput,
 } from "@enc/contracts";
+import { countFillInBlankMarkers } from "@enc/contracts";
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
@@ -395,11 +396,18 @@ export class ContentService {
         data: { courseId, name: input.name },
         include: { _count: { select: { questions: true } } },
       });
-      await writeAuditEvent(transaction, actor.id, "question_pool.created", "QuestionPool", pool.id, {
-        courseId,
-        courseCode: course.code,
-        name: pool.name,
-      });
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "question_pool.created",
+        "QuestionPool",
+        pool.id,
+        {
+          courseId,
+          courseCode: course.code,
+          name: pool.name,
+        },
+      );
       return {
         id: pool.id,
         courseId: pool.courseId,
@@ -1169,6 +1177,31 @@ export class ContentService {
             `Question ${index + 1} must have correct answers from its options.`,
           );
         }
+      } else if (question.type === "FILL_IN_BLANK") {
+        const answerSets = question.correctAnswer;
+        const blankCount = countFillInBlankMarkers(question.prompt);
+        if (
+          blankCount === 0 ||
+          !Array.isArray(answerSets) ||
+          answerSets.length !== blankCount ||
+          answerSets.some(
+            (answers) =>
+              !Array.isArray(answers) ||
+              answers.length === 0 ||
+              answers.some(
+                (answer) => typeof answer !== "string" || !answer.trim() || answer.length > 500,
+              ) ||
+              new Set(
+                answers.map((answer) =>
+                  typeof answer === "string" ? this.normalizeFillInBlankAnswer(answer) : "",
+                ),
+              ).size !== answers.length,
+          )
+        ) {
+          throw new BadRequestException(
+            `Question ${index + 1} must have accepted answers for each blank.`,
+          );
+        }
       } else if (question.type === "TRUE_FALSE" && typeof question.correctAnswer !== "boolean") {
         throw new BadRequestException(
           `Question ${index + 1} must specify true or false as its answer.`,
@@ -1225,7 +1258,30 @@ export class ContentService {
       );
     }
     if (type === "TRUE_FALSE") return typeof answer === "boolean" && answer === correctAnswer;
+    if (type === "FILL_IN_BLANK") {
+      if (!Array.isArray(correctAnswer) || !Array.isArray(answer)) return false;
+      if (
+        answer.length !== correctAnswer.length ||
+        answer.some((value) => typeof value !== "string")
+      ) {
+        return false;
+      }
+      return correctAnswer.every((accepted, index) => {
+        if (!Array.isArray(accepted)) return false;
+        const responseValue = answer[index];
+        if (typeof responseValue !== "string") return false;
+        const response = this.normalizeFillInBlankAnswer(responseValue);
+        return accepted.some(
+          (value) =>
+            typeof value === "string" && this.normalizeFillInBlankAnswer(value) === response,
+        );
+      });
+    }
     return typeof answer === "string" && answer === correctAnswer;
+  }
+
+  private normalizeFillInBlankAnswer(answer: string): string {
+    return answer.trim().replace(/\s+/g, " ").toLowerCase();
   }
 
   private async getBestScore(assessmentId: string, studentId: string): Promise<number | null> {

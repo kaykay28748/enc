@@ -1,15 +1,15 @@
-import type { QuestionType } from "@enc/contracts";
+import { countFillInBlankMarkers, type QuestionType } from "@enc/contracts";
 
 const maxFileSize = 10 * 1024 * 1024;
-const questionHeading = /^(?:(?:question|q)\s*)?\d+\s*(?:[.):\-]\s*|\s+)(.*)$/i;
-const optionLine = /^([A-J])[).:\-]\s*(.+)$/i;
+const questionHeading = /^(?:(?:question|q)\s*)?\d+\s*(?:[).:-]\s*|\s+)(.*)$/i;
+const optionLine = /^([A-J])[).:-]\s*(.+)$/i;
 const answerLine = /^(?:correct\s+)?answer\s*:\s*(.+)$/i;
 
 export interface ImportedQuestion {
-  type: QuestionType;
+  type: QuestionType | undefined;
   prompt: string;
   options: string[];
-  correctAnswer: string | string[] | boolean | undefined;
+  correctAnswer: string | string[] | string[][] | boolean | undefined;
   points: number;
 }
 
@@ -19,7 +19,7 @@ export interface QuestionImportResult {
 }
 
 export interface QuestionDraftForValidation {
-  type: QuestionType;
+  type: QuestionType | "";
   prompt: string;
   options: string;
   correctAnswer: string;
@@ -32,9 +32,11 @@ export function validateQuestionDrafts(questions: QuestionDraftForValidation[]):
 
   for (const [index, question] of questions.entries()) {
     const questionNumber = index + 1;
+    if (!question.type) return `Question ${questionNumber}: choose a question type.`;
     const prompt = question.prompt.trim();
     if (!prompt) return `Question ${questionNumber}: add a prompt.`;
-    if (prompt.length > 5000) return `Question ${questionNumber}: prompt must be 5,000 characters or fewer.`;
+    if (prompt.length > 5000)
+      return `Question ${questionNumber}: prompt must be 5,000 characters or fewer.`;
 
     const points = Number(question.points);
     if (!Number.isInteger(points) || points < 1 || points > 1000) {
@@ -69,6 +71,28 @@ export function validateQuestionDrafts(questions: QuestionDraftForValidation[]):
         answers.some((answer) => !options.includes(answer))
       ) {
         return `Question ${questionNumber}: select the correct answer${question.type === "MCQ_MULTI" ? "s" : ""} from the options.`;
+      }
+    } else if (question.type === "FILL_IN_BLANK") {
+      const blankCount = countFillInBlankMarkers(prompt);
+      if (blankCount === 0) {
+        return `Question ${questionNumber}: add a blank marker such as “_____” to the prompt.`;
+      }
+      const answerSets = question.correctAnswer.split("\n").map((line) =>
+        line
+          .split("|")
+          .map((answer) => answer.trim())
+          .filter(Boolean),
+      );
+      if (
+        answerSets.length !== blankCount ||
+        answerSets.some(
+          (answers) =>
+            answers.length === 0 ||
+            answers.some((answer) => answer.length > 500) ||
+            new Set(answers.map(normalizeAnswer)).size !== answers.length,
+        )
+      ) {
+        return `Question ${questionNumber}: provide accepted answers for each blank; separate alternatives with |.`;
       }
     } else if (
       question.type === "TRUE_FALSE" &&
@@ -218,48 +242,43 @@ function parseQuestionBlock(
   if (new Set(optionsList).size !== optionsList.length) {
     warnings.push(`Question ${index + 1}: duplicate option text.`);
   }
-  let type: QuestionType = "SHORT_ANSWER";
+  let type: QuestionType | undefined;
   let correctAnswer: ImportedQuestion["correctAnswer"];
-  if (
-    declaredType === "true_false" ||
-    declaredType === "true/false" ||
-    declaredType === "true false"
-  ) {
+  if (declaredType) {
+    type = questionTypeFromLabel(declaredType);
+    if (!type) {
+      warnings.push(
+        `Question ${index + 1}: type “${declaredType}” is not recognized; choose a type in the preview.`,
+      );
+    }
+  } else if (optionsList.length > 0) {
+    type = splitChoiceAnswers(answer ?? "", options).length > 1 ? "MCQ_MULTI" : "MCQ_SINGLE";
+  } else if (countFillInBlankMarkers(promptText) > 0) {
+    type = "FILL_IN_BLANK";
+  } else if (parseTrueFalseAnswer(answer) !== undefined) {
     type = "TRUE_FALSE";
-  } else if (
-    declaredType === "mcq_multi" ||
-    declaredType === "multiple select" ||
-    declaredType === "multiple response" ||
-    declaredType === "multiple answers"
-  ) {
-    type = "MCQ_MULTI";
-  } else if (
-    declaredType === "mcq_single" ||
-    declaredType === "multiple choice" ||
-    optionsList.length > 0
-  ) {
-    type = "MCQ_SINGLE";
+  } else {
+    type = "SHORT_ANSWER";
   }
 
-  if (type === "MCQ_SINGLE" || type === "MCQ_MULTI") {
+  if (!type) {
+    warnings.push(`Question ${index + 1}: choose a supported question type in the preview.`);
+  } else if (type === "MCQ_SINGLE" || type === "MCQ_MULTI") {
     if (optionsList.length < 2) {
       warnings.push(`Question ${index + 1}: add at least two answer options.`);
     }
     if (answer) {
-      const answers = answer
-        .split(/[,;|]/)
-        .map((value) => value.trim())
-        .filter(Boolean);
+      const answers = splitChoiceAnswers(answer, options);
       const resolved = answers.map((value) => {
         const label = /^([A-J])[).:]?$/i.exec(value)?.[1].toUpperCase();
         if (label && options.has(label)) return options.get(label);
-        return [...options.values()].find(
-          (option) => option.toLowerCase() === value.toLowerCase(),
-        );
+        return [...options.values()].find((option) => option.toLowerCase() === value.toLowerCase());
       });
       const validResolved = resolved.filter((value): value is string => value !== undefined);
       if (resolved.some((value) => value === undefined)) {
-        warnings.push(`Question ${index + 1}: answer did not match an option; choose it in preview.`);
+        warnings.push(
+          `Question ${index + 1}: answer did not match an option; choose it in preview.`,
+        );
       } else if (type === "MCQ_MULTI") {
         if (new Set(validResolved).size !== validResolved.length) {
           warnings.push(`Question ${index + 1}: duplicate correct answers.`);
@@ -274,10 +293,116 @@ function parseQuestionBlock(
       warnings.push(`Question ${index + 1}: correct answer not found; select it in the preview.`);
     }
   } else if (type === "TRUE_FALSE") {
-    if (/^(true|t)$/i.test(answer ?? "")) correctAnswer = true;
-    else if (/^(false|f)$/i.test(answer ?? "")) correctAnswer = false;
+    const parsedAnswer = parseTrueFalseAnswer(answer);
+    if (parsedAnswer !== undefined) correctAnswer = parsedAnswer;
     else warnings.push(`Question ${index + 1}: enter Answer: True or Answer: False.`);
+  } else if (type === "FILL_IN_BLANK") {
+    const blankCount = countFillInBlankMarkers(promptText);
+    const answerSets = answer?.split(";").map((set) =>
+      set
+        .split("|")
+        .map((value) => value.trim())
+        .filter(Boolean),
+    );
+    if (!answerSets?.length) {
+      warnings.push(`Question ${index + 1}: add accepted answers for each blank.`);
+    } else if (
+      answerSets.length !== blankCount ||
+      answerSets.some((answers) => answers.length === 0)
+    ) {
+      warnings.push(
+        `Question ${index + 1}: add one answer group per blank, separated by semicolons.`,
+      );
+    } else {
+      correctAnswer = answerSets;
+    }
   }
 
   return { type, prompt: promptText, options: optionsList, correctAnswer, points };
+}
+
+function questionTypeFromLabel(label: string): QuestionType | undefined {
+  const normalized = label.toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ").trim();
+  if (["true false", "true/false"].includes(normalized)) return "TRUE_FALSE";
+  if (
+    [
+      "mcq multi",
+      "multiple select",
+      "multiple response",
+      "multiple answers",
+      "select all",
+      "select all that apply",
+      "multiple choice select all",
+      "multiple choice (select all)",
+    ].includes(normalized)
+  ) {
+    return "MCQ_MULTI";
+  }
+  if (
+    [
+      "mcq",
+      "mcq single",
+      "multiple choice",
+      "single choice",
+      "single answer",
+      "multiple choice one answer",
+      "multiple choice (one answer)",
+    ].includes(normalized)
+  ) {
+    return "MCQ_SINGLE";
+  }
+  if (
+    [
+      "fill in blank",
+      "fill in blank space",
+      "fill in the blank",
+      "fill in the blank space",
+      "fill in blanks",
+      "fill in the blanks",
+      "cloze",
+    ].includes(normalized)
+  ) {
+    return "FILL_IN_BLANK";
+  }
+  if (
+    [
+      "short answer",
+      "essay",
+      "written response",
+      "written answer",
+      "manual response",
+      "manual writing",
+      "long answer",
+    ].includes(normalized)
+  ) {
+    return "SHORT_ANSWER";
+  }
+  return undefined;
+}
+
+function normalizeAnswer(answer: string): string {
+  return answer.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function splitChoiceAnswers(answer: string, options: Map<string, string>): string[] {
+  const trimmedAnswer = answer.trim();
+  if (
+    [...options.values()].some((option) => option.toLowerCase() === trimmedAnswer.toLowerCase())
+  ) {
+    return [trimmedAnswer];
+  }
+  return trimmedAnswer
+    .split(/[,;|]|\s+and\s+/i)
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function parseTrueFalseAnswer(answer?: string): boolean | undefined {
+  const normalized = answer
+    ?.trim()
+    .replace(/[.!?]+$/, "")
+    .toLowerCase();
+  if (normalized === "true" || normalized === "t") return true;
+  if (normalized === "false" || normalized === "f") return false;
+  return undefined;
 }
