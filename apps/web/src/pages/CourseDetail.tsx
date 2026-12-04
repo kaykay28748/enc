@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { CourseAssignmentsManager } from "../components/assignments/CourseAssignmentsManager";
 import { CourseGradebook } from "../components/assignments/CourseGradebook";
+import { StudentGrades } from "../components/assignments/StudentGrades";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
@@ -124,6 +125,7 @@ export function CourseDetail() {
         canManage={item.access.canManageCourse}
         isStudent={user?.systemRole === "STUDENT"}
       />
+      {user?.systemRole === "STUDENT" ? <StudentGrades courseId={courseId} /> : null}
       {item.access.canManageCourse ? <CourseGradebook courseId={courseId} /> : null}
 
       {item.access.canManageCourse ? (

@@ -106,7 +106,7 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                             {grade ? (
                               `${grade.score} / ${item.points}`
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-slate-400">-</span>
                             )}
                           </td>
                         );

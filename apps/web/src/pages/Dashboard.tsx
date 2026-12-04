@@ -23,26 +23,27 @@ export function Dashboard() {
   const metrics = [
     {
       label: "Courses available",
-      value: courses.data ? String(courses.data.total) : "—",
+      value: courses.data ? String(courses.data.total) : "-",
       icon: BookOpen,
     },
     {
       label: "Active enrollments",
-      value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "—",
+      value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-",
       icon: Users,
     },
-    { label: "Assignments due", value: "0", icon: ClipboardList },
+    { label: "Assignments due", value: "-", icon: ClipboardList },
   ];
 
   return (
     <div className="space-y-8">
       <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
-        <p className="text-sm font-medium text-white/70">Course content milestone</p>
+        <p className="text-sm font-medium text-white/70">Assignments & gradebook milestone</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          Course content is now live. Next up: assignments and grading.
+          Assignments, text submissions, and a points-based gradebook are now available in each
+          course.
         </p>
       </section>
 
@@ -97,12 +98,12 @@ export function Dashboard() {
           <dl className="mt-6 space-y-3 text-sm">
             <div className="flex items-center justify-between gap-4">
               <dt className="text-slate-500">API version</dt>
-              <dd className="font-medium">{health.data?.version ?? "—"}</dd>
+              <dd className="font-medium">{health.data?.version ?? "-"}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-slate-500">Last checked</dt>
               <dd className="font-medium">
-                {health.data ? new Date(health.data.timestamp).toLocaleTimeString() : "—"}
+                {health.data ? new Date(health.data.timestamp).toLocaleTimeString() : "-"}
               </dd>
             </div>
           </dl>
@@ -117,7 +118,11 @@ export function Dashboard() {
         <div className="rounded-lg border border-slate-200 bg-white p-6">
           <h2 className="font-semibold">Next milestone</h2>
           <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {["Assignments and grading", "Announcements", "Files and rich text"].map((item) => (
+            {[
+              "Announcements and notifications",
+              "Files and rich text",
+              "Quizzes and assessments",
+            ].map((item) => (
               <li key={item} className="flex items-center gap-3">
                 <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
                 {item}
