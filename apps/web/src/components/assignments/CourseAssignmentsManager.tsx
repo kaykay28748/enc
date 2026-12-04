@@ -379,12 +379,22 @@ function SubmissionGrader({
     queryFn: () => fetchSubmissions(courseId, assignmentId),
   });
   const [drafts, setDrafts] = useState<Record<string, { score: string; feedback: string }>>({});
+  const [gradeErrors, setGradeErrors] = useState<Record<string, string>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
   const grade = useMutation({
     mutationFn: (payload: { studentId: string; score: number; feedback: string | null }) =>
       gradeSubmission(courseId, assignmentId, payload.studentId, {
         score: payload.score,
         feedback: payload.feedback,
       }),
+    onMutate: (vars) => {
+      setSavingId(vars.studentId);
+      setGradeErrors((d) => {
+        const next = { ...d };
+        delete next[vars.studentId];
+        return next;
+      });
+    },
     onSuccess: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["submissions", courseId, assignmentId] }),
@@ -392,6 +402,13 @@ function SubmissionGrader({
         qc.invalidateQueries({ queryKey: ["gradebook", courseId] }),
       ]);
     },
+    onError: (err, vars) => {
+      setGradeErrors((d) => ({
+        ...d,
+        [vars.studentId]: err instanceof Error ? err.message : "Could not save grade.",
+      }));
+    },
+    onSettled: () => setSavingId(null),
   });
 
   if (subs.isPending)
@@ -464,21 +481,30 @@ function SubmissionGrader({
               </label>
               <button
                 type="button"
-                disabled={grade.isPending || draft.score === ""}
+                disabled={
+                  savingId === s.studentId ||
+                  draft.score === "" ||
+                  Number.isNaN(Number(draft.score)) ||
+                  Number(draft.score) < 0 ||
+                  Number(draft.score) > points
+                }
                 onClick={() =>
                   grade.mutate({
                     studentId: s.studentId,
                     score: Number(draft.score),
-                    feedback: draft.feedback || null,
+                    feedback: draft.feedback.trim() || null,
                   })
                 }
                 className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
               >
-                Save grade
+                {savingId === s.studentId ? "Saving..." : "Save grade"}
               </button>
             </div>
-            {grade.error instanceof Error ? (
-              <p className="mt-2 text-xs text-red-700">{grade.error.message}</p>
+            {draft.score !== "" && Number(draft.score) > points ? (
+              <p className="mt-2 text-xs text-red-700">Score cannot exceed {points} points.</p>
+            ) : null}
+            {gradeErrors[s.studentId] ? (
+              <p className="mt-2 text-xs text-red-700">{gradeErrors[s.studentId]}</p>
             ) : null}
           </div>
         );
