@@ -4,7 +4,10 @@ import { Link } from "react-router-dom";
 import { fetchCourses } from "../lib/api";
 
 export function Assignments() {
-  const courses = useQuery({ queryKey: ["courses"], queryFn: fetchCourses });
+  const courses = useQuery({
+    queryKey: ["courses", "assignments-index"],
+    queryFn: () => fetchCourses({ page: 1, pageSize: 50 }),
+  });
   const items = courses.data?.items ?? [];
 
   return (

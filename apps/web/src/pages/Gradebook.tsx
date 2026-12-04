@@ -6,7 +6,10 @@ import { fetchCourses } from "../lib/api";
 
 export function Gradebook() {
   const { data: user } = useCurrentUser();
-  const courses = useQuery({ queryKey: ["courses"], queryFn: fetchCourses });
+  const courses = useQuery({
+    queryKey: ["courses", "gradebook-index"],
+    queryFn: () => fetchCourses({ page: 1, pageSize: 50 }),
+  });
   const items = (courses.data?.items ?? []).filter((c) => c.access.canManageCourse);
   const isStudent = user?.systemRole === "STUDENT";
 
