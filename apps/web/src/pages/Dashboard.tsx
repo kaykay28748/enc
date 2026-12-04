@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
-import { fetchCourses, fetchHealth } from "../lib/api";
+import { fetchCourses, fetchEnrollmentSummary, fetchHealth } from "../lib/api";
 
 export function Dashboard() {
   const { data: user } = useCurrentUser();
@@ -15,6 +15,10 @@ export function Dashboard() {
     queryKey: ["courses", "dashboard"],
     queryFn: () => fetchCourses({ page: 1, pageSize: 1 }),
   });
+  const enrollmentSummary = useQuery({
+    queryKey: ["enrollments", "summary"],
+    queryFn: fetchEnrollmentSummary,
+  });
   const firstName = user?.displayName.split(/\s+/)[0] ?? "there";
   const metrics = [
     {
@@ -22,19 +26,23 @@ export function Dashboard() {
       value: courses.data ? String(courses.data.total) : "—",
       icon: BookOpen,
     },
-    { label: "Students enrolled", value: "0", icon: Users },
+    {
+      label: "Active enrollments",
+      value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "—",
+      icon: Users,
+    },
     { label: "Assignments due", value: "0", icon: ClipboardList },
   ];
 
   return (
     <div className="space-y-8">
       <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
-        <p className="text-sm font-medium text-white/70">Catalog milestone</p>
+        <p className="text-sm font-medium text-white/70">Sections and enrollment milestone</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          Terms and courses are now available. Next up: sections and enrollment.
+          Sections and enrollment are now live. Next up: content modules and assignments.
         </p>
       </section>
 
@@ -109,14 +117,12 @@ export function Dashboard() {
         <div className="rounded-lg border border-slate-200 bg-white p-6">
           <h2 className="font-semibold">Next milestone</h2>
           <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {["Sections and enrollment", "Content modules", "Assignments and grading"].map(
-              (item) => (
-                <li key={item} className="flex items-center gap-3">
-                  <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
-                  {item}
-                </li>
-              ),
-            )}
+            {["Content modules", "Assignments and grading", "Announcements"].map((item) => (
+              <li key={item} className="flex items-center gap-3">
+                <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
+                {item}
+              </li>
+            ))}
           </ul>
           <Link
             to="/courses"

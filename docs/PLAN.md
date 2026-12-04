@@ -190,10 +190,10 @@ Avoid Kubernetes until there is a demonstrated operational need.
 - [x] Institution SSO
 - [x] Users, roles, and authorization
 - [x] Terms and courses
-- [ ] Sections and enrollment
+- [x] Sections and enrollment
 - [ ] Course content
 - [ ] Assignments and gradebook
 - [ ] Announcements and notifications
 - [ ] Pilot hardening and launch
 
-**Next build milestone:** sections and enrollment, followed by course content.
+**Next build milestone:** course content, followed by assignments and gradebook.

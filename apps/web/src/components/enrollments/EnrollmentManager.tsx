@@ -7,15 +7,7 @@ import type {
   UpdateEnrollmentInput,
 } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronLeft,
-  ChevronRight,
-  LoaderCircle,
-  Search,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, Search, UserPlus, Users, X } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 import {
   createEnrollment,
@@ -27,8 +19,8 @@ import {
 import {
   courseRoleLabels,
   courseRoles,
-  enrollmentStatusLabels,
   enrollmentStatuses,
+  enrollmentStatusLabels,
   roleLabels,
 } from "../../lib/roles";
 
@@ -100,13 +92,8 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({
-      enrollmentId,
-      input,
-    }: {
-      enrollmentId: string;
-      input: UpdateEnrollmentInput;
-    }) => updateEnrollment(courseId, enrollmentId, input),
+    mutationFn: ({ enrollmentId, input }: { enrollmentId: string; input: UpdateEnrollmentInput }) =>
+      updateEnrollment(courseId, enrollmentId, input),
     onSuccess: async () => {
       await refreshEnrollments();
     },

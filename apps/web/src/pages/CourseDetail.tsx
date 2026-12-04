@@ -1,12 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Layers,
-  LoaderCircle,
-  UserRound,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
@@ -103,7 +96,9 @@ export function CourseDetail() {
             <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
             <div>
               <dt className="text-white/60">Term dates</dt>
-              <dd className="font-medium">{formatDateRange(item.term.startsAt, item.term.endsAt)}</dd>
+              <dd className="font-medium">
+                {formatDateRange(item.term.startsAt, item.term.endsAt)}
+              </dd>
             </div>
           </div>
           <div className="flex items-start gap-2">

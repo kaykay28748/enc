@@ -77,6 +77,30 @@ Current catalog endpoints:
 | `POST /api/v1/courses` | Creates a course; administrator or instructor |
 | `PATCH /api/v1/courses/:id` | Updates a course; administrator or owning instructor |
 
+## Sections and enrollment
+
+Administrators and the instructor assigned to a course manage its sections and roster from the course detail page.
+
+- Students see a course only while they have an active enrollment.
+- Course managers can enroll active users, assign optional sections, change course roles, and deactivate enrollments.
+- Course instructors cannot be assigned to system students; students are enrolled with the student course role.
+- Section names are unique within a course, and sections can only be deleted after enrollments are moved.
+- Enrollment, section, and visibility rules are enforced by the API.
+
+Current section and enrollment endpoints:
+
+| Endpoint | Function |
+|---|---|
+| `GET /api/v1/courses/:courseId/sections` | Lists course sections; course manager only |
+| `POST /api/v1/courses/:courseId/sections` | Creates a section; course manager only |
+| `PATCH /api/v1/courses/:courseId/sections/:sectionId` | Renames a section; course manager only |
+| `DELETE /api/v1/courses/:courseId/sections/:sectionId` | Deletes an empty section; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments` | Lists and filters the roster; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; course manager only |
+| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; course manager only |
+| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; course manager only |
+| `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
+
 ## Scripts
 
 | Command | Function |
@@ -112,4 +136,4 @@ npm run db:migrate
 
 ## Status
 
-The authentication and catalog milestones are in place: Redis-backed sessions, development sign-in, OIDC SSO integration, role guards, administrator bootstrap, user management, academic terms, courses, and a role-aware web app. The next milestone is sections and enrollment.
+Authentication, catalog, and enrollment milestones are in place: Redis-backed sessions, development sign-in, OIDC SSO integration, role guards, administrator bootstrap, user management, academic terms, courses, sections, enrollment, and a navy-and-white role-aware web app. The next milestone is course content.

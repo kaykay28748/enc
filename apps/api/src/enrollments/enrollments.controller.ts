@@ -5,11 +5,11 @@ import {
   type Enrollment,
   type EnrollmentCandidateList,
   type EnrollmentCandidateQuery,
-  enrollmentCandidateQuerySchema,
   type EnrollmentList,
   type EnrollmentListQuery,
-  enrollmentListQuerySchema,
   type EnrollmentSummary,
+  enrollmentCandidateQuerySchema,
+  enrollmentListQuerySchema,
   type UpdateEnrollmentInput,
   updateEnrollmentSchema,
 } from "@enc/contracts";
@@ -34,7 +34,9 @@ import { EnrollmentsService } from "./enrollments.service.js";
 @Roles("ADMIN", "INSTRUCTOR")
 @Controller("courses/:courseId/enrollments")
 export class CourseEnrollmentsController {
-  constructor(@Inject(EnrollmentsService) private readonly enrollmentsService: EnrollmentsService) {}
+  constructor(
+    @Inject(EnrollmentsService) private readonly enrollmentsService: EnrollmentsService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ description: "Lists the enrollments of a course." })
@@ -82,7 +84,9 @@ export class CourseEnrollmentsController {
 @ApiTags("enrollments")
 @Controller("enrollments")
 export class EnrollmentSummaryController {
-  constructor(@Inject(EnrollmentsService) private readonly enrollmentsService: EnrollmentsService) {}
+  constructor(
+    @Inject(EnrollmentsService) private readonly enrollmentsService: EnrollmentsService,
+  ) {}
 
   @Get("summary")
   @ApiOkResponse({ description: "Counts the active enrollments visible to the current user." })

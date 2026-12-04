@@ -31,7 +31,8 @@ The browser-facing single-page application.
 - Renders the application shell and navigation.
 - Provides development sign-in, institution SSO entry, and session-aware routing.
 - Hides navigation and routes that the signed-in user cannot access.
-- Provides role-aware term and course management.
+- Provides role-aware term, course, section, and enrollment management.
+- Uses a navy-and-white visual theme with no gradients.
 - Talks to the API through `/api/v1`.
 - Uses TanStack Query for server state and caching.
 - Shows live API health and course counts on the dashboard.
@@ -46,6 +47,7 @@ Current routes:
 | `/login` | Development sign-in and institution SSO entry |
 | `/` | Protected dashboard with metrics and API status |
 | `/courses` | Role-aware term and course catalog |
+| `/courses/:courseId` | Course details, sections, and roster management |
 | `/assignments` | Placeholder for assignments |
 | `/gradebook` | Placeholder for the gradebook |
 | `/admin` | Administrator-only user and role management |
@@ -63,8 +65,8 @@ The authoritative application backend.
 - Provides Redis-backed sessions, local development sign-in, and OIDC SSO.
 - Enforces system roles globally with authentication and role guards.
 - Bootstraps an administrator from `ADMIN_EMAIL` when configured.
-- Owns terms and courses, including role-aware course visibility and course-scoped edit rules.
-- Will own sections, enrollment, content, assignments, submissions, grading, announcements, notifications, and audit logging.
+- Owns terms, courses, sections, and enrollment, including role-aware visibility and course-scoped management rules.
+- Will own content, assignments, submissions, grading, announcements, notifications, and audit logging.
 - Connects to PostgreSQL through Prisma and the `pg` driver adapter.
 - Connects to Redis for sessions and OIDC state; BullMQ uses the same Redis instance.
 - Will issue presigned S3 URLs for uploads and downloads.
@@ -90,6 +92,15 @@ Current endpoints:
 | `GET /api/v1/courses/:id` | Returns a visible course |
 | `POST /api/v1/courses` | Creates a course; administrator or instructor |
 | `PATCH /api/v1/courses/:id` | Updates a course; administrator or owning instructor |
+| `GET /api/v1/courses/:courseId/sections` | Lists sections; course manager only |
+| `POST /api/v1/courses/:courseId/sections` | Creates a section; course manager only |
+| `PATCH /api/v1/courses/:courseId/sections/:sectionId` | Renames a section; course manager only |
+| `DELETE /api/v1/courses/:courseId/sections/:sectionId` | Deletes an empty section; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments` | Lists and filters course enrollments; course manager only |
+| `GET /api/v1/courses/:courseId/enrollments/candidates` | Searches active users not yet enrolled; course manager only |
+| `POST /api/v1/courses/:courseId/enrollments` | Enrolls a user; course manager only |
+| `PATCH /api/v1/courses/:courseId/enrollments/:enrollmentId` | Updates role, section, or status; course manager only |
+| `GET /api/v1/enrollments/summary` | Counts active enrollments visible to the current user |
 
 ### 2.3 Worker (`apps/worker`)
 
@@ -107,7 +118,7 @@ A shared package for schemas and types used across processes.
 - Defines runtime validation with Zod.
 - Exports TypeScript types inferred from those schemas.
 - Keeps the API, worker, and web app aligned on payload shapes.
-- Currently defines health, notifications, authentication, sessions, user lists, role changes, status changes, terms, courses, and API errors.
+- Currently defines health, notifications, authentication, sessions, user lists, role changes, status changes, terms, courses, sections, enrollments, and API errors.
 - Will define request/response schemas for all public modules.
 
 ### 2.5 PostgreSQL
@@ -204,9 +215,12 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/components/AppShell.tsx` | Navigation shell, user header, and sign-out |
 | `src/components/courses/CourseForm.tsx` | Course create and edit form |
 | `src/components/courses/TermForm.tsx` | Term create and edit form |
+| `src/components/sections/SectionManager.tsx` | Section creation, editing, and empty-section deletion |
+| `src/components/enrollments/EnrollmentManager.tsx` | Candidate search, enrollment, section assignment, and roster status controls |
 | `src/pages/Login.tsx` | Development sign-in and SSO entry |
 | `src/pages/Dashboard.tsx` | Metrics, API health status, and next-milestone panel |
 | `src/pages/Courses.tsx` | Term management and course catalog |
+| `src/pages/CourseDetail.tsx` | Course overview, sections, and roster management |
 | `src/pages/AdminUsers.tsx` | User search, role changes, and activation controls |
 | `src/pages/Forbidden.tsx` | 403 screen |
 | `src/pages/Placeholder.tsx` | Shared "coming next" screen |
@@ -235,14 +249,16 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/auth/` | Session, OIDC, auth service, and auth controller |
 | `src/users/` | Administrator user listing and role/status management |
 | `src/terms/` | Term listing, creation, updates, and audit events |
-| `src/courses/` | Role-aware course listing, creation, updates, and visibility |
+| `src/courses/` | Role-aware course listing, creation, updates, visibility, and course-manager checks |
+| `src/sections/` | Course section listing, creation, renaming, deletion, and audit events |
+| `src/enrollments/` | Enrollment search, candidate lookup, roster changes, summary counts, and audit events |
 | `src/bootstrap/` | Administrator bootstrap service |
 | `src/health/health.module.ts` | Health feature module |
 | `src/health/health.controller.ts` | Public health endpoint |
 | `src/health/health.controller.test.ts` | API health integration test |
 | `dist/` | Generated build output; not committed |
 
-Planned module folders under `src/`: `sections`, `enrollments`, `content`, `files`, `assignments`, `submissions`, `gradebook`, `announcements`, `notifications`, `admin`, and `audit`.
+Planned module folders under `src/`: `content`, `files`, `assignments`, `submissions`, `gradebook`, `announcements`, `notifications`, `admin`, and `audit`.
 
 ### 3.4 `apps/worker`
 
@@ -384,7 +400,11 @@ Planned module folders under `src/`: `sections`, `enrollments`, `content`, `file
 - Role changes prevent removing or deactivating the last active administrator.
 - Course visibility is filtered on the server: administrators see all courses, instructors see their own, and students see active enrollments.
 - Only administrators manage terms; instructors can only edit courses assigned to them and cannot reassign them.
+- Sections and enrollments are managed only by administrators or the instructor assigned to the course.
+- Enrollments are unique per course and user; inactive enrollments remove student course visibility without deleting history.
+- Enrolled sections must belong to the same course, and a section cannot be deleted while enrollments reference it.
+- System students cannot be enrolled under the course-instructor role.
 - Development sign-in is forced off in production.
 - Uploaded files are untrusted until scanned.
 - Secrets come from environment variables or a secret manager, never source control.
-- Audit events record sensitive changes such as login, role, account status, term, and course changes.
+- Audit events record sensitive changes such as login, role, account status, term, course, section, and enrollment changes.
