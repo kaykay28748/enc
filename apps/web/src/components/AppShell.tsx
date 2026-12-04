@@ -51,14 +51,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-navy-50 text-navy-900 lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="border-b border-slate-200 bg-white lg:min-h-screen lg:border-r lg:border-b-0">
-        <div className="flex items-center gap-3 px-6 py-5">
-          <span className="grid size-9 place-items-center rounded-lg bg-navy-900 text-sm font-bold text-white">
-            ENC
-          </span>
+      <aside className="border-b border-navy-800 bg-navy-950 text-white lg:min-h-screen lg:border-r lg:border-b-0">
+        <div className="px-6 py-5">
+          <div className="mb-3 rounded-sm bg-white p-2">
+            <img
+              src="/images/eastern-naval-command-logo.png"
+              alt="Eastern Naval Command logo"
+              className="h-auto w-full"
+            />
+          </div>
           <div>
-            <p className="text-sm font-semibold">ENC LMS</p>
-            <p className="text-xs text-slate-500">Eastern Naval Command</p>
+            <p className="text-sm font-semibold">Leadership Training School</p>
+            <p className="text-xs text-white/60">Eastern Naval Command</p>
           </div>
         </div>
 
@@ -70,10 +74,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               end={to === "/"}
               className={({ isActive }) =>
                 [
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap",
                   isActive
-                    ? "bg-navy-100 text-navy-900"
-                    : "text-slate-600 hover:bg-navy-50 hover:text-navy-900",
+                    ? "bg-navy-700 text-white"
+                    : "text-white/70 hover:bg-navy-800 hover:text-white",
                 ].join(" ")
               }
             >
@@ -99,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="text-sm font-medium">{user?.displayName ?? "Loading"}</p>
                 <p className="text-xs text-slate-500">{user?.email ?? ""}</p>
               </div>
-              <div className="grid size-9 place-items-center rounded-full bg-navy-100 text-sm font-semibold text-navy-800">
+              <div className="grid size-9 place-items-center rounded-full bg-gold-100 text-sm font-semibold text-navy-900">
                 {user ? getInitials(user.displayName) : "?"}
               </div>
               <button
@@ -108,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Sign out"
                 disabled={signOut.isPending}
                 onClick={() => signOut.mutate()}
-                className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500 hover:bg-navy-50 hover:text-navy-900 disabled:opacity-50"
+                className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500 hover:border-gold-300 hover:bg-gold-50 hover:text-navy-900 disabled:opacity-50"
               >
                 <LogOut aria-hidden="true" className="size-4" />
               </button>

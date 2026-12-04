@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { fetchCourses, fetchEnrollmentSummary, fetchHealth } from "../lib/api";
@@ -31,19 +31,28 @@ export function Dashboard() {
       value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-",
       icon: Users,
     },
-    { label: "Assignments due", value: "-", icon: ClipboardList },
+    {
+      label: "Service status",
+      value: health.isSuccess ? "Online" : health.isError ? "Unavailable" : "Checking",
+      icon: CheckCircle2,
+    },
+  ];
+  const shortcuts = [
+    { label: "Courses", to: "/courses" },
+    { label: "Assignments", to: "/assignments" },
+    { label: "Tests & quizzes", to: "/quizzes" },
+    { label: "Gradebook", to: "/gradebook" },
   ];
 
   return (
     <div className="space-y-8">
       <section className="rounded-xl bg-navy-900 px-6 py-8 text-white sm:px-8">
-        <p className="text-sm font-medium text-white/70">Assignments & gradebook milestone</p>
+        <p className="text-sm font-medium text-gold-300">Eastern Naval Command</p>
         <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">
           Welcome back, {firstName}.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          Assignments, text submissions, and a points-based gradebook are now available in each
-          course.
+          Access your courses, assessments, and academic progress from one place.
         </p>
       </section>
 
@@ -116,26 +125,20 @@ export function Dashboard() {
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold">Next milestone</h2>
-          <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            {[
-              "Announcements and notifications",
-              "Files and rich text",
-              "Quizzes and assessments",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-3">
-                <CheckCircle2 aria-hidden="true" className="size-4 text-navy-600" />
-                {item}
+          <h2 className="font-semibold">Quick access</h2>
+          <ul className="mt-4 divide-y divide-slate-100">
+            {shortcuts.map(({ label, to }) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="flex items-center justify-between gap-3 py-3 text-sm font-medium text-navy-800 transition-colors hover:text-gold-700"
+                >
+                  {label}
+                  <ArrowRight aria-hidden="true" className="size-4 text-gold-600" />
+                </Link>
               </li>
             ))}
           </ul>
-          <Link
-            to="/courses"
-            className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
-          >
-            Open courses
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
         </div>
       </section>
     </div>
