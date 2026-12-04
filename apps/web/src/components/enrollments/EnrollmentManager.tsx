@@ -28,9 +28,10 @@ const pageSize = 20;
 
 interface EnrollmentManagerProps {
   courseId: string;
+  readOnly?: boolean;
 }
 
-export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
+export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentManagerProps) {
   const queryClient = useQueryClient();
   const candidateSearchId = useId();
   const [search, setSearch] = useState("");
@@ -172,18 +173,20 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
             Enroll students and co-instructors, assign sections, and control access.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={showAdd ? closeAddForm : openAddForm}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
-        >
-          {showAdd ? (
-            <X aria-hidden="true" className="size-4" />
-          ) : (
-            <UserPlus aria-hidden="true" className="size-4" />
-          )}
-          {showAdd ? "Close" : "Enroll user"}
-        </button>
+        {!readOnly ? (
+          <button
+            type="button"
+            onClick={showAdd ? closeAddForm : openAddForm}
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+          >
+            {showAdd ? (
+              <X aria-hidden="true" className="size-4" />
+            ) : (
+              <UserPlus aria-hidden="true" className="size-4" />
+            )}
+            {showAdd ? "Close" : "Enroll user"}
+          </button>
+        ) : null}
       </div>
 
       {showAdd ? (
@@ -421,9 +424,11 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                 <th scope="col" className="px-4 py-3">
                   Status
                 </th>
-                <th scope="col" className="px-4 py-3 text-right">
-                  Actions
-                </th>
+                {!readOnly ? (
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Actions
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -441,6 +446,9 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                       </p>
                     </td>
                     <td className="px-4 py-3">
+                      {readOnly ? (
+                        courseRoleLabels[enrollment.role]
+                      ) : (
                       <select
                         aria-label={`Course role for ${enrollment.user.displayName}`}
                         value={enrollment.role}
@@ -458,8 +466,12 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                             </option>
                           ))}
                       </select>
+                      )}
                     </td>
                     <td className="px-4 py-3">
+                      {readOnly ? (
+                        enrollment.section?.name ?? "No section"
+                      ) : (
                       <select
                         aria-label={`Section for ${enrollment.user.displayName}`}
                         value={enrollment.sectionId ?? ""}
@@ -476,6 +488,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                           </option>
                         ))}
                       </select>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -489,6 +502,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                         {enrollmentStatusLabels[enrollment.status]}
                       </span>
                     </td>
+                    {!readOnly ? (
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
@@ -506,6 +520,7 @@ export function EnrollmentManager({ courseId }: EnrollmentManagerProps) {
                         {enrollment.status === "ACTIVE" ? "Deactivate" : "Activate"}
                       </button>
                     </td>
+                    ) : null}
                   </tr>
                 );
               })}

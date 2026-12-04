@@ -42,6 +42,9 @@ function createService() {
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
     },
+    $transaction: vi.fn((operation: Promise<unknown>[] | ((transaction: unknown) => unknown)) =>
+      Array.isArray(operation) ? Promise.all(operation) : operation(prisma),
+    ),
   };
   const courseAccess = {
     assertCanManage: vi.fn().mockResolvedValue({

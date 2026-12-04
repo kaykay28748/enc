@@ -94,6 +94,7 @@ model Section {
   enrollments Enrollment[]
 
   @@unique([courseId, name])
+  @@unique([courseId, id])
 }
 
 model Enrollment {
@@ -107,7 +108,7 @@ model Enrollment {
   updatedAt DateTime         @updatedAt
 
   course  Course   @relation(fields: [courseId], references: [id])
-  section Section? @relation(fields: [sectionId], references: [id])
+  section Section? @relation(fields: [courseId, sectionId], references: [courseId, id], onDelete: Restrict)
   user    User     @relation(fields: [userId], references: [id])
 
   @@unique([courseId, userId])

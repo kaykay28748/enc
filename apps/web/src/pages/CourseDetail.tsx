@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useCurrentUser } from "../auth/auth-hooks";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
 import { fetchCourse } from "../lib/api";
 import { formatDateRange } from "../lib/dates";
-import { canManageCourse } from "../lib/roles";
 
 export function CourseDetail() {
   const { courseId } = useParams();
-  const { data: user } = useCurrentUser();
   const course = useQuery({
     queryKey: ["courses", courseId],
     queryFn: () => fetchCourse(courseId ?? ""),
@@ -52,8 +49,6 @@ export function CourseDetail() {
   }
 
   const item = course.data;
-  const canManage = canManageCourse(user?.systemRole, user?.id, item.instructorId);
-
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -118,10 +113,15 @@ export function CourseDetail() {
         </dl>
       </section>
 
-      {canManage ? (
+      {item.access.canManageCourse ? (
         <div className="space-y-6">
           <SectionManager courseId={courseId} />
-          <EnrollmentManager courseId={courseId} />
+          {item.access.canViewRoster ? (
+            <EnrollmentManager
+              courseId={courseId}
+              readOnly={!item.access.canManageEnrollments}
+            />
+          ) : null}
         </div>
       ) : (
         <section className="rounded-lg border border-slate-200 bg-white p-6">

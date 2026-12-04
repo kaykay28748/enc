@@ -49,6 +49,7 @@ export class CourseEnrollmentsController {
   }
 
   @Get("candidates")
+  @Roles("ADMIN")
   @ApiOkResponse({ description: "Searches active users who can be enrolled in the course." })
   candidates(
     @CurrentUser() actor: AuthUser,
@@ -60,6 +61,7 @@ export class CourseEnrollmentsController {
   }
 
   @Post()
+  @Roles("ADMIN")
   @ApiCreatedResponse({ description: "Enrolls a user in a course." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -70,6 +72,7 @@ export class CourseEnrollmentsController {
   }
 
   @Patch(":enrollmentId")
+  @Roles("ADMIN")
   @ApiOkResponse({ description: "Updates a course enrollment." })
   update(
     @CurrentUser() actor: AuthUser,

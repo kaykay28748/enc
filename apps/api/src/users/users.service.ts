@@ -1,13 +1,18 @@
 import type { AuthUser, SystemRole, UserList, UserListQuery } from "@enc/contracts";
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { writeAuditEvent } from "../common/audit-event.js";
 import { toAuthUser } from "../auth/user.mapper.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 @Injectable()
 export class UsersService {
-  private readonly logger = new Logger(UsersService.name);
-
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async list(query: UserListQuery): Promise<UserList> {
@@ -43,50 +48,76 @@ export class UsersService {
   }
 
   async updateRole(actor: AuthUser, userId: string, role: SystemRole): Promise<AuthUser> {
-    const target = await this.findUser(userId);
+    try {
+      return await this.prisma.$transaction(
+        async (transaction) => {
+          const target = await this.findUser(userId, transaction);
 
-    if (target.systemRole === "ADMIN" && target.isActive && role !== "ADMIN") {
-      await this.assertAnotherAdminExists("You cannot remove the last administrator.");
+          if (target.systemRole === "ADMIN" && target.isActive && role !== "ADMIN") {
+            await this.assertAnotherAdminExists(
+              transaction,
+              "You cannot remove the last administrator.",
+            );
+          }
+
+          const user = await transaction.user.update({
+            where: { id: target.id },
+            data: { systemRole: role },
+          });
+
+          await writeAuditEvent(transaction, actor.id, "user.role_changed", "User", user.id, {
+            from: target.systemRole,
+            to: role,
+          });
+
+          return toAuthUser(user);
+        },
+        { isolationLevel: "Serializable" },
+      );
+    } catch (error) {
+      this.rethrowSerializationConflict(error);
+      throw error;
     }
-
-    const user = await this.prisma.user.update({
-      where: { id: target.id },
-      data: { systemRole: role },
-    });
-
-    await this.recordAudit(actor.id, "user.role_changed", user.id, {
-      from: target.systemRole,
-      to: role,
-    });
-
-    return toAuthUser(user);
   }
 
   async updateStatus(actor: AuthUser, userId: string, isActive: boolean): Promise<AuthUser> {
-    const target = await this.findUser(userId);
+    try {
+      return await this.prisma.$transaction(
+        async (transaction) => {
+          const target = await this.findUser(userId, transaction);
 
-    if (target.id === actor.id && !isActive) {
-      throw new BadRequestException("You cannot deactivate your own account.");
+          if (target.id === actor.id && !isActive) {
+            throw new BadRequestException("You cannot deactivate your own account.");
+          }
+
+          if (!isActive && target.systemRole === "ADMIN" && target.isActive) {
+            await this.assertAnotherAdminExists(
+              transaction,
+              "You cannot deactivate the last administrator.",
+            );
+          }
+
+          const user = await transaction.user.update({
+            where: { id: target.id },
+            data: { isActive },
+          });
+
+          await writeAuditEvent(transaction, actor.id, "user.status_changed", "User", user.id, {
+            isActive,
+          });
+
+          return toAuthUser(user);
+        },
+        { isolationLevel: "Serializable" },
+      );
+    } catch (error) {
+      this.rethrowSerializationConflict(error);
+      throw error;
     }
-
-    if (!isActive && target.systemRole === "ADMIN" && target.isActive) {
-      await this.assertAnotherAdminExists("You cannot deactivate the last administrator.");
-    }
-
-    const user = await this.prisma.user.update({
-      where: { id: target.id },
-      data: { isActive },
-    });
-
-    await this.recordAudit(actor.id, "user.status_changed", user.id, {
-      isActive,
-    });
-
-    return toAuthUser(user);
   }
 
-  private async findUser(userId: string) {
-    const user = await this.prisma.user.findUnique({
+  private async findUser(userId: string, transaction: Prisma.TransactionClient) {
+    const user = await transaction.user.findUnique({
       where: { id: userId },
     });
 
@@ -97,8 +128,11 @@ export class UsersService {
     return user;
   }
 
-  private async assertAnotherAdminExists(message: string): Promise<void> {
-    const activeAdminCount = await this.prisma.user.count({
+  private async assertAnotherAdminExists(
+    transaction: Prisma.TransactionClient,
+    message: string,
+  ): Promise<void> {
+    const activeAdminCount = await transaction.user.count({
       where: {
         systemRole: "ADMIN",
         isActive: true,
@@ -110,24 +144,16 @@ export class UsersService {
     }
   }
 
-  private async recordAudit(
-    actorId: string,
-    action: string,
-    entityId: string,
-    metadata: Prisma.InputJsonValue,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditEvent.create({
-        data: {
-          actorId,
-          action,
-          entityType: "User",
-          entityId,
-          metadata,
-        },
-      });
-    } catch (error) {
-      this.logger.warn(`Could not write audit event: ${(error as Error).message}`);
+  private rethrowSerializationConflict(error: unknown): void {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2034"
+    ) {
+      throw new ConflictException(
+        "Administrator records changed concurrently. Refresh and retry the operation.",
+      );
     }
   }
 }

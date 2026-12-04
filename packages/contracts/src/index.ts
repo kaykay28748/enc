@@ -185,6 +185,11 @@ export const courseSchema = z.object({
   instructorId: z.string().uuid(),
   term: courseTermSchema,
   instructor: courseInstructorSchema,
+  access: z.object({
+    canManageCourse: z.boolean(),
+    canViewRoster: z.boolean(),
+    canManageEnrollments: z.boolean(),
+  }),
   sectionCount: z.number().int().nonnegative(),
   enrollmentCount: z.number().int().nonnegative(),
   createdAt: z.string().datetime(),

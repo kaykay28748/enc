@@ -60,7 +60,9 @@ function createService() {
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
     },
-    $transaction: vi.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
+    $transaction: vi.fn((operation: Promise<unknown>[] | ((transaction: unknown) => unknown)) =>
+      Array.isArray(operation) ? Promise.all(operation) : operation(prisma),
+    ),
   };
 
   return {
@@ -94,6 +96,7 @@ function courseRecord(overrides: Record<string, unknown> = {}) {
       sections: 0,
       enrollments: 0,
     },
+    enrollments: [],
     ...overrides,
   };
 }
@@ -125,7 +128,54 @@ describe("CoursesService", () => {
 
     expect(prisma.course.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { instructorId: instructor.id },
+        where: {
+          OR: [
+            { instructorId: instructor.id },
+            {
+              enrollments: {
+                some: {
+                  userId: instructor.id,
+                  status: "ACTIVE",
+                  role: "INSTRUCTOR",
+                },
+              },
+            },
+            {
+              enrollments: {
+                some: {
+                  userId: instructor.id,
+                  status: "ACTIVE",
+                  role: "STUDENT",
+                },
+              },
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it("keeps instructor visibility restrictions when a search filter is applied", async () => {
+    const { service, prisma } = createService();
+
+    await service.list(instructor, { q: "leadership", page: 1, pageSize: 20 });
+
+    expect(prisma.course.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: expect.arrayContaining([
+            { instructorId: instructor.id },
+            expect.objectContaining({ enrollments: expect.any(Object) }),
+          ]),
+          AND: [
+            {
+              OR: [
+                { code: { contains: "leadership", mode: "insensitive" } },
+                { title: { contains: "leadership", mode: "insensitive" } },
+              ],
+            },
+          ],
+        },
       }),
     );
   });

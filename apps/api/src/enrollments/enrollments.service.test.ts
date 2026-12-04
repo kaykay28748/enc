@@ -79,10 +79,18 @@ function createService() {
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
     },
-    $transaction: vi.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
+    $transaction: vi.fn((operation: Promise<unknown>[] | ((transaction: unknown) => unknown)) =>
+      Array.isArray(operation) ? Promise.all(operation) : operation(prisma),
+    ),
   };
   const courseAccess = {
     assertCanManage: vi.fn().mockResolvedValue({
+      id: courseId,
+      code: "CS-101",
+      title: "Introduction to Computer Science",
+      instructorId,
+    }),
+    assertCanManageEnrollments: vi.fn().mockResolvedValue({
       id: courseId,
       code: "CS-101",
       title: "Introduction to Computer Science",
@@ -136,7 +144,7 @@ describe("EnrollmentsService", () => {
   it("finds active users who are not already enrolled", async () => {
     const { service, prisma } = createService();
 
-    await service.candidates(instructor, courseId, { q: "student" });
+    await service.candidates(admin, courseId, { q: "student" });
 
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -162,7 +170,7 @@ describe("EnrollmentsService", () => {
     });
 
     await expect(
-      service.create(instructor, courseId, { userId: studentId, role: "STUDENT" }),
+      service.create(admin, courseId, { userId: studentId, role: "STUDENT" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.enrollment.create).not.toHaveBeenCalled();
   });
@@ -177,7 +185,7 @@ describe("EnrollmentsService", () => {
     });
 
     await expect(
-      service.create(instructor, courseId, { userId: studentId, role: "INSTRUCTOR" }),
+      service.create(admin, courseId, { userId: studentId, role: "INSTRUCTOR" }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -192,7 +200,7 @@ describe("EnrollmentsService", () => {
     prisma.section.findUnique.mockResolvedValue({ courseId: otherCourseId });
 
     await expect(
-      service.create(instructor, courseId, {
+      service.create(admin, courseId, {
         userId: studentId,
         role: "STUDENT",
         sectionId,
@@ -211,7 +219,7 @@ describe("EnrollmentsService", () => {
     prisma.enrollment.create.mockRejectedValue({ code: "P2002" });
 
     await expect(
-      service.create(instructor, courseId, { userId: studentId, role: "STUDENT" }),
+      service.create(admin, courseId, { userId: studentId, role: "STUDENT" }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -222,7 +230,7 @@ describe("EnrollmentsService", () => {
       enrollmentRecord({ status: "INACTIVE", updatedAt: new Date("2026-09-01T00:00:00.000Z") }),
     );
 
-    const result = await service.update(instructor, courseId, enrollmentId, {
+    const result = await service.update(admin, courseId, enrollmentId, {
       sectionId: null,
       role: "STUDENT",
       status: "INACTIVE",
@@ -236,6 +244,18 @@ describe("EnrollmentsService", () => {
     expect(result.status).toBe("INACTIVE");
   });
 
+  it("uses the admin-only enrollment policy for candidate and write operations", async () => {
+    const { service, courseAccess } = createService();
+    courseAccess.assertCanManageEnrollments.mockRejectedValue(new Error("not allowed"));
+
+    await expect(service.candidates(instructor, courseId, {})).rejects.toThrow("not allowed");
+    await expect(
+      service.create(instructor, courseId, { userId: studentId, role: "STUDENT" }),
+    ).rejects.toThrow("not allowed");
+
+    expect(courseAccess.assertCanManageEnrollments).toHaveBeenCalledWith(instructor, courseId);
+  });
+
   it("scopes instructor summary counts to their courses", async () => {
     const { service, prisma } = createService();
     prisma.enrollment.count.mockResolvedValue(4);
@@ -243,7 +263,19 @@ describe("EnrollmentsService", () => {
     const result = await service.summary(instructor);
 
     expect(prisma.enrollment.count).toHaveBeenCalledWith({
-      where: { status: "ACTIVE", course: { instructorId } },
+      where: {
+        status: "ACTIVE",
+        course: {
+          OR: [
+            { instructorId },
+            {
+              enrollments: {
+                some: { userId: instructorId, status: "ACTIVE", role: "INSTRUCTOR" },
+              },
+            },
+          ],
+        },
+      },
     });
     expect(result.activeEnrollments).toBe(4);
   });

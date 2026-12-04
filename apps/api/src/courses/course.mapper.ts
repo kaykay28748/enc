@@ -1,7 +1,8 @@
-import type { Course } from "@enc/contracts";
+import type { AuthUser, Course } from "@enc/contracts";
 import type { Prisma } from "@prisma/client";
 
-export const courseInclude = {
+export function courseInclude(userId: string) {
+  return {
   term: true,
   instructor: {
     select: {
@@ -16,13 +17,24 @@ export const courseInclude = {
       enrollments: true,
     },
   },
+  enrollments: {
+    where: { userId, status: "ACTIVE" },
+    select: { role: true },
+    take: 1,
+  },
 } satisfies Prisma.CourseInclude;
+}
 
 type CourseWithRelations = Prisma.CourseGetPayload<{
-  include: typeof courseInclude;
+  include: ReturnType<typeof courseInclude>;
 }>;
 
-export function toCourse(course: CourseWithRelations): Course {
+export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
+  const isCourseInstructor =
+    course.instructorId === actor.id ||
+    course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR");
+  const canManageCourse = actor.systemRole === "ADMIN" || isCourseInstructor;
+
   return {
     id: course.id,
     termId: course.termId,
@@ -40,6 +52,11 @@ export function toCourse(course: CourseWithRelations): Course {
       id: course.instructor.id,
       displayName: course.instructor.displayName,
       email: course.instructor.email,
+    },
+    access: {
+      canManageCourse,
+      canViewRoster: canManageCourse,
+      canManageEnrollments: actor.systemRole === "ADMIN",
     },
     sectionCount: course._count.sections,
     enrollmentCount: course._count.enrollments,

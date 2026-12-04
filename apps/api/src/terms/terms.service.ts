@@ -6,8 +6,9 @@ import type {
   TermListQuery,
   UpdateTermInput,
 } from "@enc/contracts";
-import { ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { toTerm } from "./term.mapper.js";
 
@@ -17,8 +18,6 @@ const termInclude = {
 
 @Injectable()
 export class TermsService {
-  private readonly logger = new Logger(TermsService.name);
-
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async list(query: TermListQuery): Promise<TermList> {
@@ -51,22 +50,24 @@ export class TermsService {
     await this.assertNameAvailable(input.name);
 
     try {
-      const term = await this.prisma.term.create({
-        data: {
-          name: input.name,
-          startsAt: new Date(input.startsAt),
-          endsAt: new Date(input.endsAt),
-        },
-        include: termInclude,
-      });
+      return await this.prisma.$transaction(async (transaction) => {
+        const term = await transaction.term.create({
+          data: {
+            name: input.name,
+            startsAt: new Date(input.startsAt),
+            endsAt: new Date(input.endsAt),
+          },
+          include: termInclude,
+        });
 
-      await this.recordAudit(actor.id, "term.created", term.id, {
-        name: term.name,
-        startsAt: term.startsAt.toISOString(),
-        endsAt: term.endsAt.toISOString(),
-      });
+        await writeAuditEvent(transaction, actor.id, "term.created", "Term", term.id, {
+          name: term.name,
+          startsAt: term.startsAt.toISOString(),
+          endsAt: term.endsAt.toISOString(),
+        });
 
-      return toTerm(term);
+        return toTerm(term);
+      });
     } catch (error) {
       this.rethrowDuplicateName(error);
       throw error;
@@ -85,30 +86,32 @@ export class TermsService {
     await this.assertNameAvailable(input.name, termId);
 
     try {
-      const term = await this.prisma.term.update({
-        where: { id: termId },
-        data: {
-          name: input.name,
-          startsAt: new Date(input.startsAt),
-          endsAt: new Date(input.endsAt),
-        },
-        include: termInclude,
-      });
+      return await this.prisma.$transaction(async (transaction) => {
+        const term = await transaction.term.update({
+          where: { id: termId },
+          data: {
+            name: input.name,
+            startsAt: new Date(input.startsAt),
+            endsAt: new Date(input.endsAt),
+          },
+          include: termInclude,
+        });
 
-      await this.recordAudit(actor.id, "term.updated", term.id, {
-        before: {
-          name: existing.name,
-          startsAt: existing.startsAt.toISOString(),
-          endsAt: existing.endsAt.toISOString(),
-        },
-        after: {
-          name: term.name,
-          startsAt: term.startsAt.toISOString(),
-          endsAt: term.endsAt.toISOString(),
-        },
-      });
+        await writeAuditEvent(transaction, actor.id, "term.updated", "Term", term.id, {
+          before: {
+            name: existing.name,
+            startsAt: existing.startsAt.toISOString(),
+            endsAt: existing.endsAt.toISOString(),
+          },
+          after: {
+            name: term.name,
+            startsAt: term.startsAt.toISOString(),
+            endsAt: term.endsAt.toISOString(),
+          },
+        });
 
-      return toTerm(term);
+        return toTerm(term);
+      });
     } catch (error) {
       this.rethrowDuplicateName(error);
       throw error;
@@ -140,24 +143,4 @@ export class TermsService {
     }
   }
 
-  private async recordAudit(
-    actorId: string,
-    action: string,
-    entityId: string,
-    metadata: Prisma.InputJsonValue,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditEvent.create({
-        data: {
-          actorId,
-          action,
-          entityType: "Term",
-          entityId,
-          metadata,
-        },
-      });
-    } catch (error) {
-      this.logger.warn(`Could not write audit event: ${(error as Error).message}`);
-    }
-  }
 }

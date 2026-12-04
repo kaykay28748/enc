@@ -10,18 +10,16 @@ import {
   ConflictException,
   Inject,
   Injectable,
-  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { writeAuditEvent } from "../common/audit-event.js";
 import { CourseAccessService } from "../courses/course-access.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { sectionInclude, toSection } from "./section.mapper.js";
 
 @Injectable()
 export class SectionsService {
-  private readonly logger = new Logger(SectionsService.name);
-
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CourseAccessService) private readonly courseAccess: CourseAccessService,
@@ -43,21 +41,29 @@ export class SectionsService {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
 
     try {
-      const section = await this.prisma.section.create({
-        data: {
-          courseId,
-          name: input.name,
+      return await this.prisma.$transaction(async (transaction) => {
+        const section = await transaction.section.create({
+          data: {
+            courseId,
+            name: input.name,
+          },
+          include: sectionInclude,
         },
-        include: sectionInclude,
-      });
+        await writeAuditEvent(
+          transaction,
+          actor.id,
+          "section.created",
+          "Section",
+          section.id,
+          {
+            courseId,
+            courseCode: course.code,
+            name: section.name,
+          },
+        );
 
-      await this.recordAudit(actor.id, "section.created", section.id, {
-        courseId,
-        courseCode: course.code,
-        name: section.name,
+        return toSection(section);
       });
-
-      return toSection(section);
     } catch (error) {
       this.rethrowDuplicateName(error);
       throw error;
@@ -74,22 +80,31 @@ export class SectionsService {
     const existing = await this.findSection(courseId, sectionId);
 
     try {
-      const section = await this.prisma.section.update({
-        where: { id: sectionId },
-        data: {
-          name: input.name,
-        },
-        include: sectionInclude,
-      });
+      return await this.prisma.$transaction(async (transaction) => {
+        const section = await transaction.section.update({
+          where: { id: sectionId },
+          data: {
+            name: input.name,
+          },
+          include: sectionInclude,
+        });
 
-      await this.recordAudit(actor.id, "section.updated", section.id, {
-        courseId,
-        courseCode: course.code,
-        before: { name: existing.name },
-        after: { name: section.name },
-      });
+        await writeAuditEvent(
+          transaction,
+          actor.id,
+          "section.updated",
+          "Section",
+          section.id,
+          {
+            courseId,
+            courseCode: course.code,
+            before: { name: existing.name },
+            after: { name: section.name },
+          },
+        );
 
-      return toSection(section);
+        return toSection(section);
+      });
     } catch (error) {
       this.rethrowDuplicateName(error);
       throw error;
@@ -106,15 +121,34 @@ export class SectionsService {
       );
     }
 
-    await this.prisma.section.delete({
-      where: { id: sectionId },
-    });
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        await transaction.section.delete({
+          where: { id: sectionId },
+        });
 
-    await this.recordAudit(actor.id, "section.deleted", sectionId, {
-      courseId,
-      courseCode: course.code,
-      name: section.name,
-    });
+        await writeAuditEvent(
+          transaction,
+          actor.id,
+          "section.deleted",
+          "Section",
+          sectionId,
+          {
+            courseId,
+            courseCode: course.code,
+            name: section.name,
+          },
+        );
+      });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
+        throw new BadRequestException(
+          "Move enrollments to another section before deleting this section.",
+        );
+      }
+
+      throw error;
+    }
   }
 
   private async findSection(courseId: string, sectionId: string) {
@@ -141,24 +175,4 @@ export class SectionsService {
     }
   }
 
-  private async recordAudit(
-    actorId: string,
-    action: string,
-    entityId: string,
-    metadata: Prisma.InputJsonValue,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditEvent.create({
-        data: {
-          actorId,
-          action,
-          entityType: "Section",
-          entityId,
-          metadata,
-        },
-      });
-    } catch (error) {
-      this.logger.warn(`Could not write audit event: ${(error as Error).message}`);
-    }
-  }
 }

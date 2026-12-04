@@ -12,17 +12,15 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { courseInclude, toCourse } from "./course.mapper.js";
 
 @Injectable()
 export class CoursesService {
-  private readonly logger = new Logger(CoursesService.name);
-
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async list(actor: AuthUser, query: CourseListQuery): Promise<CourseList> {
@@ -33,16 +31,20 @@ export class CoursesService {
     }
 
     if (query.q) {
-      where.OR = [
-        { code: { contains: query.q, mode: "insensitive" } },
-        { title: { contains: query.q, mode: "insensitive" } },
+      where.AND = [
+        {
+          OR: [
+            { code: { contains: query.q, mode: "insensitive" } },
+            { title: { contains: query.q, mode: "insensitive" } },
+          ],
+        },
       ];
     }
 
     const [courses, total] = await this.prisma.$transaction([
       this.prisma.course.findMany({
         where,
-        include: courseInclude,
+        include: courseInclude(actor.id),
         orderBy: [{ term: { startsAt: "desc" } }, { code: "asc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
@@ -51,7 +53,7 @@ export class CoursesService {
     ]);
 
     return {
-      items: courses.map(toCourse),
+      items: courses.map((course) => toCourse(course, actor)),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -64,14 +66,14 @@ export class CoursesService {
         ...this.visibilityWhere(actor),
         id: courseId,
       },
-      include: courseInclude,
+      include: courseInclude(actor.id),
     });
 
     if (!course) {
       throw new NotFoundException("Course not found.");
     }
 
-    return toCourse(course);
+    return toCourse(course, actor);
   }
 
   async create(actor: AuthUser, input: CreateCourseInput): Promise<Course> {
@@ -79,25 +81,27 @@ export class CoursesService {
     const instructorId = await this.resolveInstructorForCreate(actor, input.instructorId);
 
     try {
-      const course = await this.prisma.course.create({
-        data: {
-          termId: input.termId,
-          code: input.code,
-          title: input.title,
-          description: input.description ?? null,
-          instructorId,
-        },
-        include: courseInclude,
-      });
+      return await this.prisma.$transaction(async (transaction) => {
+        const course = await transaction.course.create({
+          data: {
+            termId: input.termId,
+            code: input.code,
+            title: input.title,
+            description: input.description ?? null,
+            instructorId,
+          },
+          include: courseInclude(actor.id),
+        });
 
-      await this.recordAudit(actor.id, "course.created", course.id, {
-        termId: course.termId,
-        code: course.code,
-        title: course.title,
-        instructorId: course.instructorId,
-      });
+        await writeAuditEvent(transaction, actor.id, "course.created", "Course", course.id, {
+          termId: course.termId,
+          code: course.code,
+          title: course.title,
+          instructorId: course.instructorId,
+        });
 
-      return toCourse(course);
+        return toCourse(course, actor);
+      });
     } catch (error) {
       this.rethrowDuplicateCode(error);
       throw error;
@@ -110,36 +114,38 @@ export class CoursesService {
     const instructorId = await this.resolveInstructorForUpdate(actor, existing, input.instructorId);
 
     try {
-      const course = await this.prisma.course.update({
-        where: { id: courseId },
-        data: {
-          termId: input.termId,
-          code: input.code,
-          title: input.title,
-          description: input.description ?? null,
-          instructorId,
-        },
-        include: courseInclude,
-      });
+      return await this.prisma.$transaction(async (transaction) => {
+        const course = await transaction.course.update({
+          where: { id: courseId },
+          data: {
+            termId: input.termId,
+            code: input.code,
+            title: input.title,
+            description: input.description ?? null,
+            instructorId,
+          },
+          include: courseInclude(actor.id),
+        });
 
-      await this.recordAudit(actor.id, "course.updated", course.id, {
-        before: {
-          termId: existing.termId,
-          code: existing.code,
-          title: existing.title,
-          description: existing.description,
-          instructorId: existing.instructorId,
-        },
-        after: {
-          termId: course.termId,
-          code: course.code,
-          title: course.title,
-          description: course.description,
-          instructorId: course.instructorId,
-        },
-      });
+        await writeAuditEvent(transaction, actor.id, "course.updated", "Course", course.id, {
+          before: {
+            termId: existing.termId,
+            code: existing.code,
+            title: existing.title,
+            description: existing.description,
+            instructorId: existing.instructorId,
+          },
+          after: {
+            termId: course.termId,
+            code: course.code,
+            title: course.title,
+            description: course.description,
+            instructorId: course.instructorId,
+          },
+        });
 
-      return toCourse(course);
+        return toCourse(course, actor);
+      });
     } catch (error) {
       this.rethrowDuplicateCode(error);
       throw error;
@@ -152,7 +158,29 @@ export class CoursesService {
     }
 
     if (actor.systemRole === "INSTRUCTOR") {
-      return { instructorId: actor.id };
+      return {
+        OR: [
+          { instructorId: actor.id },
+          {
+            enrollments: {
+              some: {
+                userId: actor.id,
+                status: "ACTIVE",
+                role: "INSTRUCTOR",
+              },
+            },
+          },
+          {
+            enrollments: {
+              some: {
+                userId: actor.id,
+                status: "ACTIVE",
+                role: "STUDENT",
+              },
+            },
+          },
+        ],
+      };
     }
 
     return {
@@ -253,24 +281,4 @@ export class CoursesService {
     }
   }
 
-  private async recordAudit(
-    actorId: string,
-    action: string,
-    entityId: string,
-    metadata: Prisma.InputJsonValue,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditEvent.create({
-        data: {
-          actorId,
-          action,
-          entityType: "Course",
-          entityId,
-          metadata,
-        },
-      });
-    } catch (error) {
-      this.logger.warn(`Could not write audit event: ${(error as Error).message}`);
-    }
-  }
 }

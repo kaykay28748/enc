@@ -21,6 +21,15 @@ export class CourseAccessService {
         code: true,
         title: true,
         instructorId: true,
+        enrollments: {
+          where: {
+            userId: actor.id,
+            status: "ACTIVE",
+            role: "INSTRUCTOR",
+          },
+          select: { id: true },
+          take: 1,
+        },
       },
     });
 
@@ -32,10 +41,22 @@ export class CourseAccessService {
       return course;
     }
 
-    if (actor.systemRole === "INSTRUCTOR" && course.instructorId === actor.id) {
-      return course;
+    if (
+      actor.systemRole === "INSTRUCTOR" &&
+      (course.instructorId === actor.id || course.enrollments.length > 0)
+    ) {
+      const { enrollments: _enrollments, ...manageableCourse } = course;
+      return manageableCourse;
     }
 
     throw new ForbiddenException("You can only manage courses assigned to you.");
+  }
+
+  async assertCanManageEnrollments(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
+    if (actor.systemRole !== "ADMIN") {
+      throw new ForbiddenException("Only administrators can change official course enrollments.");
+    }
+
+    return this.assertCanManage(actor, courseId);
   }
 }
