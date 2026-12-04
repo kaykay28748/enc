@@ -1,0 +1,130 @@
+import {
+  type Assignment,
+  type AssignmentList,
+  type AuthUser,
+  type CreateAssignmentInput,
+  createAssignmentSchema,
+  type Gradebook,
+  type GradeSubmissionInput,
+  gradeSubmissionSchema,
+  type SubmissionList,
+  type UpdateAssignmentInput,
+  updateAssignmentSchema,
+  type UpsertSubmissionInput,
+  upsertSubmissionSchema,
+} from "@enc/contracts";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from "@nestjs/common";
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { CurrentUser } from "../common/decorators/current-user.decorator.js";
+import { Roles } from "../common/decorators/roles.decorator.js";
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
+import { AssignmentsService } from "./assignments.service.js";
+
+@ApiTags("assignments")
+@Controller("courses/:courseId")
+export class AssignmentsController {
+  constructor(@Inject(AssignmentsService) private readonly assignmentsService: AssignmentsService) {}
+
+  @Get("assignments")
+  @ApiOkResponse({ description: "Lists assignments for a course." })
+  list(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<AssignmentList> {
+    return this.assignmentsService.list(actor, courseId);
+  }
+
+  @Post("assignments")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiCreatedResponse({ description: "Creates an assignment." })
+  create(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createAssignmentSchema)) input: CreateAssignmentInput,
+  ): Promise<Assignment> {
+    return this.assignmentsService.create(actor, courseId, input);
+  }
+
+  @Patch("assignments/:assignmentId")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Updates an assignment." })
+  update(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
+    @Body(new ZodValidationPipe(updateAssignmentSchema)) input: UpdateAssignmentInput,
+  ): Promise<Assignment> {
+    return this.assignmentsService.update(actor, courseId, assignmentId, input);
+  }
+
+  @Delete("assignments/:assignmentId")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Deletes an assignment." })
+  async remove(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
+  ): Promise<void> {
+    await this.assignmentsService.remove(actor, courseId, assignmentId);
+  }
+
+  @Put("assignments/:assignmentId/submission")
+  @Roles("STUDENT")
+  @ApiOkResponse({ description: "Creates or updates the current student's submission." })
+  submit(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
+    @Body(new ZodValidationPipe(upsertSubmissionSchema)) input: UpsertSubmissionInput,
+  ): Promise<{ id: string }> {
+    return this.assignmentsService.upsertMySubmission(actor, courseId, assignmentId, input);
+  }
+
+  @Get("assignments/:assignmentId/submissions")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Lists submissions for an assignment." })
+  submissions(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
+  ): Promise<SubmissionList> {
+    return this.assignmentsService.listSubmissions(actor, courseId, assignmentId);
+  }
+
+  @Put("assignments/:assignmentId/submissions/:studentId/grade")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Grades a student submission." })
+  async grade(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
+    @Param("studentId", new ParseUUIDPipe()) studentId: string,
+    @Body(new ZodValidationPipe(gradeSubmissionSchema)) input: GradeSubmissionInput,
+  ): Promise<void> {
+    await this.assignmentsService.gradeSubmission(actor, courseId, assignmentId, studentId, input);
+  }
+
+  @Get("gradebook")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Returns the course gradebook." })
+  gradebook(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<Gradebook> {
+    return this.assignmentsService.gradebook(actor, courseId);
+  }
+}
