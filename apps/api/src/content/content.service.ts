@@ -115,14 +115,18 @@ export class ContentService {
     );
 
     await this.prisma.$transaction(async (transaction) => {
-      await Promise.all(
-        input.moduleIds.map((moduleId, index) =>
-          transaction.module.update({
-            where: { id: moduleId },
-            data: { position: index },
-          }),
-        ),
-      );
+      for (const [index, moduleId] of input.moduleIds.entries()) {
+        await transaction.module.update({
+          where: { id: moduleId },
+          data: { position: index + 100000 },
+        });
+      }
+      for (const [index, moduleId] of input.moduleIds.entries()) {
+        await transaction.module.update({
+          where: { id: moduleId },
+          data: { position: index },
+        });
+      }
       await writeAuditEvent(transaction, actor.id, "module.reordered", "Course", courseId, {
         courseCode: course.code,
         moduleIds: input.moduleIds,
@@ -137,8 +141,19 @@ export class ContentService {
     const module = await this.findModule(courseId, moduleId);
 
     await this.prisma.$transaction(async (transaction) => {
+      await transaction.lesson.deleteMany({ where: { moduleId } });
       await transaction.module.delete({ where: { id: moduleId } });
-      await this.reindexModules(transaction, courseId);
+      const remaining = await transaction.module.findMany({
+        where: { courseId },
+        orderBy: { position: "asc" },
+        select: { id: true },
+      });
+      for (const [index, row] of remaining.entries()) {
+        await transaction.module.update({ where: { id: row.id }, data: { position: index + 100000 } });
+      }
+      for (const [index, row] of remaining.entries()) {
+        await transaction.module.update({ where: { id: row.id }, data: { position: index } });
+      }
       await writeAuditEvent(transaction, actor.id, "module.deleted", "Module", moduleId, {
         courseId,
         courseCode: course.code,
@@ -240,14 +255,18 @@ export class ContentService {
     );
 
     await this.prisma.$transaction(async (transaction) => {
-      await Promise.all(
-        input.lessonIds.map((lessonId, index) =>
-          transaction.lesson.update({
-            where: { id: lessonId },
-            data: { position: index },
-          }),
-        ),
-      );
+      for (const [index, lessonId] of input.lessonIds.entries()) {
+        await transaction.lesson.update({
+          where: { id: lessonId },
+          data: { position: index + 100000 },
+        });
+      }
+      for (const [index, lessonId] of input.lessonIds.entries()) {
+        await transaction.lesson.update({
+          where: { id: lessonId },
+          data: { position: index },
+        });
+      }
       await writeAuditEvent(transaction, actor.id, "lesson.reordered", "Module", moduleId, {
         courseId,
         courseCode: course.code,
@@ -269,7 +288,17 @@ export class ContentService {
 
     await this.prisma.$transaction(async (transaction) => {
       await transaction.lesson.delete({ where: { id: lessonId } });
-      await this.reindexLessons(transaction, moduleId);
+      const remaining = await transaction.lesson.findMany({
+        where: { moduleId },
+        orderBy: { position: "asc" },
+        select: { id: true },
+      });
+      for (const [index, row] of remaining.entries()) {
+        await transaction.lesson.update({ where: { id: row.id }, data: { position: index + 100000 } });
+      }
+      for (const [index, row] of remaining.entries()) {
+        await transaction.lesson.update({ where: { id: row.id }, data: { position: index } });
+      }
       await writeAuditEvent(transaction, actor.id, "lesson.deleted", "Lesson", lessonId, {
         courseId,
         courseCode: course.code,

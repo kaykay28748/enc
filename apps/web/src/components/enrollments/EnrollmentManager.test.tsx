@@ -74,10 +74,14 @@ describe("EnrollmentManager", () => {
 
     expect(screen.getByText("Trainee One")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
-    expect(screen.getByText("View enrolled students and co-instructors for this course.")).toBeInTheDocument();
+    expect(
+      screen.getByText("View enrolled students and co-instructors for this course."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enroll user" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Section for Trainee One" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Section for Trainee One" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows roster mutation controls to administrators", () => {

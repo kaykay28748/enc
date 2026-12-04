@@ -11,6 +11,8 @@ import {
   type CourseListQuery,
   type CreateCourseInput,
   type CreateEnrollmentInput,
+  type CreateLessonInput,
+  type CreateModuleInput,
   type CreateSectionInput,
   type CreateTermInput,
   courseListSchema,
@@ -25,6 +27,14 @@ import {
   enrollmentListSchema,
   enrollmentSchema,
   enrollmentSummarySchema,
+  type Lesson,
+  type Module,
+  type ModuleList,
+  moduleListSchema,
+  moduleSchema,
+  lessonSchema,
+  type ReorderLessonsInput,
+  type ReorderModulesInput,
   type Section,
   type SectionList,
   type SystemRole,
@@ -37,6 +47,8 @@ import {
   termSchema,
   type UpdateCourseInput,
   type UpdateEnrollmentInput,
+  type UpdateLessonInput,
+  type UpdateModuleInput,
   type UpdateSectionInput,
   type UpdateTermInput,
   type UserList,
@@ -372,4 +384,101 @@ export function updateEnrollment(
 
 export function fetchEnrollmentSummary(): Promise<EnrollmentSummary> {
   return request("/api/v1/enrollments/summary", { method: "GET" }, enrollmentSummarySchema);
+}
+
+export function fetchModules(courseId: string): Promise<ModuleList> {
+  return request(`/api/v1/courses/${courseId}/modules`, { method: "GET" }, moduleListSchema);
+}
+
+export function createModule(courseId: string, input: CreateModuleInput): Promise<Module> {
+  return request(
+    `/api/v1/courses/${courseId}/modules`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    moduleSchema,
+  );
+}
+
+export function updateModule(
+  courseId: string,
+  moduleId: string,
+  input: UpdateModuleInput,
+): Promise<Module> {
+  return request(
+    `/api/v1/courses/${courseId}/modules/${moduleId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    moduleSchema,
+  );
+}
+
+export function reorderModules(courseId: string, input: ReorderModulesInput): Promise<ModuleList> {
+  return request(
+    `/api/v1/courses/${courseId}/modules/reorder`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+    moduleListSchema,
+  );
+}
+
+export function deleteModule(courseId: string, moduleId: string): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/modules/${moduleId}`, { method: "DELETE" });
+}
+
+export function createLesson(
+  courseId: string,
+  moduleId: string,
+  input: CreateLessonInput,
+): Promise<Lesson> {
+  return request(
+    `/api/v1/courses/${courseId}/modules/${moduleId}/lessons`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    lessonSchema,
+  );
+}
+
+export function updateLesson(
+  courseId: string,
+  moduleId: string,
+  lessonId: string,
+  input: UpdateLessonInput,
+): Promise<Lesson> {
+  return request(
+    `/api/v1/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    lessonSchema,
+  );
+}
+
+export function reorderLessons(
+  courseId: string,
+  moduleId: string,
+  input: ReorderLessonsInput,
+): Promise<ModuleList> {
+  return request(
+    `/api/v1/courses/${courseId}/modules/${moduleId}/lessons/reorder`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+    moduleListSchema,
+  );
+}
+
+export function deleteLesson(courseId: string, moduleId: string, lessonId: string): Promise<void> {
+  return requestVoid(`/api/v1/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`, {
+    method: "DELETE",
+  });
 }
