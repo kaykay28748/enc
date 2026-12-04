@@ -61,6 +61,22 @@ describe("CourseAssessmentsManager", () => {
     expect(screen.getByText("Question 2")).toBeInTheDocument();
   });
 
+  it("opens the course question bank for instructors", () => {
+    render(
+      <CourseAssessmentsManager
+        courseId="22222222-2222-4222-8222-222222222222"
+        canManage
+        isStudent={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Question bank" }));
+
+    expect(screen.getByText("Course question bank")).toBeInTheDocument();
+    expect(screen.getByText("Create a pool before importing questions.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Choose \.docx or PDF/)).toBeInTheDocument();
+  });
+
   it("shows published quizzes and attempt controls to students", () => {
     render(
       <CourseAssessmentsManager

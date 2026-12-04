@@ -59,6 +59,18 @@ B. no`);
     );
   });
 
+  it("flags an answer that does not match the extracted options", () => {
+    const result = parseQuestionText(`Question 1: Choose an option.
+A. First
+B. Second
+Answer: C`);
+
+    expect(result.questions[0].correctAnswer).toBeUndefined();
+    expect(result.warnings).toContain(
+      "Question 1: answer did not match an option; choose it in preview.",
+    );
+  });
+
   it("rejects documents without numbered question headings", () => {
     expect(() => parseQuestionText("This has no question headings.")).toThrow(
       "No numbered questions found.",

@@ -153,6 +153,50 @@ describe("ContentService", () => {
     await expect(service.listQuestionPools(actor, courseId)).resolves.toEqual({ items: [] });
   });
 
+  it("adds validated imported questions to a course pool", async () => {
+    const { service, prisma, tx } = makeService();
+    const poolId = "88888888-8888-4888-8888-888888888888";
+    const now = new Date("2026-12-01T00:00:00Z");
+    prisma.questionPool.findFirst.mockResolvedValue({ id: poolId });
+    tx.questionBankQuestion.create.mockResolvedValue({
+      id: "99999999-9999-4999-8999-999999999999",
+      poolId,
+      type: "MCQ_SINGLE",
+      prompt: "Choose one",
+      options: ["A", "B"],
+      correctAnswer: "A",
+      points: 2,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await expect(
+      service.addQuestionBankQuestions(actor, courseId, poolId, {
+        questions: [
+          {
+            type: "MCQ_SINGLE",
+            prompt: "Choose one",
+            options: ["A", "B"],
+            correctAnswer: "A",
+            points: 2,
+          },
+        ],
+      }),
+    ).resolves.toMatchObject({
+      items: [{ poolId, prompt: "Choose one", correctAnswer: "A", points: 2 }],
+    });
+    expect(tx.questionBankQuestion.create).toHaveBeenCalledWith({
+      data: {
+        poolId,
+        type: "MCQ_SINGLE",
+        prompt: "Choose one",
+        options: ["A", "B"],
+        correctAnswer: "A",
+        points: 2,
+      },
+    });
+  });
+
   it("lists published-only content for students", async () => {
     const { service, prisma } = makeService();
     prisma.course.findFirst.mockResolvedValue({ id: courseId });

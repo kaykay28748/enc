@@ -67,57 +67,6 @@ export class ContentController {
     return this.contentService.listModules(actor, courseId);
   }
 
-  @ApiTags("question bank")
-  @Controller("courses/:courseId/question-pools")
-  export class QuestionBankController {
-    constructor(@Inject(ContentService) private readonly contentService: ContentService) {}
-
-    @Get()
-    @Roles("ADMIN", "INSTRUCTOR")
-    @ApiOkResponse({ description: "Lists question pools in a course." })
-    list(
-      @CurrentUser() actor: AuthUser,
-      @Param("courseId", new ParseUUIDPipe()) courseId: string,
-    ): Promise<QuestionPoolList> {
-      return this.contentService.listQuestionPools(actor, courseId);
-    }
-
-    @Post()
-    @Roles("ADMIN", "INSTRUCTOR")
-    @ApiCreatedResponse({ description: "Creates a question pool in a course." })
-    create(
-      @CurrentUser() actor: AuthUser,
-      @Param("courseId", new ParseUUIDPipe()) courseId: string,
-      @Body(new ZodValidationPipe(createQuestionPoolSchema)) input: CreateQuestionPoolInput,
-    ): Promise<QuestionPoolList["items"][number]> {
-      return this.contentService.createQuestionPool(actor, courseId, input);
-    }
-
-    @Get(":poolId/questions")
-    @Roles("ADMIN", "INSTRUCTOR")
-    @ApiOkResponse({ description: "Lists questions in a course question pool." })
-    listQuestions(
-      @CurrentUser() actor: AuthUser,
-      @Param("courseId", new ParseUUIDPipe()) courseId: string,
-      @Param("poolId", new ParseUUIDPipe()) poolId: string,
-    ): Promise<QuestionBankQuestionList> {
-      return this.contentService.listQuestionBankQuestions(actor, courseId, poolId);
-    }
-
-    @Post(":poolId/questions")
-    @Roles("ADMIN", "INSTRUCTOR")
-    @ApiCreatedResponse({ description: "Adds questions to a course question pool." })
-    addQuestions(
-      @CurrentUser() actor: AuthUser,
-      @Param("courseId", new ParseUUIDPipe()) courseId: string,
-      @Param("poolId", new ParseUUIDPipe()) poolId: string,
-      @Body(new ZodValidationPipe(addQuestionBankQuestionsSchema))
-      input: AddQuestionBankQuestionsInput,
-    ): Promise<QuestionBankQuestionList> {
-      return this.contentService.addQuestionBankQuestions(actor, courseId, poolId, input);
-    }
-  }
-
   @Post()
   @Roles("ADMIN", "INSTRUCTOR")
   @ApiCreatedResponse({ description: "Creates a module in a course." })
@@ -323,5 +272,56 @@ export class AssessmentController {
     @Body(new ZodValidationPipe(gradeAttemptSchema)) input: GradeAttemptInput,
   ): Promise<AssessmentAttempt> {
     return this.contentService.gradeAttempt(actor, courseId, assessmentId, attemptId, input);
+  }
+}
+
+@ApiTags("question bank")
+@Controller("courses/:courseId/question-pools")
+export class QuestionBankController {
+  constructor(@Inject(ContentService) private readonly contentService: ContentService) {}
+
+  @Get()
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Lists question pools in a course." })
+  list(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<QuestionPoolList> {
+    return this.contentService.listQuestionPools(actor, courseId);
+  }
+
+  @Post()
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiCreatedResponse({ description: "Creates a question pool in a course." })
+  create(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createQuestionPoolSchema)) input: CreateQuestionPoolInput,
+  ): Promise<QuestionPoolList["items"][number]> {
+    return this.contentService.createQuestionPool(actor, courseId, input);
+  }
+
+  @Get(":poolId/questions")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiOkResponse({ description: "Lists questions in a course question pool." })
+  listQuestions(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+  ): Promise<QuestionBankQuestionList> {
+    return this.contentService.listQuestionBankQuestions(actor, courseId, poolId);
+  }
+
+  @Post(":poolId/questions")
+  @Roles("ADMIN", "INSTRUCTOR")
+  @ApiCreatedResponse({ description: "Adds questions to a course question pool." })
+  addQuestions(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Body(new ZodValidationPipe(addQuestionBankQuestionsSchema))
+    input: AddQuestionBankQuestionsInput,
+  ): Promise<QuestionBankQuestionList> {
+    return this.contentService.addQuestionBankQuestions(actor, courseId, poolId, input);
   }
 }

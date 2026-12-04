@@ -583,7 +583,9 @@ function AssessmentEditor({
           selectedPoolId={selectedPoolId}
           onPoolChange={(value) => setSelectedPoolId(value)}
           questions={bankQuestions.data?.items ?? []}
-          isLoading={questionPools.isPending || bankQuestions.isPending}
+          isLoading={
+            questionPools.isPending || (Boolean(selectedPoolId) && bankQuestions.isPending)
+          }
           error={
             questionPools.error instanceof Error
               ? questionPools.error.message

@@ -1,9 +1,4 @@
 import type { QuestionType } from "@enc/contracts";
-import mammoth from "mammoth";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const maxFileSize = 10 * 1024 * 1024;
 const questionHeading = /^(?:(?:question|q)\s*)?\d+\s*(?:[.):\-]\s*|\s+)(.*)$/i;
@@ -31,6 +26,7 @@ export async function extractQuestionsFromFile(file: File): Promise<QuestionImpo
   const extension = file.name.split(".").pop()?.toLowerCase();
   let text: string;
   if (extension === "docx") {
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
     text = result.value;
   } else if (extension === "pdf") {
@@ -76,7 +72,12 @@ export function parseQuestionText(text: string): QuestionImportResult {
 }
 
 async function extractPdfText(data: ArrayBuffer): Promise<string> {
-  const document = await getDocument({ data }).promise;
+  const [pdfjs, worker] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const document = await pdfjs.getDocument({ data }).promise;
   const pageTexts: string[] = [];
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = await document.getPage(pageNumber);
@@ -175,12 +176,22 @@ function parseQuestionBlock(
         .map((value) => value.trim())
         .filter(Boolean);
       const resolved = answers.map((value) => {
-        const label = value.replace(/[.)]$/, "").toUpperCase();
-        return options.get(label) ?? value;
+        const label = /^([A-J])[).:]?$/i.exec(value)?.[1].toUpperCase();
+        if (label && options.has(label)) return options.get(label);
+        return [...options.values()].find(
+          (option) => option.toLowerCase() === value.toLowerCase(),
+        );
       });
-      if (type === "MCQ_MULTI") correctAnswer = resolved;
-      else if (resolved.length === 1) correctAnswer = resolved[0];
-      else warnings.push(`Question ${index + 1}: choose one correct answer or mark it MCQ_MULTI.`);
+      const validResolved = resolved.filter((value): value is string => value !== undefined);
+      if (resolved.some((value) => value === undefined)) {
+        warnings.push(`Question ${index + 1}: answer did not match an option; choose it in preview.`);
+      } else if (type === "MCQ_MULTI") {
+        correctAnswer = validResolved;
+      } else if (validResolved.length === 1) {
+        correctAnswer = validResolved[0];
+      } else {
+        warnings.push(`Question ${index + 1}: choose one correct answer or mark it MCQ_MULTI.`);
+      }
     } else {
       warnings.push(`Question ${index + 1}: correct answer not found; select it in the preview.`);
     }
