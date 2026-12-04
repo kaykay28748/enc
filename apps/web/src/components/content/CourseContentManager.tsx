@@ -125,8 +125,14 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
     removeLesson.isPending ||
     moveLessons.isPending;
   const error =
-    [saveModule.error, removeModule.error, moveModules.error, saveLesson.error, removeLesson.error, moveLessons.error]
-      .find((value): value is Error => value instanceof Error)?.message ?? null;
+    [
+      saveModule.error,
+      removeModule.error,
+      moveModules.error,
+      saveLesson.error,
+      removeLesson.error,
+      moveLessons.error,
+    ].find((value): value is Error => value instanceof Error)?.message ?? null;
 
   function toggle(moduleId: string) {
     setExpanded((current) => ({ ...current, [moduleId]: !current[moduleId] }));
@@ -178,7 +184,9 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
         <div>
           <h3 className="font-semibold">Course content</h3>
           <p className="text-sm text-slate-500">
-            {canManage ? "Build modules and lessons, then publish when ready." : "Published lessons for this course."}
+            {canManage
+              ? "Build modules and lessons, then publish when ready."
+              : "Published lessons for this course."}
           </p>
         </div>
         {canManage ? (
@@ -199,7 +207,10 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
             e.preventDefault();
             const title = moduleTitle.trim();
             if (!title) return;
-            saveModule.mutate({ moduleId: moduleEditor === "new" ? undefined : moduleEditor.id, title });
+            saveModule.mutate({
+              moduleId: moduleEditor === "new" ? undefined : moduleEditor.id,
+              title,
+            });
           }}
           className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:items-end"
         >
@@ -215,11 +226,21 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
             />
           </label>
           <div className="flex gap-2">
-            <button type="submit" disabled={busy || !moduleTitle.trim()} className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">
-              {saveModule.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+            <button
+              type="submit"
+              disabled={busy || !moduleTitle.trim()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+            >
+              {saveModule.isPending ? (
+                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+              ) : null}
               Save
             </button>
-            <button type="button" onClick={() => setModuleEditor(null)} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white">
+            <button
+              type="button"
+              onClick={() => setModuleEditor(null)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+            >
               <X aria-hidden="true" className="size-4" />
               Cancel
             </button>
@@ -227,7 +248,9 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
         </form>
       ) : null}
 
-      {error ? <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+      {error ? (
+        <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+      ) : null}
 
       {modulesQuery.isPending ? (
         <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
@@ -238,8 +261,18 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
 
       {modulesQuery.isError ? (
         <div className="px-4 py-10 text-center text-sm text-red-700">
-          <p>{modulesQuery.error instanceof Error ? modulesQuery.error.message : "Could not load content."}</p>
-          <button type="button" onClick={() => void modulesQuery.refetch()} className="mt-3 font-medium text-navy-700 underline">Try again</button>
+          <p>
+            {modulesQuery.error instanceof Error
+              ? modulesQuery.error.message
+              : "Could not load content."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void modulesQuery.refetch()}
+            className="mt-3 font-medium text-navy-700 underline"
+          >
+            Try again
+          </button>
         </div>
       ) : null}
 
@@ -251,22 +284,67 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
             return (
               <li key={module.id}>
                 <div className="flex items-start gap-3 px-4 py-4">
-                  <button type="button" onClick={() => toggle(module.id)} className="mt-0.5 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={isOpen ? `Collapse ${module.title}` : `Expand ${module.title}`}>
-                    {isOpen ? <ChevronDown aria-hidden="true" className="size-4" /> : <ChevronRight aria-hidden="true" className="size-4" />}
+                  <button
+                    type="button"
+                    onClick={() => toggle(module.id)}
+                    className="mt-0.5 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    aria-label={isOpen ? `Collapse ${module.title}` : `Expand ${module.title}`}
+                  >
+                    {isOpen ? (
+                      <ChevronDown aria-hidden="true" className="size-4" />
+                    ) : (
+                      <ChevronRight aria-hidden="true" className="size-4" />
+                    )}
                   </button>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-slate-900">{module.title}</p>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                        {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}
+                      </span>
                     </div>
                     {!isOpen ? <p className="mt-1 text-xs text-slate-500">Collapsed</p> : null}
                   </div>
                   {canManage ? (
                     <div className="flex flex-wrap items-center gap-1">
-                      <button type="button" disabled={busy || moduleIndex === 0} onClick={() => moveModule(moduleIndex, -1)} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label={`Move ${module.title} up`}><ArrowUp aria-hidden="true" className="size-3.5" /></button>
-                      <button type="button" disabled={busy || moduleIndex === modules.length - 1} onClick={() => moveModule(moduleIndex, 1)} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label={`Move ${module.title} down`}><ArrowDown aria-hidden="true" className="size-3.5" /></button>
-                      <button type="button" onClick={() => openEditModule(module)} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Pencil aria-hidden="true" className="size-3.5" />Edit</button>
-                      <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Delete "${module.title}" and all its lessons?`)) removeModule.mutate(module.id); }} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"><Trash2 aria-hidden="true" className="size-3.5" />Delete</button>
+                      <button
+                        type="button"
+                        disabled={busy || moduleIndex === 0}
+                        onClick={() => moveModule(moduleIndex, -1)}
+                        className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                        aria-label={`Move ${module.title} up`}
+                      >
+                        <ArrowUp aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || moduleIndex === modules.length - 1}
+                        onClick={() => moveModule(moduleIndex, 1)}
+                        className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                        aria-label={`Move ${module.title} down`}
+                      >
+                        <ArrowDown aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModule(module)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm(`Delete "${module.title}" and all its lessons?`))
+                            removeModule.mutate(module.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        Delete
+                      </button>
                     </div>
                   ) : null}
                 </div>
@@ -276,7 +354,10 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                     {module.lessons.length > 0 ? (
                       <ul className="space-y-2">
                         {module.lessons.map((lesson, lessonIndex) => (
-                          <li key={lesson.id} className="rounded-md border border-slate-200 bg-white px-3 py-3">
+                          <li
+                            key={lesson.id}
+                            className="rounded-md border border-slate-200 bg-white px-3 py-3"
+                          >
                             <div className="flex flex-wrap items-start gap-3">
                               <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-navy-50 text-navy-700">
                                 <BookOpenText aria-hidden="true" className="size-4" />
@@ -284,18 +365,68 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <p className="font-medium text-slate-900">{lesson.title}</p>
-                                  <span className={["rounded-full px-2 py-0.5 text-xs font-medium", lesson.status === "PUBLISHED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"].join(" ")}>
+                                  <span
+                                    className={[
+                                      "rounded-full px-2 py-0.5 text-xs font-medium",
+                                      lesson.status === "PUBLISHED"
+                                        ? "bg-emerald-50 text-emerald-700"
+                                        : "bg-amber-50 text-amber-800",
+                                    ].join(" ")}
+                                  >
                                     {lesson.status === "PUBLISHED" ? "Published" : "Draft"}
                                   </span>
                                 </div>
-                                {lesson.content ? <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{lesson.content}</p> : <p className="mt-2 text-sm text-slate-400">No lesson text yet.</p>}
+                                {lesson.content ? (
+                                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                                    {lesson.content}
+                                  </p>
+                                ) : (
+                                  <p className="mt-2 text-sm text-slate-400">No lesson text yet.</p>
+                                )}
                               </div>
                               {canManage ? (
                                 <div className="flex flex-wrap items-center gap-1">
-                                  <button type="button" disabled={busy || lessonIndex === 0} onClick={() => moveLesson(module, lessonIndex, -1)} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label={`Move ${lesson.title} up`}><ArrowUp aria-hidden="true" className="size-3.5" /></button>
-                                  <button type="button" disabled={busy || lessonIndex === module.lessons.length - 1} onClick={() => moveLesson(module, lessonIndex, 1)} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label={`Move ${lesson.title} down`}><ArrowDown aria-hidden="true" className="size-3.5" /></button>
-                                  <button type="button" onClick={() => openEditLesson(module.id, lesson)} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Pencil aria-hidden="true" className="size-3.5" />Edit</button>
-                                  <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Delete lesson "${lesson.title}"?`)) removeLesson.mutate({ moduleId: module.id, lessonId: lesson.id }); }} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"><Trash2 aria-hidden="true" className="size-3.5" />Delete</button>
+                                  <button
+                                    type="button"
+                                    disabled={busy || lessonIndex === 0}
+                                    onClick={() => moveLesson(module, lessonIndex, -1)}
+                                    className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                                    aria-label={`Move ${lesson.title} up`}
+                                  >
+                                    <ArrowUp aria-hidden="true" className="size-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy || lessonIndex === module.lessons.length - 1}
+                                    onClick={() => moveLesson(module, lessonIndex, 1)}
+                                    className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                                    aria-label={`Move ${lesson.title} down`}
+                                  >
+                                    <ArrowDown aria-hidden="true" className="size-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditLesson(module.id, lesson)}
+                                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                  >
+                                    <Pencil aria-hidden="true" className="size-3.5" />
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => {
+                                      if (window.confirm(`Delete lesson "${lesson.title}"?`))
+                                        removeLesson.mutate({
+                                          moduleId: module.id,
+                                          lessonId: lesson.id,
+                                        });
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                                  >
+                                    <Trash2 aria-hidden="true" className="size-3.5" />
+                                    Delete
+                                  </button>
                                 </div>
                               ) : null}
                             </div>
@@ -303,7 +434,11 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         ))}
                       </ul>
                     ) : (
-                      <p className="py-2 text-sm text-slate-500">{canManage ? "No lessons in this module yet." : "No published lessons in this module yet."}</p>
+                      <p className="py-2 text-sm text-slate-500">
+                        {canManage
+                          ? "No lessons in this module yet."
+                          : "No published lessons in this module yet."}
+                      </p>
                     )}
 
                     {canManage && lessonEditor?.moduleId === module.id ? (
@@ -325,32 +460,67 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         <div className="grid gap-3 sm:grid-cols-2">
                           <label className="space-y-1 text-sm sm:col-span-2">
                             <span className="font-medium text-slate-700">Lesson title</span>
-                            <input required maxLength={160} value={lessonTitle} onChange={(e) => setLessonTitle(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" />
+                            <input
+                              required
+                              maxLength={160}
+                              value={lessonTitle}
+                              onChange={(e) => setLessonTitle(e.target.value)}
+                              className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                            />
                           </label>
                           <label className="space-y-1 text-sm sm:col-span-2">
                             <span className="font-medium text-slate-700">Lesson content</span>
-                            <textarea rows={6} maxLength={50000} value={lessonContent} onChange={(e) => setLessonContent(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" placeholder="Write the lesson text..." />
+                            <textarea
+                              rows={6}
+                              maxLength={50000}
+                              value={lessonContent}
+                              onChange={(e) => setLessonContent(e.target.value)}
+                              className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                              placeholder="Write the lesson text..."
+                            />
                           </label>
                           <label className="space-y-1 text-sm">
                             <span className="font-medium text-slate-700">Status</span>
-                            <select value={lessonStatus} onChange={(e) => setLessonStatus(e.target.value as "DRAFT" | "PUBLISHED")} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100">
+                            <select
+                              value={lessonStatus}
+                              onChange={(e) =>
+                                setLessonStatus(e.target.value as "DRAFT" | "PUBLISHED")
+                              }
+                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                            >
                               <option value="DRAFT">Draft</option>
                               <option value="PUBLISHED">Published</option>
                             </select>
                           </label>
                         </div>
                         <div className="flex gap-2">
-                          <button type="submit" disabled={busy || !lessonTitle.trim()} className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">
-                            {saveLesson.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+                          <button
+                            type="submit"
+                            disabled={busy || !lessonTitle.trim()}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                          >
+                            {saveLesson.isPending ? (
+                              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                            ) : null}
                             Save lesson
                           </button>
-                          <button type="button" onClick={() => setLessonEditor(null)} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+                          <button
+                            type="button"
+                            onClick={() => setLessonEditor(null)}
+                            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            Cancel
+                          </button>
                         </div>
                       </form>
                     ) : null}
 
                     {canManage && lessonEditor?.moduleId !== module.id ? (
-                      <button type="button" onClick={() => openNewLesson(module.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                      <button
+                        type="button"
+                        onClick={() => openNewLesson(module.id)}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
                         <FilePlus2 aria-hidden="true" className="size-4" />
                         Add lesson
                       </button>
@@ -365,7 +535,9 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
 
       {modulesQuery.isSuccess && modules.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-slate-500">
-          {canManage ? "No modules yet. Add one to start building course content." : "No published content is available yet."}
+          {canManage
+            ? "No modules yet. Add one to start building course content."
+            : "No published content is available yet."}
         </p>
       ) : null}
     </section>

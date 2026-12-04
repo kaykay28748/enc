@@ -42,11 +42,7 @@ export class ContentService {
     return { items: canManage ? items : items.filter((module) => module.lessons.length > 0) };
   }
 
-  async createModule(
-    actor: AuthUser,
-    courseId: string,
-    input: CreateModuleInput,
-  ): Promise<Module> {
+  async createModule(actor: AuthUser, courseId: string, input: CreateModuleInput): Promise<Module> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
 
     return this.prisma.$transaction(async (transaction) => {
@@ -150,7 +146,10 @@ export class ContentService {
         select: { id: true },
       });
       for (const [index, row] of remaining.entries()) {
-        await transaction.module.update({ where: { id: row.id }, data: { position: index + 100000 } });
+        await transaction.module.update({
+          where: { id: row.id },
+          data: { position: index + 100000 },
+        });
       }
       for (const [index, row] of remaining.entries()) {
         await transaction.module.update({ where: { id: row.id }, data: { position: index } });
@@ -295,7 +294,10 @@ export class ContentService {
         select: { id: true },
       });
       for (const [index, row] of remaining.entries()) {
-        await transaction.lesson.update({ where: { id: row.id }, data: { position: index + 100000 } });
+        await transaction.lesson.update({
+          where: { id: row.id },
+          data: { position: index + 100000 },
+        });
       }
       for (const [index, row] of remaining.entries()) {
         await transaction.lesson.update({ where: { id: row.id }, data: { position: index } });
@@ -311,7 +313,10 @@ export class ContentService {
 
   private async assertCanViewCourse(actor: AuthUser, courseId: string): Promise<void> {
     if (actor.systemRole === "ADMIN") {
-      const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
+      const course = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: { id: true },
+      });
       if (!course) throw new NotFoundException("Course not found.");
       return;
     }
@@ -377,11 +382,9 @@ export class ContentService {
     if (currentIds.length !== requestedIds.length) {
       throw new BadRequestException(`Reorder must include every ${label} exactly once.`);
     }
-    const current = new Set(currentIds);
     const requested = new Set(requestedIds);
     if (requested.size !== requestedIds.length || currentIds.some((id) => !requested.has(id))) {
       throw new BadRequestException(`Reorder must include every ${label} exactly once.`);
     }
   }
-
 }
