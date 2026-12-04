@@ -153,6 +153,7 @@ export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   termId: z.string().uuid().optional(),
+  includeArchived: z.coerce.boolean().optional().default(false),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -183,12 +184,14 @@ export const courseSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable(),
   instructorId: z.string().uuid(),
+  archivedAt: z.string().datetime().nullable(),
   term: courseTermSchema,
   instructor: courseInstructorSchema,
   access: z.object({
     canManageCourse: z.boolean(),
     canViewRoster: z.boolean(),
     canManageEnrollments: z.boolean(),
+    canArchiveCourse: z.boolean(),
   }),
   sectionCount: z.number().int().nonnegative(),
   enrollmentCount: z.number().int().nonnegative(),

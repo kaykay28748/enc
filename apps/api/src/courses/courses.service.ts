@@ -30,6 +30,10 @@ export class CoursesService {
       where.termId = query.termId;
     }
 
+    if (!query.includeArchived || actor.systemRole !== "ADMIN") {
+      where.archivedAt = null;
+    }
+
     if (query.q) {
       where.AND = [
         {
@@ -202,11 +206,45 @@ export class CoursesService {
       throw new NotFoundException("Course not found.");
     }
 
+    if (course.archivedAt) {
+      throw new BadRequestException("Archived courses cannot be edited. Restore the course first.");
+    }
+
     if (actor.systemRole === "INSTRUCTOR" && course.instructorId !== actor.id) {
       throw new ForbiddenException("You can only edit courses assigned to you.");
     }
 
     return course;
+  }
+
+  async setArchived(actor: AuthUser, courseId: string, archived: boolean): Promise<Course> {
+    if (actor.systemRole !== "ADMIN") {
+      throw new ForbiddenException("Only administrators can archive courses.");
+    }
+
+    const existing = await this.prisma.course.findUnique({ where: { id: courseId } });
+    if (!existing) {
+      throw new NotFoundException("Course not found.");
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const course = await transaction.course.update({
+        where: { id: courseId },
+        data: { archivedAt: archived ? new Date() : null },
+        include: courseInclude(actor.id),
+      });
+
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        archived ? "course.archived" : "course.restored",
+        "Course",
+        course.id,
+        { code: course.code, title: course.title },
+      );
+
+      return toCourse(course, actor);
+    });
   }
 
   private async resolveInstructorForCreate(

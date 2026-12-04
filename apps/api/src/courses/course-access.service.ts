@@ -21,6 +21,7 @@ export class CourseAccessService {
         code: true,
         title: true,
         instructorId: true,
+        archivedAt: true,
         enrollments: {
           where: {
             userId: actor.id,
@@ -37,15 +38,20 @@ export class CourseAccessService {
       throw new NotFoundException("Course not found.");
     }
 
+    if (course.archivedAt) {
+      throw new ForbiddenException("This course is archived and read-only.");
+    }
+
     if (actor.systemRole === "ADMIN") {
-      return course;
+      const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
+      return manageableCourse;
     }
 
     if (
       actor.systemRole === "INSTRUCTOR" &&
       (course.instructorId === actor.id || course.enrollments.length > 0)
     ) {
-      const { enrollments: _enrollments, ...manageableCourse } = course;
+      const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
       return manageableCourse;
     }
 

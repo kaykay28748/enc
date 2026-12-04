@@ -69,4 +69,24 @@ export class CoursesController {
   ): Promise<Course> {
     return this.coursesService.update(actor, id, input);
   }
+
+  @Post(":id/archive")
+  @Roles("ADMIN")
+  @ApiOkResponse({ description: "Archives a course." })
+  archive(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<Course> {
+    return this.coursesService.setArchived(actor, id, true);
+  }
+
+  @Post(":id/restore")
+  @Roles("ADMIN")
+  @ApiOkResponse({ description: "Restores an archived course." })
+  restore(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<Course> {
+    return this.coursesService.setArchived(actor, id, false);
+  }
 }

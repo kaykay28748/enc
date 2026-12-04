@@ -34,7 +34,8 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     course.instructorId === actor.id ||
     course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR");
   const canManageCourse =
-    actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor);
+    !course.archivedAt &&
+    (actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor));
 
   return {
     id: course.id,
@@ -43,6 +44,7 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     title: course.title,
     description: course.description,
     instructorId: course.instructorId,
+    archivedAt: course.archivedAt ? course.archivedAt.toISOString() : null,
     term: {
       id: course.term.id,
       name: course.term.name,
@@ -56,8 +58,10 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     },
     access: {
       canManageCourse,
-      canViewRoster: canManageCourse,
-      canManageEnrollments: actor.systemRole === "ADMIN",
+      canViewRoster:
+        actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor),
+      canManageEnrollments: actor.systemRole === "ADMIN" && !course.archivedAt,
+      canArchiveCourse: actor.systemRole === "ADMIN",
     },
     sectionCount: course._count.sections,
     enrollmentCount: course._count.enrollments,
