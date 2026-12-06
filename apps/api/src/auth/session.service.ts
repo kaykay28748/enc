@@ -95,9 +95,34 @@ export class SessionService {
   async destroyAll(userId: string): Promise<void> {
     try {
       const indexKey = `user-sessions:${userId}`;
-      const tokens = await this.redis.smembers(indexKey);
-      if (tokens.length > 0) {
-        await this.redis.del(...tokens.map((token) => `${this.keyPrefix}${token}`));
+      const tokens = new Set(await this.redis.smembers(indexKey));
+      let cursor = "0";
+      do {
+        const [nextCursor, keys] = await this.redis.scan(
+          cursor,
+          "MATCH",
+          `${this.keyPrefix}*`,
+          "COUNT",
+          100,
+        );
+        cursor = nextCursor;
+        if (keys.length) {
+          const records = await this.redis.mget(...keys);
+          records.forEach((value, index) => {
+            if (!value) return;
+            try {
+              const session = JSON.parse(value) as SessionData;
+              if (session.userId === userId) {
+                tokens.add(keys[index].slice(this.keyPrefix.length));
+              }
+            } catch {
+              // Ignore malformed, unrelated session values.
+            }
+          });
+        }
+      } while (cursor !== "0");
+      if (tokens.size > 0) {
+        await this.redis.del(...[...tokens].map((token) => `${this.keyPrefix}${token}`));
       }
       await this.redis.del(indexKey);
     } catch (error) {
