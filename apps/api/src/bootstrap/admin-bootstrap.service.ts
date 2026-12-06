@@ -27,10 +27,15 @@ export class AdminBootstrapService implements OnModuleInit {
           email,
           displayName,
           systemRole: "ADMIN",
+          userRoles: { create: [{ role: "ADMIN" }, { role: "SYSTEM_ADMIN" }] },
         },
         update: {
           systemRole: "ADMIN",
           isActive: true,
+          userRoles: {
+            deleteMany: { role: { in: ["ADMIN", "SYSTEM_ADMIN"] } },
+            create: [{ role: "ADMIN" }, { role: "SYSTEM_ADMIN" }],
+          },
         },
       });
 

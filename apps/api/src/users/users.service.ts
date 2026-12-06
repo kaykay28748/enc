@@ -19,19 +19,19 @@ export class UsersService {
     const where: Prisma.UserWhereInput = {};
 
     if (query.role) {
-      where.systemRole = query.role;
+      where.OR = [{ systemRole: query.role }, { userRoles: { some: { role: query.role } } }];
     }
 
     if (query.q) {
-      where.OR = [
-        { email: { contains: query.q, mode: "insensitive" } },
-        { displayName: { contains: query.q, mode: "insensitive" } },
-      ];
+      const q = { contains: query.q, mode: "insensitive" as const };
+      const search = [{ email: q }, { displayName: q }];
+      where.AND = [...(where.AND as Prisma.UserWhereInput[] | undefined ?? []), { OR: search }];
     }
 
     const [users, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where,
+        include: { userRoles: { select: { role: true } } },
         orderBy: [{ systemRole: "asc" }, { displayName: "asc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
@@ -52,22 +52,31 @@ export class UsersService {
       return await this.prisma.$transaction(
         async (transaction) => {
           const target = await this.findUser(userId, transaction);
+          const targetRoles = resolveUserRoles(target);
+          const targetIsAdmin = targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
+          const nextIsAdmin = role === "ADMIN" || normalizeSystemRole(role) === "SYSTEM_ADMIN";
 
-          if (target.systemRole === "ADMIN" && target.isActive && role !== "ADMIN") {
-            await this.assertAnotherAdminExists(
-              transaction,
-              "You cannot remove the last administrator.",
-            );
+          if (targetIsAdmin && target.isActive && !nextIsAdmin) {
+            await this.assertAnotherAdminExists(transaction, "You cannot remove the last system administrator.");
+          }
+          if (actor.id === target.id && !nextIsAdmin && targetIsAdmin) {
+            throw new BadRequestException("You cannot remove your own administrative access.");
           }
 
+          const rolesToSet = role === "ADMIN" ? (["ADMIN", "SYSTEM_ADMIN"] as SystemRole[]) : [role];
           const user = await transaction.user.update({
             where: { id: target.id },
-            data: { systemRole: role },
+            data: {
+              systemRole: role,
+              userRoles: { deleteMany: {}, create: rolesToSet.map((r) => ({ role: r })) },
+            },
+            include: { userRoles: { select: { role: true } } },
           });
 
-          await writeAuditEvent(transaction, actor.id, "user.role_changed", "User", user.id, {
-            from: target.systemRole,
-            to: role,
+          await writeAuditEvent(transaction, actor, "user.role_changed", "User", user.id, {
+            from: targetRoles,
+            to: resolveUserRoles(user),
+            primaryRole: role,
           });
 
           return toAuthUser(user);
@@ -90,19 +99,19 @@ export class UsersService {
             throw new BadRequestException("You cannot deactivate your own account.");
           }
 
-          if (!isActive && target.systemRole === "ADMIN" && target.isActive) {
-            await this.assertAnotherAdminExists(
-              transaction,
-              "You cannot deactivate the last administrator.",
-            );
+          const targetRoles = resolveUserRoles(target);
+          const targetIsAdmin = targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
+          if (!isActive && targetIsAdmin && target.isActive) {
+            await this.assertAnotherAdminExists(transaction, "You cannot deactivate the last system administrator.");
           }
 
           const user = await transaction.user.update({
             where: { id: target.id },
             data: { isActive },
+            include: { userRoles: { select: { role: true } } },
           });
 
-          await writeAuditEvent(transaction, actor.id, "user.status_changed", "User", user.id, {
+          await writeAuditEvent(transaction, actor, "user.status_changed", "User", user.id, {
             isActive,
           });
 
@@ -119,6 +128,7 @@ export class UsersService {
   private async findUser(userId: string, transaction: Prisma.TransactionClient) {
     const user = await transaction.user.findUnique({
       where: { id: userId },
+      include: { userRoles: { select: { role: true } } },
     });
 
     if (!user) {
@@ -134,8 +144,11 @@ export class UsersService {
   ): Promise<void> {
     const activeAdminCount = await transaction.user.count({
       where: {
-        systemRole: "ADMIN",
         isActive: true,
+        OR: [
+          { systemRole: { in: ["ADMIN", "SYSTEM_ADMIN"] } },
+          { userRoles: { some: { role: { in: ["ADMIN", "SYSTEM_ADMIN"] } } } },
+        ],
       },
     });
 
