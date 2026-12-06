@@ -4,8 +4,8 @@ import { RequirePermission } from "./auth/RequirePermission";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
 import { AdminAuditLogs } from "./pages/AdminAuditLogs";
-import { AdminUsers } from "./pages/AdminUsers";
 import { AdminSystemHealth } from "./pages/AdminSystemHealth";
+import { AdminUsers } from "./pages/AdminUsers";
 import { Assignments } from "./pages/Assignments";
 import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
@@ -15,11 +15,13 @@ import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
 import { Quizzes } from "./pages/Quizzes";
-import { RegistrarDashboard } from "./pages/RegistrarDashboard";
-import { RegistrarIntakes } from "./pages/RegistrarIntakes";
-import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { RegistrarAssignments } from "./pages/RegistrarAssignments";
+import { RegistrarCourses } from "./pages/RegistrarCourses";
+import { RegistrarDashboard } from "./pages/RegistrarDashboard";
+import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
+import { RegistrarIntakes } from "./pages/RegistrarIntakes";
+import { RegistrarStudents } from "./pages/RegistrarStudents";
 
 function AppLayout() {
   return (
@@ -51,7 +53,15 @@ const router = createBrowserRouter([
           {
             path: "courses",
             element: (
-              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}>
+              <RequireRole
+                requiredRole={[
+                  "ACADEMIC_REGISTRAR",
+                  "EXAM_OFFICER",
+                  "COMMAND_VIEWER",
+                  "INSTRUCTOR",
+                  "STUDENT",
+                ]}
+              >
                 <Courses />
               </RequireRole>
             ),
@@ -59,7 +69,15 @@ const router = createBrowserRouter([
           {
             path: "courses/:courseId",
             element: (
-              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}>
+              <RequireRole
+                requiredRole={[
+                  "ACADEMIC_REGISTRAR",
+                  "EXAM_OFFICER",
+                  "COMMAND_VIEWER",
+                  "INSTRUCTOR",
+                  "STUDENT",
+                ]}
+              >
                 <CourseDetail />
               </RequireRole>
             ),
@@ -75,7 +93,9 @@ const router = createBrowserRouter([
           {
             path: "quizzes",
             element: (
-              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}>
+              <RequireRole
+                requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}
+              >
                 <Quizzes />
               </RequireRole>
             ),
@@ -83,7 +103,9 @@ const router = createBrowserRouter([
           {
             path: "gradebook",
             element: (
-              <RequireRole requiredRole={["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}>
+              <RequireRole
+                requiredRole={["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}
+              >
                 <Gradebook />
               </RequireRole>
             ),
@@ -101,6 +123,28 @@ const router = createBrowserRouter([
             element: (
               <RequirePermission requiredPermissions={["intake:read"]}>
                 <RegistrarIntakes />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/students",
+            element: (
+              <RequirePermission requiredPermissions={["candidate:register"]}>
+                <RegistrarStudents />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/courses",
+            element: (
+              <RequirePermission
+                requiredPermissions={[
+                  "course:structure_read",
+                  "course:structure_manage",
+                  "term:create",
+                ]}
+              >
+                <RegistrarCourses />
               </RequirePermission>
             ),
           },

@@ -40,9 +40,12 @@ export const permissionSchema = z.enum([
   "role:assign",
   "cohort:read",
   "cohort:manage",
+  "candidate:register",
+  "term:create",
   "intake:read",
   "intake:create",
   "intake:update",
+  "course:structure_manage",
   "enrollment:manage",
   "course:structure_read",
   "instructor:assign",
@@ -106,9 +109,12 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "system:backup_trigger",
   ],
   ACADEMIC_REGISTRAR: [
+    "candidate:register",
+    "term:create",
     "intake:read",
     "intake:create",
     "intake:update",
+    "course:structure_manage",
     "enrollment:manage",
     "course:structure_read",
     "instructor:assign",
@@ -163,7 +169,7 @@ export const authUserSchema = z.object({
   serviceNumber: z.string().nullable().optional(),
   rank: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
-  status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
+  status: z.enum(["PENDING", "ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   locked: z.boolean().optional(),
   lastLoginAt: z.string().nullable(),
 });
@@ -195,7 +201,7 @@ export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
 export const userListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   role: systemRoleSchema.optional(),
-  status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
+  status: z.enum(["PENDING", "ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -211,6 +217,22 @@ export const userListSchema = z.object({
 
 export type UserList = z.infer<typeof userListSchema>;
 
+export const registrarStudentListQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+export type RegistrarStudentListQuery = z.infer<typeof registrarStudentListQuerySchema>;
+
+export const registrarStudentCreateSchema = z.object({
+  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  rank: z.string().trim().min(1).max(80),
+  displayName: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: z.string().trim().max(40).nullable().optional(),
+}).strict();
+export type RegistrarStudentCreateInput = z.infer<typeof registrarStudentCreateSchema>;
+
 export const updateUserRoleSchema = z.object({
   role: systemRoleSchema,
 });
@@ -223,7 +245,7 @@ export const updateUserStatusSchema = z.object({
 
 export type UpdateUserStatusInput = z.infer<typeof updateUserStatusSchema>;
 
-export const accountStatusSchema = z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]);
+export const accountStatusSchema = z.enum(["PENDING", "ACTIVE", "SUSPENDED", "TRANSFERRED"]);
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
 export const adminAssignableRoleSchema = z.enum([
@@ -273,7 +295,7 @@ export const replaceAdminUserRolesSchema = z.object({
 export type ReplaceAdminUserRolesInput = z.infer<typeof replaceAdminUserRolesSchema>;
 
 export const changeAdminUserStatusSchema = z.object({
-  status: accountStatusSchema,
+  status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]),
   reason: z.string().trim().min(1).max(500),
 });
 export type ChangeAdminUserStatusInput = z.infer<typeof changeAdminUserStatusSchema>;
@@ -465,9 +487,13 @@ export const courseInputSchema = z.object({
 
 export const createCourseSchema = courseInputSchema;
 export const updateCourseSchema = courseInputSchema;
+export const registrarCourseCreateSchema = courseInputSchema.extend({
+  instructorId: z.string().uuid(),
+});
 
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type RegistrarCourseCreateInput = z.infer<typeof registrarCourseCreateSchema>;
 
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -693,6 +719,21 @@ export const moduleListSchema = z.object({
 });
 
 export type ModuleList = z.infer<typeof moduleListSchema>;
+
+export const registrarCourseSubjectSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  title: z.string().min(1),
+  position: z.number().int().nonnegative(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type RegistrarCourseSubject = z.infer<typeof registrarCourseSubjectSchema>;
+
+export const registrarCourseSubjectListSchema = z.object({
+  items: z.array(registrarCourseSubjectSchema),
+});
+export type RegistrarCourseSubjectList = z.infer<typeof registrarCourseSubjectListSchema>;
 
 export const intakeStatusSchema = z.enum(["UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED"]);
 export type IntakeStatus = z.infer<typeof intakeStatusSchema>;

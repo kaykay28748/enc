@@ -5,5 +5,6 @@ import { TermsService } from "./terms.service.js";
 @Module({
   controllers: [TermsController],
   providers: [TermsService],
+  exports: [TermsService],
 })
 export class TermsModule {}

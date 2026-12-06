@@ -2,6 +2,7 @@ import type { AuthUser } from "@enc/contracts";
 import { updateExamScheduleSchema, updateIntakeEnrollmentSchema } from "@enc/contracts";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import { CoursesService } from "../courses/courses.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
@@ -25,7 +26,9 @@ const registrar: AuthUser = {
 
 function makeService() {
   const transaction = {
+    user: { create: vi.fn() },
     intake: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+    module: { findFirst: vi.fn(), create: vi.fn() },
     intakeModuleInstructor: {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
@@ -54,7 +57,7 @@ function makeService() {
       update: vi.fn(),
     },
     module: { findMany: vi.fn(), findFirst: vi.fn() },
-    user: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
+    user: { findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     course: { findUnique: vi.fn() },
     assessment: { findMany: vi.fn(), findUnique: vi.fn() },
     intakeEnrollment: {
@@ -72,10 +75,13 @@ function makeService() {
     ),
   };
 
+  const courses = new CoursesService(prisma as unknown as PrismaService);
+  vi.spyOn(courses, "create");
   return {
-    service: new RegistrarService(prisma as unknown as PrismaService),
+    service: new RegistrarService(prisma as unknown as PrismaService, courses),
     prisma,
     transaction,
+    courses,
   };
 }
 
@@ -141,6 +147,88 @@ function scheduleRecord(overrides: Record<string, unknown> = {}) {
 }
 
 describe("RegistrarService", () => {
+  it("registers candidate profiles as pending Students without credentials", async () => {
+    const { service, transaction } = makeService();
+    const candidate = {
+      id: "88888888-8888-4888-8888-888888888888",
+      email: "candidate@example.edu",
+      displayName: "Candidate",
+      systemRole: "STUDENT",
+      userRoles: [{ role: "STUDENT" }],
+      isActive: false,
+      accountStatus: "PENDING",
+      serviceNumber: "N12345",
+      rank: "AB1",
+      phone: null,
+      passwordHash: null,
+      passwordSalt: null,
+      lockedUntil: null,
+      lastLoginAt: null,
+    };
+    transaction.user.create.mockResolvedValue(candidate);
+
+    await expect(
+      service.registerStudent(registrar, {
+        serviceNumber: "N12345",
+        rank: "AB1",
+        displayName: "Candidate",
+        email: "candidate@example.edu",
+      }),
+    ).resolves.toMatchObject({ systemRole: "STUDENT", status: "PENDING", isActive: false });
+
+    expect(transaction.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          systemRole: "STUDENT",
+          accountStatus: "PENDING",
+          isActive: false,
+          passwordHash: null,
+          passwordSalt: null,
+        }),
+      }),
+    );
+    expect(transaction.auditEvent.create).toHaveBeenCalled();
+  });
+
+  it("reports duplicate candidate email or service number as a conflict", async () => {
+    const { service, transaction } = makeService();
+    transaction.user.create.mockRejectedValue({ code: "P2002" });
+
+    await expect(
+      service.registerStudent(registrar, {
+        serviceNumber: "N12345",
+        rank: "AB1",
+        displayName: "Candidate",
+        email: "candidate@example.edu",
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("adds a course subject at the next position and audits it", async () => {
+    const { service, prisma, transaction } = makeService();
+    const now = new Date("2026-01-01T00:00:00.000Z");
+    prisma.course.findUnique.mockResolvedValue({ id: courseId, code: "LSPC", archivedAt: null });
+    transaction.module.findFirst.mockResolvedValue({ position: 2 });
+    transaction.module.create.mockResolvedValue({
+      id: moduleId,
+      courseId,
+      title: "Naval Leadership",
+      position: 3,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await expect(
+      service.createCourseSubject(registrar, courseId, { title: "Naval Leadership" }),
+    ).resolves.toMatchObject({ title: "Naval Leadership", position: 3 });
+    expect(transaction.module.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { courseId, title: "Naval Leadership", position: 3 },
+      }),
+    );
+    expect(transaction.auditEvent.create).toHaveBeenCalled();
+  });
+
   it("filters and paginates intake listings", async () => {
     const { service, prisma } = makeService();
     prisma.intake.findMany.mockResolvedValue([intakeRecord()]);
@@ -269,9 +357,11 @@ describe("RegistrarService", () => {
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: expect.arrayContaining([
-            { systemRole: "STUDENT" },
-            { userRoles: { some: { role: "STUDENT" } } },
+          AND: expect.arrayContaining([
+            { OR: [{ isActive: true }, { accountStatus: "PENDING" }] },
+            {
+              OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
+            },
           ]),
         }),
       }),

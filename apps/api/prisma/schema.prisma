@@ -17,6 +17,7 @@ enum SystemRole {
 }
 
 enum AccountStatus {
+  PENDING
   ACTIVE
   SUSPENDED
   TRANSFERRED

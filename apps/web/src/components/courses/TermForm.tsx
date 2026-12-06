@@ -4,13 +4,21 @@ import { fromDateTimeLocal, toDateTimeLocal } from "../../lib/dates";
 
 interface TermFormProps {
   term?: Term;
+  entityLabel?: string;
   isPending: boolean;
   error: string | null;
   onSubmit: (input: CreateTermInput) => void;
   onCancel: () => void;
 }
 
-export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFormProps) {
+export function TermForm({
+  term,
+  entityLabel = "term",
+  isPending,
+  error,
+  onSubmit,
+  onCancel,
+}: TermFormProps) {
   const titleId = useId();
   const [name, setName] = useState(term?.name ?? "");
   const [startsAt, setStartsAt] = useState(term ? toDateTimeLocal(term.startsAt) : "");
@@ -31,7 +39,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
     >
       <div className="flex items-center justify-between gap-4">
         <h3 id={titleId} className="font-semibold">
-          {term ? "Edit term" : "New term"}
+          {term ? `Edit ${entityLabel}` : `New ${entityLabel}`}
         </h3>
         <button
           type="button"
@@ -91,7 +99,7 @@ export function TermForm({ term, isPending, error, onSubmit, onCancel }: TermFor
           disabled={isPending}
           className="rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending ? "Saving" : term ? "Save changes" : "Create term"}
+          {isPending ? "Saving" : term ? "Save changes" : `Create ${entityLabel}`}
         </button>
       </div>
     </form>

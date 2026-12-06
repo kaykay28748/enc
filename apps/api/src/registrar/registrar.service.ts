@@ -1,5 +1,7 @@
 import type {
   AuthUser,
+  Course,
+  CreateModuleInput,
   CreateExamScheduleInput,
   CreateIntakeEnrollmentsInput,
   CreateIntakeInput,
@@ -17,12 +19,18 @@ import type {
   IntakeList,
   IntakeListQuery,
   IntakeServiceNumberValidationList,
+  RegistrarStudentCreateInput,
+  RegistrarStudentListQuery,
+  RegistrarCourseCreateInput,
+  RegistrarCourseSubject,
+  RegistrarCourseSubjectList,
   RegistrarSummary,
   ReplaceModuleInstructorsInput,
   SchedulableExamList,
   UpdateExamScheduleInput,
   UpdateIntakeEnrollmentInput,
   UpdateIntakeInput,
+  UserList,
   ValidateIntakeServiceNumbersInput,
 } from "@enc/contracts";
 import {
@@ -33,7 +41,9 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { toAuthUser } from "../auth/user.mapper.js";
 import { writeAuditEvent } from "../common/audit-event.js";
+import { CoursesService } from "../courses/courses.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
@@ -100,7 +110,203 @@ function toIntakeEnrollment(record: IntakeEnrollmentRecord): IntakeEnrollment {
 
 @Injectable()
 export class RegistrarService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CoursesService) private readonly courses: CoursesService,
+  ) {}
+
+  async listStudents(query: RegistrarStudentListQuery): Promise<UserList> {
+    const where: Prisma.UserWhereInput = {
+      OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
+    };
+    if (query.q) {
+      where.AND = [
+        {
+          OR: [
+            { displayName: { contains: query.q, mode: "insensitive" } },
+            { email: { contains: query.q, mode: "insensitive" } },
+            { serviceNumber: { contains: query.q, mode: "insensitive" } },
+          ],
+        },
+      ];
+    }
+
+    const [users, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        where,
+        include: { userRoles: { select: { role: true } } },
+        orderBy: [{ serviceNumber: "asc" }, { displayName: "asc" }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      items: users.map(toAuthUser),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  async registerStudent(
+    actor: AuthUser,
+    input: RegistrarStudentCreateInput,
+  ): Promise<AuthUser> {
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const user = await transaction.user.create({
+          data: {
+            email: input.email,
+            displayName: input.displayName,
+            serviceNumber: input.serviceNumber,
+            rank: input.rank,
+            phone: input.phone ?? null,
+            systemRole: "STUDENT",
+            userRoles: { create: { role: "STUDENT" } },
+            isActive: false,
+            accountStatus: "PENDING",
+            passwordHash: null,
+            passwordSalt: null,
+          },
+          include: { userRoles: { select: { role: true } } },
+        });
+        await writeAuditEvent(transaction, actor, "registrar.student_registered", "User", user.id, {
+          serviceNumber: user.serviceNumber,
+          rank: user.rank,
+          email: user.email,
+          accountStatus: user.accountStatus,
+        });
+        return toAuthUser(user);
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new ConflictException("That email address or service number is already registered.");
+      }
+      throw error;
+    }
+  }
+
+  async listCourseSubjects(courseId: string): Promise<RegistrarCourseSubjectList> {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true },
+    });
+    if (!course) {
+      throw new NotFoundException("Course not found.");
+    }
+
+    const subjects = await this.prisma.module.findMany({
+      where: { courseId },
+      select: {
+        id: true,
+        courseId: true,
+        title: true,
+        position: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { position: "asc" },
+    });
+    return {
+      items: subjects.map((subject) => ({
+        ...subject,
+        createdAt: subject.createdAt.toISOString(),
+        updatedAt: subject.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async createPromotionalCourse(
+    actor: AuthUser,
+    input: RegistrarCourseCreateInput,
+  ): Promise<Course> {
+    const instructor = await this.prisma.user.findFirst({
+      where: {
+        id: input.instructorId,
+        isActive: true,
+        accountStatus: "ACTIVE",
+        OR: [{ systemRole: "INSTRUCTOR" }, { userRoles: { some: { role: "INSTRUCTOR" } } }],
+      },
+      select: { id: true },
+    });
+    if (!instructor) {
+      throw new BadRequestException("Select an active instructor as the course lead.");
+    }
+
+    return this.courses.create(actor, input);
+  }
+
+  async createCourseSubject(
+    actor: AuthUser,
+    courseId: string,
+    input: CreateModuleInput,
+  ): Promise<RegistrarCourseSubject> {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, code: true, archivedAt: true },
+    });
+    if (!course) {
+      throw new NotFoundException("Course not found.");
+    }
+    if (course.archivedAt) {
+      throw new BadRequestException("Archived courses cannot be changed.");
+    }
+
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const last = await transaction.module.findFirst({
+          where: { courseId },
+          orderBy: { position: "desc" },
+          select: { position: true },
+        });
+        const subject = await transaction.module.create({
+          data: {
+            courseId,
+            title: input.title,
+            position: (last?.position ?? -1) + 1,
+          },
+          select: {
+            id: true,
+            courseId: true,
+            title: true,
+            position: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+        await writeAuditEvent(
+          transaction,
+          actor,
+          "registrar.course_subject_created",
+          "Module",
+          subject.id,
+          { courseId, courseCode: course.code, title: subject.title, position: subject.position },
+        );
+        return {
+          ...subject,
+          createdAt: subject.createdAt.toISOString(),
+          updatedAt: subject.updatedAt.toISOString(),
+        };
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new ConflictException("The course structure changed. Refresh and retry.");
+      }
+      throw error;
+    }
+  }
 
   async eligibleInstructors(query: EligibleInstructorQuery): Promise<EligibleInstructorList> {
     const where: Prisma.UserWhereInput = {
@@ -444,9 +650,22 @@ export class RegistrarService {
       return { items: [] };
     }
 
+    const filters: Prisma.UserWhereInput[] = [
+      { OR: [{ isActive: true }, { accountStatus: "PENDING" }] },
+      { OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }] },
+    ];
+    if (query.q) {
+      filters.push({
+        OR: [
+          { displayName: { contains: query.q, mode: "insensitive" } },
+          { email: { contains: query.q, mode: "insensitive" } },
+          { serviceNumber: { contains: query.q, mode: "insensitive" } },
+        ],
+      });
+    }
+
     const where: Prisma.UserWhereInput = {
-      isActive: true,
-      OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
+      AND: filters,
       intakeEnrollments: {
         none: {
           OR: [
@@ -463,18 +682,6 @@ export class RegistrarService {
         },
       },
     };
-    if (query.q) {
-      where.AND = [
-        {
-          OR: [
-            { displayName: { contains: query.q, mode: "insensitive" } },
-            { email: { contains: query.q, mode: "insensitive" } },
-            { serviceNumber: { contains: query.q, mode: "insensitive" } },
-          ],
-        },
-      ];
-    }
-
     const users = await this.prisma.user.findMany({
       where,
       select: {
@@ -511,6 +718,7 @@ export class RegistrarService {
           rank: true,
           serviceNumber: true,
           isActive: true,
+          accountStatus: true,
           systemRole: true,
           userRoles: { select: { role: true } },
           intakeEnrollments: {
@@ -551,7 +759,7 @@ export class RegistrarService {
         reason = "Duplicate service number in this file.";
       } else if (!user) {
         reason = "No candidate account matches this service number.";
-      } else if (!user.isActive) {
+      } else if (!user.isActive && user.accountStatus !== "PENDING") {
         reason = "Candidate account is inactive.";
       } else if (
         user.systemRole !== "STUDENT" &&
@@ -703,9 +911,9 @@ export class RegistrarService {
     }
     const users = await this.prisma.user.findMany({
       where: {
-        isActive: true,
-        OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
         AND: [
+          { OR: [{ isActive: true }, { accountStatus: "PENDING" }] },
+          { OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }] },
           { OR: orFilters },
           {
             intakeEnrollments: {

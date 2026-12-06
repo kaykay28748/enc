@@ -6,6 +6,6 @@ import { CoursesService } from "./courses.service.js";
 @Module({
   controllers: [CoursesController],
   providers: [CoursesService, CourseAccessService],
-  exports: [CourseAccessService],
+  exports: [CourseAccessService, CoursesService],
 })
 export class CoursesModule {}

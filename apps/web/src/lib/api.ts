@@ -33,6 +33,8 @@ import {
   type IntakeListQuery,
   type IntakeEnrollmentListQuery,
   registrarSummarySchema,
+  registrarCourseSubjectSchema,
+  registrarCourseSubjectListSchema,
   intakeListSchema,
   intakeSchema,
   intakeEnrollmentListSchema,
@@ -73,6 +75,11 @@ import {
   type CreateQuestionPoolInput,
   type CreateSectionInput,
   type CreateTermInput,
+  type RegistrarCourseCreateInput,
+  type RegistrarCourseSubject,
+  type RegistrarCourseSubjectList,
+  type RegistrarStudentCreateInput,
+  type RegistrarStudentListQuery,
   courseListSchema,
   courseSchema,
   type DevLoginInput,
@@ -941,6 +948,55 @@ export function updateGradebookItemVisibility(
 
 export function fetchRegistrarSummary() {
   return request("/api/v1/registrar/summary", { method: "GET" }, registrarSummarySchema);
+}
+
+export function fetchRegistrarStudents(query: RegistrarStudentListQuery) {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  if (query.q) params.set("q", query.q);
+  return request(`/api/v1/registrar/students?${params.toString()}`, { method: "GET" }, userListSchema);
+}
+
+export function registerRegistrarStudent(input: RegistrarStudentCreateInput) {
+  return request(
+    "/api/v1/registrar/students",
+    { method: "POST", body: JSON.stringify(input) },
+    authUserSchema,
+  );
+}
+
+export function createRegistrarTerm(input: CreateTermInput) {
+  return request(
+    "/api/v1/registrar/terms",
+    { method: "POST", body: JSON.stringify(input) },
+    termSchema,
+  );
+}
+
+export function createRegistrarCourse(input: RegistrarCourseCreateInput) {
+  return request(
+    "/api/v1/registrar/courses",
+    { method: "POST", body: JSON.stringify(input) },
+    courseSchema,
+  );
+}
+
+export function fetchRegistrarCourseSubjects(courseId: string) {
+  return request(
+    `/api/v1/registrar/courses/${courseId}/subjects`,
+    { method: "GET" },
+    registrarCourseSubjectListSchema,
+  );
+}
+
+export function createRegistrarCourseSubject(courseId: string, input: CreateModuleInput) {
+  return request(
+    `/api/v1/registrar/courses/${courseId}/subjects`,
+    { method: "POST", body: JSON.stringify(input) },
+    registrarCourseSubjectSchema,
+  );
 }
 
 export function fetchIntakes(query: IntakeListQuery) {

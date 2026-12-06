@@ -1,7 +1,10 @@
+import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  BookOpen,
   Activity,
+  BookMarked,
+  BookOpen,
+  CalendarClock,
   ClipboardCheck,
   ClipboardList,
   GraduationCap,
@@ -11,17 +14,14 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
-  Users,
-  CalendarClock,
-  BookMarked,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
-import { hasAnyRole, roleLabels } from "../lib/roles";
-import type { SystemRole } from "@enc/contracts";
+import { hasAnyRole } from "../lib/roles";
 
 const baseNavigation: Array<{
   label: string;
@@ -33,13 +33,28 @@ const baseNavigation: Array<{
     label: "Dashboard",
     to: "/",
     icon: LayoutDashboard,
-    roles: ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"],
+    roles: [
+      "SYSTEM_ADMIN",
+      "ACADEMIC_REGISTRAR",
+      "EXAM_OFFICER",
+      "COMMAND_VIEWER",
+      "INSTRUCTOR",
+      "STUDENT",
+      "ADMIN",
+    ],
   },
   {
     label: "Courses",
     to: "/courses",
     icon: BookOpen,
-    roles: ["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"],
+    roles: [
+      "ACADEMIC_REGISTRAR",
+      "EXAM_OFFICER",
+      "COMMAND_VIEWER",
+      "INSTRUCTOR",
+      "STUDENT",
+      "ADMIN",
+    ],
   },
   {
     label: "Assignments",
@@ -80,11 +95,48 @@ const adminNavigation = [
 ] as const;
 
 const registrarNavigation = [
-  { label: "Registrar Dashboard", to: "/registrar", icon: LayoutDashboard, permission: "intake:read" as const },
-  { label: "Intakes", to: "/registrar/intakes", icon: BookMarked, permission: "intake:read" as const },
-  { label: "Enrollments", to: "/registrar/enrollments", icon: UserCheck, permission: "enrollment:manage" as const },
-  { label: "Instructor Assignments", to: "/registrar/assignments", icon: ClipboardList, permission: "course:structure_read" as const },
-  { label: "Exam Schedule", to: "/registrar/exam-schedule", icon: CalendarClock, permission: "exam:schedule" as const },
+  {
+    label: "Registrar Dashboard",
+    to: "/registrar",
+    icon: LayoutDashboard,
+    permission: "intake:read" as const,
+  },
+  {
+    label: "Student Registration",
+    to: "/registrar/students",
+    icon: Users,
+    permission: "candidate:register" as const,
+  },
+  {
+    label: "Promotional Courses & Subjects",
+    to: "/registrar/courses",
+    icon: BookOpen,
+    permission: "course:structure_manage" as const,
+  },
+  {
+    label: "Intakes",
+    to: "/registrar/intakes",
+    icon: BookMarked,
+    permission: "intake:read" as const,
+  },
+  {
+    label: "Enrollments",
+    to: "/registrar/enrollments",
+    icon: UserCheck,
+    permission: "enrollment:manage" as const,
+  },
+  {
+    label: "Instructor Assignments",
+    to: "/registrar/assignments",
+    icon: ClipboardList,
+    permission: "course:structure_read" as const,
+  },
+  {
+    label: "Exam Schedule",
+    to: "/registrar/exam-schedule",
+    icon: CalendarClock,
+    permission: "exam:schedule" as const,
+  },
 ] as const;
 
 function getInitials(name: string): string {

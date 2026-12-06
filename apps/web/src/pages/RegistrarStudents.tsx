@@ -1,0 +1,303 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Search, UserRoundPlus } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import { fetchRegistrarStudents, registerRegistrarStudent } from "../lib/api";
+
+const pageSize = 25;
+
+export function RegistrarStudents() {
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [serviceNumber, setServiceNumber] = useState("");
+  const [rank, setRank] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  const students = useQuery({
+    queryKey: ["registrar", "students", debouncedSearch, page],
+    queryFn: () =>
+      fetchRegistrarStudents({
+        q: debouncedSearch || undefined,
+        page,
+        pageSize,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  const register = useMutation({
+    mutationFn: registerRegistrarStudent,
+    onSuccess: async (student) => {
+      setServiceNumber("");
+      setRank("");
+      setDisplayName("");
+      setEmail("");
+      setPhone("");
+      setNotice(`${student.displayName} registered. System Admin activation is still required.`);
+      setPage(1);
+      await queryClient.invalidateQueries({ queryKey: ["registrar", "students"] });
+    },
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    register.mutate({
+      serviceNumber: serviceNumber.trim(),
+      rank: rank.trim(),
+      displayName: displayName.trim(),
+      email: email.trim(),
+      phone: phone.trim() || null,
+    });
+  }
+
+  const data = students.data;
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="text-sm text-navy-600">Candidate records</p>
+        <h2 className="text-2xl font-semibold text-navy-950">Student Registration</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
+          Save a candidate profile before assigning them to a promotional course. This does not
+          create login credentials; System Admin activates the account separately.
+        </p>
+      </header>
+
+      {notice ? (
+        <div
+          role="status"
+          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        >
+          {notice}
+        </div>
+      ) : null}
+
+      <section className="panel-surface">
+        <div className="border-b border-navy-200 px-5 py-4">
+          <h3 className="font-semibold">Register a candidate</h3>
+          <p className="mt-1 text-sm text-navy-600">
+            The system assigns the Student role and leaves account access pending.
+          </p>
+        </div>
+        <form onSubmit={submit} className="space-y-4 p-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="text-sm font-medium">
+              Service number
+              <input
+                required
+                maxLength={40}
+                value={serviceNumber}
+                onChange={(event) => setServiceNumber(event.target.value.toUpperCase())}
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3 font-mono uppercase"
+                autoComplete="off"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Current rank
+              <input
+                required
+                maxLength={80}
+                value={rank}
+                onChange={(event) => setRank(event.target.value)}
+                placeholder="e.g. AB1"
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Full name
+              <input
+                required
+                maxLength={120}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                autoComplete="name"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Email
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                autoComplete="email"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Phone <span className="font-normal text-navy-500">(optional)</span>
+              <input
+                type="tel"
+                maxLength={40}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                autoComplete="tel"
+              />
+            </label>
+          </div>
+
+          {register.isError ? (
+            <div
+              role="alert"
+              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
+              {register.error instanceof Error
+                ? register.error.message
+                : "Could not register candidate."}
+            </div>
+          ) : null}
+
+          <div className="flex justify-end border-t border-navy-100 pt-4">
+            <button
+              type="submit"
+              disabled={register.isPending}
+              className="inline-flex min-h-11 items-center gap-2 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <UserRoundPlus aria-hidden="true" className="size-4" />
+              {register.isPending ? "Saving profile..." : "Register candidate"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="panel-surface overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-5 py-4">
+          <div>
+            <h3 className="font-semibold">Candidate directory</h3>
+            <p className="mt-1 text-sm text-navy-600">Profiles available for intake enrollment.</p>
+          </div>
+          <label className="relative w-full sm:max-w-sm">
+            <span className="sr-only">Search candidates</span>
+            <Search aria-hidden="true" className="absolute left-3 top-3 size-4 text-navy-500" />
+            <input
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search service number, name, or email"
+              className="min-h-10 w-full border border-navy-300 pl-9 pr-3 text-sm"
+            />
+          </label>
+        </div>
+
+        {students.isLoading ? (
+          <div role="status" aria-label="Loading candidate directory" className="space-y-2 p-5">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-12 animate-pulse bg-slate-100" />
+            ))}
+          </div>
+        ) : students.isError ? (
+          <div role="alert" className="px-5 py-10 text-center text-sm text-red-800">
+            <p>Unable to load candidate records.</p>
+            <button
+              type="button"
+              onClick={() => void students.refetch()}
+              className="mt-2 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        ) : data?.items.length ? (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-navy-50 text-xs uppercase text-navy-600">
+                  <tr>
+                    <th className="px-4 py-3">Service No.</th>
+                    <th className="px-4 py-3">Rank &amp; full name</th>
+                    <th className="px-4 py-3">Contact</th>
+                    <th className="px-4 py-3">Account access</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-navy-100">
+                  {data.items.map((student) => (
+                    <tr key={student.id}>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums">
+                        {student.serviceNumber ?? "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {student.rank ? `${student.rank} ` : ""}
+                        {student.displayName}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p>{student.email}</p>
+                        {student.phone ? (
+                          <p className="text-xs text-navy-500">{student.phone}</p>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        {student.status === "PENDING" ? (
+                          <span className="inline-flex border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900">
+                            Pending activation
+                          </span>
+                        ) : (
+                          <span className="inline-flex border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900">
+                            Active
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center justify-between border-t border-navy-100 px-5 py-3">
+              <span className="text-xs text-navy-600 tabular-nums">{data.total} candidates</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1 || students.isFetching}
+                  onClick={() => setPage((current) => current - 1)}
+                  aria-label="Previous page"
+                  className="grid size-9 place-items-center border border-navy-300 disabled:opacity-40"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-4" />
+                </button>
+                <span className="text-xs tabular-nums">
+                  {page} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={page >= totalPages || students.isFetching}
+                  onClick={() => setPage((current) => current + 1)}
+                  aria-label="Next page"
+                  className="grid size-9 place-items-center border border-navy-300 disabled:opacity-40"
+                >
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="px-5 py-12 text-center">
+            <p className="font-semibold text-navy-900">No candidate profiles found</p>
+            <p className="mt-1 text-sm text-navy-600">
+              Register a candidate above or clear the search filter.
+            </p>
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="mt-3 text-sm font-semibold underline"
+              >
+                Clear search
+              </button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

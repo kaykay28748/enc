@@ -1,6 +1,5 @@
 import type {
   AccountStatus,
-  AdminUserImportInput,
   CreateAdminUserInput,
   SystemRole,
   UpdateAdminUserInput,
@@ -144,7 +143,7 @@ export function AdminUsers() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<AssignableRole | "">("");
   const [statusFilter, setStatusFilter] = useState<AccountStatus | "">(
-    initialStatus === "ACTIVE" || initialStatus === "SUSPENDED" || initialStatus === "TRANSFERRED"
+    initialStatus === "PENDING" || initialStatus === "ACTIVE" || initialStatus === "SUSPENDED" || initialStatus === "TRANSFERRED"
       ? initialStatus
       : "",
   );
@@ -237,7 +236,11 @@ export function AdminUsers() {
     },
   });
   const updateStatus = useMutation({
-    mutationFn: ({ userId, status, reason }: { userId: string; status: AccountStatus; reason: string }) =>
+    mutationFn: ({ userId, status, reason }: {
+      userId: string;
+      status: Exclude<AccountStatus, "PENDING">;
+      reason: string;
+    }) =>
       changeAdminUserStatus(userId, { status, reason }),
     onSuccess: async () => {
       await refresh();
@@ -458,7 +461,7 @@ export function AdminUsers() {
           </select>
           <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as AccountStatus | ""); setPage(1); }} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">
             <option value="">All statuses</option>
-            <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
+            <option value="PENDING">Pending activation</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
           </select>
           {filtersActive ? <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-sm font-medium text-[#0F2744] underline">Clear Filters</button> : null}
           <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -495,19 +498,25 @@ export function AdminUsers() {
                     const locked = Boolean(user.locked && status === "ACTIVE");
                     const statusLabel = locked
                       ? "Locked"
-                      : status === "ACTIVE"
+                      : status === "PENDING"
+                        ? "Pending activation"
+                        : status === "ACTIVE"
                         ? "Active"
                         : status === "SUSPENDED"
                           ? "Suspended"
                           : "Transferred";
                     const statusTone = locked || status === "SUSPENDED"
                       ? "text-red-800"
-                      : status === "ACTIVE"
+                      : status === "PENDING"
+                        ? "text-amber-900"
+                        : status === "ACTIVE"
                         ? "text-emerald-800"
                         : "text-slate-700";
                     const statusDotTone = locked || status === "SUSPENDED"
                       ? "bg-red-600"
-                      : status === "ACTIVE"
+                      : status === "PENDING"
+                        ? "bg-amber-500"
+                        : status === "ACTIVE"
                         ? "bg-emerald-600"
                         : "bg-slate-500";
                     return (
@@ -865,16 +874,17 @@ function StatusDialog({
   user: AdminUser;
   pending: boolean;
   onClose: () => void;
-  onSubmit: (status: AccountStatus, reason: string) => void;
+  onSubmit: (status: Exclude<AccountStatus, "PENDING">, reason: string) => void;
 }) {
   const [status, setStatus] = useState<AccountStatus>(accountStatus(user));
   const [reason, setReason] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   return (
     <Dialog title={`Account status — ${user.displayName}`} onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); onSubmit(status, reason); }} className="space-y-4">
+      <form onSubmit={(event) => { event.preventDefault(); if (status !== "PENDING") onSubmit(status, reason); }} className="space-y-4">
         <label className="block text-sm font-medium">Status
           <select value={status} onChange={(event) => setStatus(event.target.value as AccountStatus)} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+            {status === "PENDING" ? <option value="PENDING" disabled>Pending activation</option> : null}
             <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
           </select>
         </label>

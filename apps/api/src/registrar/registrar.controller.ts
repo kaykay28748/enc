@@ -1,11 +1,16 @@
 import {
   type AuthUser,
+  type Course,
   type CreateExamScheduleInput,
   type CreateIntakeEnrollmentsInput,
   type CreateIntakeInput,
+  type CreateModuleInput,
+  type CreateTermInput,
   createExamScheduleSchema,
   createIntakeEnrollmentsSchema,
   createIntakeSchema,
+  createModuleSchema,
+  createTermSchema,
   type EligibleCandidateList,
   type EligibleCandidateQuery,
   type EligibleInstructorList,
@@ -23,10 +28,20 @@ import {
   type IntakeServiceNumberValidationList,
   intakeEnrollmentListQuerySchema,
   intakeListQuerySchema,
+  type RegistrarCourseCreateInput,
+  type RegistrarCourseSubject,
+  type RegistrarCourseSubjectList,
+  registrarCourseCreateSchema,
+  type RegistrarStudentCreateInput,
+  type RegistrarStudentListQuery,
+  registrarStudentCreateSchema,
+  registrarStudentListQuerySchema,
   type RegistrarSummary,
   type ReplaceModuleInstructorsInput,
   replaceModuleInstructorsSchema,
   type SchedulableExamList,
+  type Term,
+  type UserList,
   type UpdateExamScheduleInput,
   type UpdateIntakeEnrollmentInput,
   type UpdateIntakeInput,
@@ -52,18 +67,85 @@ import { ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
+import { TermsService } from "../terms/terms.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
 @ApiTags("registrar")
 @Controller("registrar")
 export class RegistrarController {
-  constructor(@Inject(RegistrarService) private readonly registrarService: RegistrarService) {}
+  constructor(
+    @Inject(RegistrarService) private readonly registrarService: RegistrarService,
+    @Inject(TermsService) private readonly termsService: TermsService,
+  ) {}
 
   @Get("summary")
   @RequirePermissions("intake:read")
   @ApiOkResponse({ description: "Returns registrar dashboard counts and upcoming exams." })
   summary(): Promise<RegistrarSummary> {
     return this.registrarService.summary();
+  }
+
+  @Get("students")
+  @RequirePermissions("candidate:register")
+  @ApiOkResponse({ description: "Lists candidate profiles for academic registration." })
+  listStudents(
+    @Query(new ZodValidationPipe(registrarStudentListQuerySchema))
+    query: RegistrarStudentListQuery,
+  ): Promise<UserList> {
+    return this.registrarService.listStudents(query);
+  }
+
+  @Post("students")
+  @RequirePermissions("candidate:register")
+  @ApiCreatedResponse({ description: "Registers a candidate profile pending account activation." })
+  registerStudent(
+    @CurrentUser() actor: AuthUser,
+    @Body(new ZodValidationPipe(registrarStudentCreateSchema))
+    input: RegistrarStudentCreateInput,
+  ): Promise<AuthUser> {
+    return this.registrarService.registerStudent(actor, input);
+  }
+
+  @Post("terms")
+  @RequirePermissions("term:create")
+  @ApiCreatedResponse({ description: "Creates an academic term for promotional courses." })
+  createTerm(
+    @CurrentUser() actor: AuthUser,
+    @Body(new ZodValidationPipe(createTermSchema)) input: CreateTermInput,
+  ): Promise<Term> {
+    return this.termsService.create(actor, input);
+  }
+
+  @Post("courses")
+  @RequirePermissions("course:structure_manage")
+  @ApiCreatedResponse({ description: "Creates a promotional course." })
+  createCourse(
+    @CurrentUser() actor: AuthUser,
+    @Body(new ZodValidationPipe(registrarCourseCreateSchema))
+    input: RegistrarCourseCreateInput,
+  ): Promise<Course> {
+    return this.registrarService.createPromotionalCourse(actor, input);
+  }
+
+  @Get("courses/:courseId/subjects")
+  @RequirePermissions("course:structure_read")
+  @ApiOkResponse({ description: "Lists subjects or programmes attached to a course." })
+  listCourseSubjects(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<RegistrarCourseSubjectList> {
+    return this.registrarService.listCourseSubjects(courseId);
+  }
+
+  @Post("courses/:courseId/subjects")
+  @RequirePermissions("course:structure_manage")
+  @ApiCreatedResponse({ description: "Adds a subject or programme to a promotional course." })
+  createCourseSubject(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createModuleSchema)) input: CreateModuleInput,
+  ): Promise<RegistrarCourseSubject> {
+    return this.registrarService.createCourseSubject(actor, courseId, input);
   }
 
   @Get("instructors")
