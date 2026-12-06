@@ -32,6 +32,18 @@ enum EnrollmentStatus {
   INACTIVE
 }
 
+enum IntakeStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum ExamLockStatus {
+  DRAFT
+  APPROVED_LOCKED
+}
+
 enum ContentStatus {
   DRAFT
   PUBLISHED
@@ -52,34 +64,35 @@ enum AttemptStatus {
 }
 
 model User {
-  id          String     @id @default(uuid()) @db.Uuid
-  email       String     @unique
-  displayName String
-  serviceNumber String?  @unique
-  rank        String?
-  phone       String?
-  systemRole  SystemRole @default(STUDENT) // legacy primary role (kept for backward compatibility)
-  ssoSubject  String?    @unique
-  isActive    Boolean    @default(true)
-  accountStatus AccountStatus @default(ACTIVE)
-  passwordHash String?
-  passwordSalt String?
-  failedLoginAttempts Int @default(0)
-  lockedUntil DateTime?
-  lastLoginAt DateTime?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id                  String        @id @default(uuid()) @db.Uuid
+  email               String        @unique
+  displayName         String
+  serviceNumber       String?       @unique
+  rank                String?
+  phone               String?
+  systemRole          SystemRole    @default(STUDENT) // legacy primary role (kept for backward compatibility)
+  ssoSubject          String?       @unique
+  isActive            Boolean       @default(true)
+  accountStatus       AccountStatus @default(ACTIVE)
+  passwordHash        String?
+  passwordSalt        String?
+  failedLoginAttempts Int           @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
-  taughtCourses      Course[]            @relation("CourseInstructor")
+  taughtCourses      Course[]                 @relation("CourseInstructor")
   enrollments        Enrollment[]
   userRoles          UserRole[]
-  submissions        Submission[]        @relation("SubmissionStudent")
-  assessmentAttempts AssessmentAttempt[] @relation("AssessmentAttemptStudent")
-  grades             Grade[]             @relation("GradeStudent")
-  gradedGrades       Grade[]             @relation("GradeGrader")
-  announcements      Announcement[]      @relation("AnnouncementAuthor")
-  auditEvents        AuditEvent[]        @relation("AuditActor")
+  submissions        Submission[]             @relation("SubmissionStudent")
+  assessmentAttempts AssessmentAttempt[]      @relation("AssessmentAttemptStudent")
+  grades             Grade[]                  @relation("GradeStudent")
+  gradedGrades       Grade[]                  @relation("GradeGrader")
+  announcements      Announcement[]           @relation("AnnouncementAuthor")
+  auditEvents        AuditEvent[]             @relation("AuditActor")
   systemBackups      SystemBackup[]
+  assignedModules    IntakeModuleInstructor[]
 }
 
 model UserRole {
@@ -130,6 +143,7 @@ model Course {
   questionPools QuestionPool[]
   gradebook     GradebookItem[]
   announcements Announcement[]
+  intakes       Intake[]
 
   @@index([termId])
   @@index([instructorId])
@@ -177,8 +191,9 @@ model Module {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  course  Course   @relation(fields: [courseId], references: [id])
-  lessons Lesson[]
+  course                Course                   @relation(fields: [courseId], references: [id])
+  lessons               Lesson[]
+  instructorAssignments IntakeModuleInstructor[]
 
   @@unique([courseId, position])
 }
@@ -228,16 +243,16 @@ model Submission {
 }
 
 model GradebookItem {
-  id           String   @id @default(uuid()) @db.Uuid
-  courseId     String   @db.Uuid
-  assignmentId String?  @unique @db.Uuid
-  assessmentId String?  @unique @db.Uuid
-  title        String
-  points       Int      @default(100)
-  position     Int
-  releasedToStudents Boolean @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String   @id @default(uuid()) @db.Uuid
+  courseId           String   @db.Uuid
+  assignmentId       String?  @unique @db.Uuid
+  assessmentId       String?  @unique @db.Uuid
+  title              String
+  points             Int      @default(100)
+  position           Int
+  releasedToStudents Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   course     Course      @relation(fields: [courseId], references: [id])
   assignment Assignment? @relation(fields: [assignmentId], references: [id])
@@ -265,38 +280,94 @@ model Grade {
 }
 
 model Assessment {
-  id              String        @id @default(uuid()) @db.Uuid
-  courseId        String        @db.Uuid
-  title           String
-  instructions    String?       @db.Text
-  status          ContentStatus @default(DRAFT)
-  availableAt     DateTime?
-  dueAt           DateTime?
+  id               String        @id @default(uuid()) @db.Uuid
+  courseId         String        @db.Uuid
+  title            String
+  instructions     String?       @db.Text
+  status           ContentStatus @default(DRAFT)
+  availableAt      DateTime?
+  dueAt            DateTime?
   timeLimitMinutes Int?
-  attemptsAllowed Int           @default(1)
-  points          Int           @default(100)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  attemptsAllowed  Int           @default(1)
+  points           Int           @default(100)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  course        Course              @relation(fields: [courseId], references: [id])
+  course        Course               @relation(fields: [courseId], references: [id])
   questions     AssessmentQuestion[]
   attempts      AssessmentAttempt[]
   gradebookItem GradebookItem?
+  examSchedules ExamSchedule[]
 
   @@index([courseId, status])
 }
 
+model Intake {
+  id        String       @id @default(uuid()) @db.Uuid
+  courseId  String       @db.Uuid
+  code      String       @unique
+  name      String
+  startsAt  DateTime
+  endsAt    DateTime
+  capacity  Int
+  status    IntakeStatus @default(UPCOMING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  course            Course                   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  moduleInstructors IntakeModuleInstructor[]
+  examSchedules     ExamSchedule[]
+
+  @@index([courseId, status])
+  @@index([status, startsAt])
+}
+
+model IntakeModuleInstructor {
+  id           String   @id @default(uuid()) @db.Uuid
+  intakeId     String   @db.Uuid
+  moduleId     String   @db.Uuid
+  instructorId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  intake     Intake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  module     Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  instructor User   @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+
+  @@unique([intakeId, moduleId, instructorId])
+  @@index([moduleId, intakeId])
+  @@index([instructorId, intakeId])
+}
+
+model ExamSchedule {
+  id              String         @id @default(uuid()) @db.Uuid
+  intakeId        String         @db.Uuid
+  assessmentId    String         @db.Uuid
+  startAt         DateTime
+  endAt           DateTime
+  durationMinutes Int
+  venue           String
+  lockStatus      ExamLockStatus @default(DRAFT)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  intake     Intake     @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  @@unique([intakeId, assessmentId])
+  @@index([intakeId, startAt, endAt])
+}
+
 model AssessmentQuestion {
-  id           String       @id @default(uuid()) @db.Uuid
-  assessmentId String       @db.Uuid
-  type         QuestionType
-  prompt       String       @db.Text
-  options      Json?
+  id            String       @id @default(uuid()) @db.Uuid
+  assessmentId  String       @db.Uuid
+  type          QuestionType
+  prompt        String       @db.Text
+  options       Json?
   correctAnswer Json?
-  points       Int          @default(1)
-  position     Int
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  points        Int          @default(1)
+  position      Int
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   assessment Assessment      @relation(fields: [assessmentId], references: [id])
   answers    AttemptAnswer[]
@@ -311,7 +382,7 @@ model QuestionPool {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  course    Course               @relation(fields: [courseId], references: [id])
+  course    Course                 @relation(fields: [courseId], references: [id])
   questions QuestionBankQuestion[]
 
   @@unique([courseId, name])
@@ -364,7 +435,7 @@ model AttemptAnswer {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  attempt  AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  attempt  AssessmentAttempt  @relation(fields: [attemptId], references: [id])
   question AssessmentQuestion @relation(fields: [questionId], references: [id])
 
   @@unique([attemptId, questionId])

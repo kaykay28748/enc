@@ -11,6 +11,7 @@ import { EnrollmentsModule } from "./enrollments/enrollments.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { RedisModule } from "./redis/redis.module.js";
+import { RegistrarModule } from "./registrar/registrar.module.js";
 import { SectionsModule } from "./sections/sections.module.js";
 import { TermsModule } from "./terms/terms.module.js";
 import { UsersModule } from "./users/users.module.js";
@@ -27,6 +28,7 @@ import { UsersModule } from "./users/users.module.js";
     RedisModule,
     AuthModule,
     AdminModule,
+    RegistrarModule,
     UsersModule,
     TermsModule,
     CoursesModule,

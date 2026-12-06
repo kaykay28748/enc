@@ -36,3 +36,40 @@ describe("SYSTEM_ADMIN permissions", () => {
     expect(hasPermission("ADMIN", "grade:override")).toBe(true);
   });
 });
+
+describe("ACADEMIC_REGISTRAR permissions", () => {
+  const permissions = permissionsForRoles(["ACADEMIC_REGISTRAR"]);
+
+  it("grants only the registrar workspace permissions", () => {
+    expect([...permissions].sort()).toEqual(
+      [
+        "intake:read",
+        "intake:create",
+        "intake:update",
+        "course:structure_read",
+        "enrollment:manage",
+        "instructor:assign",
+        "exam:schedule",
+        "attendance:read",
+      ].sort(),
+    );
+  });
+
+  it("does not grant system administration, exam content, grading, or audit access", () => {
+    for (const permission of [
+      "user:read",
+      "user:create",
+      "auth:reset_credentials",
+      "course:manage",
+      "content:read",
+      "assessment:read",
+      "assessment:manage",
+      "grade:read",
+      "grade:manage",
+      "audit:read",
+      "system:health_read",
+    ] as const) {
+      expect(hasPermission("ACADEMIC_REGISTRAR", permission)).toBe(false);
+    }
+  });
+});

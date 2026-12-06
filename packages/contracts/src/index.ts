@@ -40,7 +40,14 @@ export const permissionSchema = z.enum([
   "role:assign",
   "cohort:read",
   "cohort:manage",
+  "intake:read",
+  "intake:create",
+  "intake:update",
   "enrollment:manage",
+  "course:structure_read",
+  "instructor:assign",
+  "exam:schedule",
+  "attendance:read",
   "course:read",
   "course:manage",
   "content:read",
@@ -99,12 +106,14 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "system:backup_trigger",
   ],
   ACADEMIC_REGISTRAR: [
-    "user:read",
-    "cohort:read",
-    "cohort:manage",
+    "intake:read",
+    "intake:create",
+    "intake:update",
     "enrollment:manage",
-    "course:read",
-    "course:manage",
+    "course:structure_read",
+    "instructor:assign",
+    "exam:schedule",
+    "attendance:read",
   ],
   EXAM_OFFICER: [
     "course:read",
@@ -684,6 +693,95 @@ export const moduleListSchema = z.object({
 });
 
 export type ModuleList = z.infer<typeof moduleListSchema>;
+
+export const intakeStatusSchema = z.enum(["UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED"]);
+export type IntakeStatus = z.infer<typeof intakeStatusSchema>;
+
+export const intakeAssignmentsSchema = z.object({
+  intake: z.object({
+    id: z.string().uuid(),
+    code: z.string().min(1),
+    name: z.string().min(1),
+    status: intakeStatusSchema,
+    course: z.object({
+      id: z.string().uuid(),
+      code: z.string().min(1),
+      title: z.string().min(1),
+    }),
+  }),
+  modules: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string().min(1),
+      position: z.number().int().nonnegative(),
+      instructors: z.array(
+        z.object({
+          id: z.string().uuid(),
+          displayName: z.string().min(1),
+          rank: z.string().nullable(),
+          serviceNumber: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type IntakeAssignments = z.infer<typeof intakeAssignmentsSchema>;
+
+export const replaceModuleInstructorsSchema = z
+  .object({
+    instructorIds: z.array(z.string().uuid()).max(20),
+  })
+  .strict()
+  .refine((value) => new Set(value.instructorIds).size === value.instructorIds.length, {
+    message: "Instructor IDs must be unique.",
+    path: ["instructorIds"],
+  });
+export type ReplaceModuleInstructorsInput = z.infer<typeof replaceModuleInstructorsSchema>;
+
+export const examLockStatusSchema = z.enum(["DRAFT", "APPROVED_LOCKED"]);
+export type ExamLockStatus = z.infer<typeof examLockStatusSchema>;
+
+export const examScheduleSchema = z.object({
+  id: z.string().uuid(),
+  assessmentId: z.string().uuid(),
+  examTitle: z.string().min(1),
+  intake: z.object({
+    id: z.string().uuid(),
+    code: z.string().min(1),
+    name: z.string().min(1),
+    status: intakeStatusSchema,
+  }),
+  course: z.object({
+    code: z.string().min(1),
+    title: z.string().min(1),
+  }),
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime(),
+  durationMinutes: z.number().int().positive(),
+  venue: z.string().min(1),
+  lockStatus: examLockStatusSchema,
+  hasConflict: z.boolean(),
+  conflictsWith: z.array(z.string().uuid()),
+});
+export type ExamSchedule = z.infer<typeof examScheduleSchema>;
+
+export const examScheduleListSchema = z.object({ items: z.array(examScheduleSchema) });
+export type ExamScheduleList = z.infer<typeof examScheduleListSchema>;
+
+export const updateExamScheduleSchema = z
+  .object({
+    startAt: z.string().datetime({ offset: true }),
+    endAt: z.string().datetime({ offset: true }),
+    durationMinutes: z.coerce.number().int().min(1).max(1440),
+    venue: z.string().trim().min(1).max(200),
+    reason: z.string().trim().min(1).max(1000).optional(),
+  })
+  .strict()
+  .refine((value) => new Date(value.endAt) > new Date(value.startAt), {
+    message: "End date must be after start date.",
+    path: ["endAt"],
+  });
+export type UpdateExamScheduleInput = z.infer<typeof updateExamScheduleSchema>;
 
 export const createModuleSchema = z.object({
   title: z.string().trim().min(1).max(160),
