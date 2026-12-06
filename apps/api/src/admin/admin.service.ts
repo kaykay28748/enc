@@ -587,16 +587,23 @@ export class AdminService {
 
   private async getServices(): Promise<SystemHealth["services"]> {
     const database = this.measure("PostgreSQL", async () => {
-      await this.prisma.$queryRaw`SELECT 1`;
+      const rows = await this.prisma.$queryRaw<Array<{ uptimeSeconds: number }>>`
+        SELECT EXTRACT(EPOCH FROM (now() - pg_postmaster_start_time()))::int AS "uptimeSeconds"
+      `;
+      return rows[0]?.uptimeSeconds ?? null;
     });
     const redis = this.measure("Redis", async () => {
       if (this.redis.status === "wait") await this.redis.connect();
       await this.redis.ping();
+      const info = await this.redis.info("server");
+      const match = info.match(/(?:^|\r\n)uptime_in_seconds:(\d+)/);
+      return match ? Number(match[1]) : null;
     });
     const storage: SystemHealth["services"][number] = {
       name: "File Storage",
-      status: this.config.get<string>("S3_BUCKET") ? "UNAVAILABLE" : "UNAVAILABLE",
+      status: "UNAVAILABLE",
       latencyMs: null,
+      uptimeSeconds: null,
       detail: this.config.get<string>("S3_BUCKET")
         ? "Object-storage health checks are not configured."
         : "No file storage provider is configured.",
@@ -605,6 +612,7 @@ export class AdminService {
       name: "Offline Sync Queue",
       status: "UNAVAILABLE",
       latencyMs: null,
+      uptimeSeconds: null,
       detail: "Offline sync is not configured in this deployment.",
     };
     return Promise.all([database, redis]).then((results) => [...results, storage, syncQueue]);
@@ -612,18 +620,19 @@ export class AdminService {
 
   private async measure(
     name: string,
-    check: () => Promise<unknown>,
+    check: () => Promise<number | null>,
   ): Promise<SystemHealth["services"][number]> {
     const started = Date.now();
     try {
-      await check();
-      return { name, status: "ONLINE", latencyMs: Date.now() - started, detail: null };
+      const uptimeSeconds = await check();
+      return { name, status: "ONLINE", latencyMs: Date.now() - started, uptimeSeconds, detail: null };
     } catch (error) {
       this.logger.warn(`${name} health check failed: ${(error as Error).message}`);
       return {
         name,
         status: "OFFLINE",
         latencyMs: Date.now() - started,
+        uptimeSeconds: null,
         detail: error instanceof Error ? error.message : "Health check failed.",
       };
     }

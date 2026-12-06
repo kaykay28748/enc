@@ -66,13 +66,17 @@ export class AuthService {
 
     const valid = await verifyPassword(input.password, user.passwordSalt, user.passwordHash);
     if (!valid) {
-      const failedLoginAttempts = user.failedLoginAttempts + 1;
-      const lockedUntil =
-        failedLoginAttempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
-      await this.prisma.user.update({
+      const updatedFailure = await this.prisma.user.update({
         where: { id: user.id },
-        data: { failedLoginAttempts, lockedUntil },
+        data: { failedLoginAttempts: { increment: 1 } },
+        select: { failedLoginAttempts: true },
       });
+      if (updatedFailure.failedLoginAttempts >= 5) {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { lockedUntil: new Date(now.getTime() + 15 * 60 * 1000) },
+        });
+      }
       await this.recordAuthFailure(user.id, resolveUserRoles(user)[0] ?? user.systemRole);
       throw new UnauthorizedException("Email or password is incorrect.");
     }
@@ -246,7 +250,6 @@ export class AuthService {
         data: {
           actorId: userId,
           actorRole,
-          actorRole,
           action: "auth.login",
           entityType: "User",
           entityId: userId,
@@ -263,6 +266,7 @@ export class AuthService {
       await this.prisma.auditEvent.create({
         data: {
           actorId: userId,
+          actorRole,
           action: "auth.login_failed",
           entityType: "User",
           entityId: userId,

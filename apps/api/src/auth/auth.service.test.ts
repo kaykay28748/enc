@@ -99,6 +99,7 @@ describe("AuthService", () => {
         systemRole: "INSTRUCTOR",
         isActive: true,
       }),
+      include: { userRoles: { select: { role: true } } },
     });
     expect(sessions.create).toHaveBeenCalledWith(user.id);
     expect(result.user).toMatchObject({

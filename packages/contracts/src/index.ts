@@ -155,6 +155,7 @@ export const authUserSchema = z.object({
   rank: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
+  locked: z.boolean().optional(),
   lastLoginAt: z.string().nullable(),
 });
 
@@ -330,6 +331,7 @@ export const serviceHealthSchema = z.object({
   name: z.string(),
   status: z.enum(["ONLINE", "DEGRADED", "OFFLINE", "UNAVAILABLE"]),
   latencyMs: z.number().nonnegative().nullable(),
+  uptimeSeconds: z.number().nonnegative().nullable(),
   detail: z.string().nullable(),
 });
 export type ServiceHealth = z.infer<typeof serviceHealthSchema>;

@@ -164,6 +164,7 @@ export function AdminUsers() {
   const [localImportErrors, setLocalImportErrors] = useState<Array<{ row: number; message: string }>>([]);
   const [importPreviewRows, setImportPreviewRows] = useState<Array<{ row: number; serviceNumber: string; displayName: string; roles: string[] }>>([]);
   const [validationReady, setValidationReady] = useState(false);
+  const [importAcknowledged, setImportAcknowledged] = useState(false);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -304,6 +305,7 @@ export function AdminUsers() {
   }
 
   function handleCsvFile(file: File) {
+    setImportAcknowledged(false);
     setImportRows([]);
     setImportRowErrors([]);
     setImportSourceRows([]);
@@ -390,6 +392,10 @@ export function AdminUsers() {
     const form = new FormData(event.currentTarget);
     const chosenRoles = form.getAll("roles").map(String) as AssignableRole[];
     const reason = String(form.get("reason") || "").trim();
+    if (!chosenRoles.length) {
+      setNotice("Select at least one role.");
+      return;
+    }
     if (chosenRoles.includes("SYSTEM_ADMIN") && !reason) {
       setNotice("Enter a reason when assigning the System Admin role.");
       return;
@@ -485,6 +491,8 @@ export function AdminUsers() {
                   {users.data?.items.map((user) => {
                     const self = user.id === currentUser?.id;
                     const status = accountStatus(user);
+                    const locked = Boolean(user.locked && status === "ACTIVE");
+                    const statusLabel = locked ? "LOCKED" : status;
                     return (
                       <tr key={user.id} className="hover:bg-slate-50">
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-700">{user.serviceNumber ?? "—"}</td>
@@ -502,9 +510,9 @@ export function AdminUsers() {
                           </div>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <span className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs font-medium ${status === "ACTIVE" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : status === "SUSPENDED" ? "border-red-200 bg-red-50 text-red-800" : "border-slate-300 bg-slate-100 text-slate-700"}`}>
-                            <span aria-hidden="true" className={`size-1.5 rounded-full ${status === "ACTIVE" ? "bg-emerald-600" : status === "SUSPENDED" ? "bg-red-600" : "bg-slate-500"}`} />
-                            {status}
+                          <span className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs font-medium ${locked || status === "SUSPENDED" ? "border-red-200 bg-red-50 text-red-800" : status === "ACTIVE" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-slate-100 text-slate-700"}`}>
+                            <span aria-hidden="true" className={`size-1.5 rounded-full ${locked || status === "SUSPENDED" ? "bg-red-600" : status === "ACTIVE" ? "bg-emerald-600" : "bg-slate-500"}`} />
+                            {statusLabel}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-600">{formatLastLogin(user.lastLoginAt)}</td>
@@ -559,6 +567,7 @@ export function AdminUsers() {
             <label className="block text-sm">Reason (required for System Admin role)
               <textarea name="reason" rows={2} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
             </label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1 accent-[#0F2744]" />I confirm this account creation and assigned roles are authorized.</label>
             <ModalActions onCancel={closeModal} pending={create.isPending} submitLabel="Create User" />
           </form>
         </Dialog>
@@ -643,11 +652,12 @@ export function AdminUsers() {
                 </table>
               </div>
             ) : null}
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={importAcknowledged} onChange={(event) => setImportAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this bulk account import is authorized.</label>
             <ModalActions
               onCancel={closeModal}
               pending={importUsers.isPending}
               submitLabel={`Confirm Import (${importRows.length})`}
-              disabled={!validationReady || importRowErrors.length > 0 || !importRows.length}
+              disabled={!validationReady || importRowErrors.length > 0 || !importRows.length || !importAcknowledged}
               onSubmit={() => importUsers.mutate({ users: importRows })}
             />
           </div>
@@ -665,6 +675,10 @@ export function AdminUsers() {
                 <p className="font-medium">{credential.displayName} · {credential.email}</p>
                 <code className="mt-2 block break-all rounded bg-slate-100 p-2 text-sm tabular-nums">{credential.password}</code>
                 <button type="button" onClick={() => {
+                  if (!navigator.clipboard?.writeText) {
+                    setNotice("Clipboard access is unavailable. Copy the password manually.");
+                    return;
+                  }
                   void navigator.clipboard.writeText(credential.password).then(
                     () => setNotice("Temporary password copied."),
                     () => setNotice("Could not access the clipboard. Copy the password manually."),

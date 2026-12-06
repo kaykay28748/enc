@@ -12,6 +12,7 @@ type AuthUserSource = Pick<
   | "serviceNumber"
   | "rank"
   | "phone"
+  | "lockedUntil"
   | "lastLoginAt"
 > & { userRoles?: Array<{ role: SystemRole }> };
 
@@ -39,6 +40,7 @@ export function toAuthUser(user: AuthUserSource): AuthUser {
     serviceNumber: user.serviceNumber,
     rank: user.rank,
     phone: user.phone,
+    locked: Boolean(user.lockedUntil && user.lockedUntil > new Date()),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
   };
 }

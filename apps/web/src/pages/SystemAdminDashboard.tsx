@@ -119,8 +119,11 @@ export function SystemAdminDashboard() {
       {exportLogs.isError || backup.isError ? (
         <div role="alert" className="flex items-center justify-between border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <span>{(exportLogs.error ?? backup.error) instanceof Error ? (exportLogs.error ?? backup.error)?.message : "The action failed."}</span>
-          <button type="button" className="font-semibold underline" onClick={() => { exportLogs.reset(); backup.reset(); }}>
-            Dismiss
+          <button type="button" className="font-semibold underline" onClick={() => {
+            if (backup.isError) backup.mutate();
+            else exportLogs.mutate();
+          }}>
+            Retry
           </button>
         </div>
       ) : null}

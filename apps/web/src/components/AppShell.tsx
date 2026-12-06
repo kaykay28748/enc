@@ -100,9 +100,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  const isAdminWorkspace = user?.permissions.includes("system:health_read") ?? false;
+  const isAdminWorkspace = user?.permissions?.includes("system:health_read") ?? false;
   const navigation = isAdminWorkspace
-    ? adminNavigation.filter((item) => user?.permissions.includes(item.permission))
+    ? adminNavigation.filter((item) => user?.permissions?.includes(item.permission))
     : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
     navigation.find((item) =>

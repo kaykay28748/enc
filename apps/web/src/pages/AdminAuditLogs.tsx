@@ -184,7 +184,13 @@ function AuditDrawer({ event, onClose }: { event: AuditLog; onClose: () => void 
           </dl>
           <div>
             <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Before State vs. After State</h4>
-              <button type="button" onClick={() => { void navigator.clipboard.writeText(json).then(() => setCopyState("JSON copied."), () => setCopyState("Clipboard access failed.")); }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2744] underline"><Copy aria-hidden="true" className="size-3.5" />Copy JSON</button>
+              <button type="button" onClick={() => {
+                if (!navigator.clipboard?.writeText) {
+                  setCopyState("Clipboard access is unavailable.");
+                  return;
+                }
+                void navigator.clipboard.writeText(json).then(() => setCopyState("JSON copied."), () => setCopyState("Clipboard access failed."));
+              }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2744] underline"><Copy aria-hidden="true" className="size-3.5" />Copy JSON</button>
             </div>
             {copyState ? <p role="status" className="mb-2 text-xs text-slate-600">{copyState}</p> : null}
             <div className="grid gap-3 md:grid-cols-2">

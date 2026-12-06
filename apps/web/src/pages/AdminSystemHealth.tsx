@@ -23,6 +23,14 @@ function bytes(value: number | null) {
   return `${(value / 1024 ** 2).toFixed(1)} MB`;
 }
 
+function uptime(value: number | null) {
+  if (value === null) return "Unavailable";
+  const days = Math.floor(value / 86_400);
+  const hours = Math.floor((value % 86_400) / 3_600);
+  const minutes = Math.floor((value % 3_600) / 60);
+  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
 export function AdminSystemHealth() {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
@@ -84,7 +92,7 @@ export function AdminSystemHealth() {
                   <span className={`mt-4 inline-flex rounded border px-2.5 py-1 text-xs font-semibold ${badgeColor(service.status)}`}>{service.status}</span>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div><p className="text-xs text-slate-500">Ping latency</p><p className="mt-1 font-mono tabular-nums">{service.latencyMs === null ? "—" : `${service.latencyMs} ms`}</p></div>
-                    <div><p className="text-xs text-slate-500">Availability</p><p className="mt-1 text-xs text-slate-700">{service.detail ?? (service.status === "ONLINE" ? "Responding" : "Check service configuration")}</p></div>
+                    <div><p className="text-xs text-slate-500">Uptime</p><p className="mt-1 font-mono text-xs tabular-nums">{uptime(service.uptimeSeconds)}</p></div>
                   </div>
                 </article>
               );
