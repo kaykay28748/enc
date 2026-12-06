@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+﻿import type { AuthUser } from "@enc/contracts";
 import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -14,7 +14,9 @@ const admin: AuthUser = {
   id: adminId,
   email: "admin@example.edu",
   displayName: "Admin",
-  systemRole: "ADMIN",
+  systemRole: "ADMIN" as const,
+  roles: ["ADMIN","SYSTEM_ADMIN"] as const,
+  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -23,7 +25,9 @@ const instructor: AuthUser = {
   id: instructorId,
   email: "instructor@example.edu",
   displayName: "Instructor",
-  systemRole: "INSTRUCTOR",
+  systemRole: "INSTRUCTOR" as const,
+  roles: ["INSTRUCTOR"] as const,
+  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -32,7 +36,9 @@ const student: AuthUser = {
   id: "66666666-6666-4666-8666-666666666666",
   email: "student@example.edu",
   displayName: "Student",
-  systemRole: "STUDENT",
+  systemRole: "STUDENT" as const,
+  roles: ["STUDENT"] as const,
+  permissions: ["course:read","content:read","assessment:read","grade:read"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -267,3 +273,4 @@ describe("CoursesService", () => {
     expect(prisma.course.update).not.toHaveBeenCalled();
   });
 });
+

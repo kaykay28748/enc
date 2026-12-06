@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+﻿import type { AuthUser } from "@enc/contracts";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -10,7 +10,9 @@ const actor: AuthUser = {
   id: adminId,
   email: "admin@example.edu",
   displayName: "Admin",
-  systemRole: "ADMIN",
+  systemRole: "ADMIN" as const,
+  roles: ["ADMIN","SYSTEM_ADMIN"] as const,
+  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -104,3 +106,4 @@ describe("UsersService", () => {
     ).rejects.toThrow("audit store unavailable");
   });
 });
+

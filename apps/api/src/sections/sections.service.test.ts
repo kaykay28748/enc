@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+﻿import type { AuthUser } from "@enc/contracts";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { CourseAccessService } from "../courses/course-access.service.js";
@@ -13,7 +13,9 @@ const instructor: AuthUser = {
   id: instructorId,
   email: "instructor@example.edu",
   displayName: "Instructor",
-  systemRole: "INSTRUCTOR",
+  systemRole: "INSTRUCTOR" as const,
+  roles: ["INSTRUCTOR"] as const,
+  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -114,3 +116,4 @@ describe("SectionsService", () => {
     expect(prisma.section.delete).not.toHaveBeenCalled();
   });
 });
+

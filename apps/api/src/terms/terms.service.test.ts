@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+﻿import type { AuthUser } from "@enc/contracts";
 import { ConflictException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -9,7 +9,9 @@ const admin: AuthUser = {
   id: "33333333-3333-4333-8333-333333333333",
   email: "admin@example.edu",
   displayName: "Admin",
-  systemRole: "ADMIN",
+  systemRole: "ADMIN" as const,
+  roles: ["ADMIN","SYSTEM_ADMIN"] as const,
+  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -114,3 +116,4 @@ describe("TermsService", () => {
     expect(result.archivedAt).toBeTruthy();
   });
 });
+
