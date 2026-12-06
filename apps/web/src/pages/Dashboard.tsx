@@ -1,5 +1,5 @@
 ﻿import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import {
@@ -8,6 +8,8 @@ import {
   fetchCourses,
   fetchEnrollmentSummary,
   fetchHealth,
+  fetchTerms,
+  fetchUsers,
 } from "../lib/api";
 
 type DashboardAssessment = {
@@ -50,11 +52,34 @@ function dueStatus(value: string | null) {
 export function Dashboard() {
   const { data: user } = useCurrentUser();
   const roles = user?.roles?.length ? user.roles : user?.systemRole ? [user.systemRole] : [];
-  const hasRole = (...wanted: Array<"SYSTEM_ADMIN"|"ACADEMIC_REGISTRAR"|"EXAM_OFFICER"|"COMMAND_VIEWER"|"INSTRUCTOR"|"STUDENT"|"ADMIN">) =>
-    wanted.some((r) => roles.includes(r) || (r === "SYSTEM_ADMIN" && roles.includes("ADMIN")) || (r === "ADMIN" && roles.includes("SYSTEM_ADMIN")));
-  const isStudent = hasRole("STUDENT") && !hasRole("INSTRUCTOR", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN", "COMMAND_VIEWER");
-  const isAdmin = hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "ADMIN");
-  const isCommandViewer = hasRole("COMMAND_VIEWER") && !hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT", "ADMIN");
+  const hasRole = (
+    ...wanted: Array<
+      | "SYSTEM_ADMIN"
+      | "ACADEMIC_REGISTRAR"
+      | "EXAM_OFFICER"
+      | "COMMAND_VIEWER"
+      | "INSTRUCTOR"
+      | "STUDENT"
+      | "ADMIN"
+    >
+  ) =>
+    wanted.some(
+      (r) =>
+        roles.includes(r) ||
+        (r === "SYSTEM_ADMIN" && roles.includes("ADMIN")) ||
+        (r === "ADMIN" && roles.includes("SYSTEM_ADMIN")),
+    );
+  const isSystemAdmin = hasRole("SYSTEM_ADMIN", "ADMIN");
+  const isRegistrar = hasRole("ACADEMIC_REGISTRAR");
+  const isExamOfficer = hasRole("EXAM_OFFICER");
+  const isCommandViewer =
+    hasRole("COMMAND_VIEWER") &&
+    !hasRole("INSTRUCTOR", "STUDENT", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN");
+  const isInstructor = hasRole("INSTRUCTOR");
+  const isStudent =
+    hasRole("STUDENT") &&
+    !hasRole("INSTRUCTOR", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN", "COMMAND_VIEWER");
+  const isAdmin = isSystemAdmin || isRegistrar;
 
   const health = useQuery({
     queryKey: ["health"],
@@ -68,7 +93,17 @@ export function Dashboard() {
   const enrollmentSummary = useQuery({
     queryKey: ["enrollments", "summary"],
     queryFn: fetchEnrollmentSummary,
-    enabled: hasRole("SYSTEM_ADMIN","ACADEMIC_REGISTRAR","ADMIN"),
+    enabled: hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "ADMIN"),
+  });
+  const users = useQuery({
+    queryKey: ["users", "dashboard-count"],
+    queryFn: () => fetchUsers({ page: 1, pageSize: 1 }),
+    enabled: isSystemAdmin,
+  });
+  const terms = useQuery({
+    queryKey: ["terms", "dashboard-count"],
+    queryFn: () => fetchTerms({ page: 1, pageSize: 1, includeArchived: false }),
+    enabled: isRegistrar || isCommandViewer,
   });
 
   const courseItems = courses.data?.items ?? [];
@@ -160,36 +195,35 @@ export function Dashboard() {
           banner: "border-navy-200 bg-navy-50 text-navy-700",
         };
 
-  const summary = [
-    {
-      label: isAdmin ? "Courses" : "My courses",
-      value: courses.data ? String(courses.data.total) : "-",
-      valueClass: "text-navy-900",
-      dot: null as string | null,
-    },
-    {
-      label: isAdmin ? "Active enrollments" : "Assignments due",
-      value: isAdmin
-        ? enrollmentSummary.data
-          ? String(enrollmentSummary.data.activeEnrollments)
-          : "-"
-        : upcoming.data
-          ? String(upcoming.data.assignments.length)
-          : "-",
-      valueClass: "text-navy-900",
-      dot: null as string | null,
-    },
-    {
-      label: isAdmin ? "System" : "Assessments",
-      value: isAdmin
-        ? systemStatus.label
-        : upcoming.data
-          ? String(upcoming.data.assessments.length)
-          : "-",
-      valueClass: isAdmin ? systemStatus.valueClass : "text-navy-900",
-      dot: isAdmin ? systemStatus.dot : null,
-    },
-  ];
+  const summary = isSystemAdmin
+    ? [
+        { label: "System", value: systemStatus.label, valueClass: systemStatus.valueClass, dot: systemStatus.dot as string | null },
+        { label: "Users", value: users.data ? String(users.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+        { label: "Active enrollments", value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-", valueClass: "text-navy-900", dot: null as string | null },
+      ]
+    : isRegistrar
+      ? [
+          { label: "Active terms", value: terms.data ? String(terms.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+          { label: "Courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+          { label: "Active enrollments", value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-", valueClass: "text-navy-900", dot: null as string | null },
+        ]
+      : isCommandViewer
+        ? [
+            { label: "Active terms", value: terms.data ? String(terms.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            { label: "Courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            { label: "Assessments visible", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+          ]
+        : isExamOfficer
+          ? [
+              { label: "Courses in scope", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "System", value: systemStatus.label, valueClass: systemStatus.valueClass, dot: systemStatus.dot as string | null },
+            ]
+        : [
+            { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            { label: "Assignments due", value: upcoming.data ? String(upcoming.data.assignments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+          ];
 
   const workItems = [
     ...(upcoming.data?.assessments ?? []).map((item) => ({ ...item, kind: "Assessment" as const })),
@@ -203,59 +237,70 @@ export function Dashboard() {
     })
     .slice(0, 6);
 
+  const headline = isSystemAdmin
+    ? "System administration"
+    : isRegistrar
+      ? "Intake and enrollment coordination"
+      : isExamOfficer
+        ? "Assessment oversight"
+        : isCommandViewer
+          ? "Command readiness overview"
+          : isInstructor
+            ? "Instruction workspace"
+            : "Next action";
+  const subhead = isSystemAdmin
+    ? "Monitor platform access and account readiness. Academic content and grades remain outside this role."
+    : isRegistrar
+      ? "Set up terms/courses, manage enrollments, and keep delivery schedules on track."
+      : isExamOfficer
+        ? "Review assessment activity and grading outcomes across assigned courses."
+        : isCommandViewer
+          ? "Read-only visibility into courses, assessments, and outcomes."
+          : isInstructor
+            ? "Manage course delivery, assessments, and grading from your assigned courses."
+            : resumeCourse
+              ? Continue in  - .
+              : "Your assigned courses and deadlines will appear here.";
+
   return (
     <div className="space-y-6">
       <section className="panel-surface overflow-hidden">
         <div className="flex flex-col gap-4 border-l-4 border-gold-400 px-5 py-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase">
-              {isStudent ? "Next action" : "Workspace"}
-            </p>
+            <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase">{headline}</p>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-navy-900">
-              {resumeCourse
-                ? isStudent
-                  ? `Continue: ${resumeCourse.title}`
-                  : resumeCourse.title
-                : `Welcome, ${firstName}`}
+              {resumeCourse && !isSystemAdmin ? (isStudent ? Continue:  : resumeCourse.title) : Welcome, }
             </h2>
             <p className="mt-1 max-w-[70ch] text-sm leading-6 text-navy-600">
-              {resumeCourse ? (
+              {resumeCourse && !isSystemAdmin ? (
                 <>
-                  <span className="font-mono text-xs text-navy-700 tabular-nums">
-                    {resumeCourse.code}
-                  </span>
-                  <span className="text-navy-300"> · </span>
+                  <span className="font-mono text-xs text-navy-700 tabular-nums">{resumeCourse.code}</span>
+                  <span className="text-navy-300"> - </span>
                   {resumeCourse.term.name}
-                  <span className="text-navy-300"> · </span>
+                  <span className="text-navy-300"> - </span>
                   {resumeCourse.instructor.displayName}
+                  <span className="mt-1 block">{subhead}</span>
                 </>
-              ) : isAdmin ? (
-                "Create a term and course, then manage enrollments and delivery from here."
               ) : (
-                "Your assigned courses and deadlines will appear here."
+                subhead
               )}
             </p>
           </div>
-          {resumeCourse ? (
-            <Link
-              to={`/courses/${resumeCourse.id}`}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800"
-            >
-              {isStudent ? "Continue" : "Open course"}
-              <ArrowRight aria-hidden="true" className="size-4" />
+          {isSystemAdmin ? (
+            <Link to="/admin" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+              Manage users <Users aria-hidden="true" className="size-4" />
+            </Link>
+          ) : resumeCourse ? (
+            <Link to={/courses/} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+              {isStudent ? "Continue" : "Open course"} <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           ) : (
-            <Link
-              to="/courses"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800"
-            >
-              Go to courses
-              <ArrowRight aria-hidden="true" className="size-4" />
+            <Link to="/courses" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+              Go to courses <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           )}
         </div>
       </section>
-
       <section className="panel-surface">
         <dl className="grid divide-y divide-navy-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {summary.map((item) => (
@@ -446,5 +491,7 @@ export function Dashboard() {
     </div>
   );
 }
+
+
 
 
