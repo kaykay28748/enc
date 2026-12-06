@@ -259,7 +259,7 @@ export function Dashboard() {
           : isInstructor
             ? "Manage course delivery, assessments, and grading from your assigned courses."
             : resumeCourse
-              ? Continue in  - .
+              ? `Continue in ${resumeCourse.title}.`
               : "Your assigned courses and deadlines will appear here.";
 
   return (
@@ -269,7 +269,11 @@ export function Dashboard() {
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase">{headline}</p>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-navy-900">
-              {resumeCourse && !isSystemAdmin ? (isStudent ? Continue:  : resumeCourse.title) : Welcome, }
+              {resumeCourse && !isSystemAdmin
+                ? isStudent
+                  ? `Continue: ${resumeCourse.title}`
+                  : resumeCourse.title
+                : `Welcome, ${firstName}`}
             </h2>
             <p className="mt-1 max-w-[70ch] text-sm leading-6 text-navy-600">
               {resumeCourse && !isSystemAdmin ? (
@@ -291,7 +295,7 @@ export function Dashboard() {
               Manage users <Users aria-hidden="true" className="size-4" />
             </Link>
           ) : resumeCourse ? (
-            <Link to={/courses/} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+            <Link to={`/courses/${resumeCourse.id}`} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
               {isStudent ? "Continue" : "Open course"} <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           ) : (
@@ -338,14 +342,14 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">Deadlines</h2>
-              <p className="mt-1 text-sm text-navy-600">Upcoming assignments and assessments.</p>
+              <h2 className="text-base font-semibold text-navy-900">{isCommandViewer ? "Assessment schedule" : "Deadlines"}</h2>
+              <p className="mt-1 text-sm text-navy-600">{isCommandViewer ? "Upcoming published assessments across visible courses." : "Upcoming work across assigned courses."}</p>
             </div>
             <Link
-              to="/assignments"
+              to={isRegistrar || isExamOfficer ? "/quizzes" : "/assignments"}
               className="text-sm font-medium text-navy-700 hover:text-navy-900 hover:underline"
             >
-              All assignments
+              {isRegistrar || isExamOfficer ? "All assessments" : "All assignments"}
             </Link>
           </div>
 
@@ -370,9 +374,9 @@ export function Dashboard() {
             </div>
           ) : workItems.length === 0 ? (
             <div className="px-5 py-10">
-              <p className="text-sm font-medium text-navy-900">No deadlines on record</p>
+              <p className="text-sm font-medium text-navy-900">{isCommandViewer ? "No assessment schedule on record" : "No deadlines on record"}</p>
               <p className="mt-1 text-sm text-navy-600">
-                Scheduled assignments and assessments will appear here.
+                {isCommandViewer ? "Published assessment dates will appear here." : "Scheduled assignments and assessments will appear here."}
               </p>
             </div>
           ) : (
@@ -491,6 +495,9 @@ export function Dashboard() {
     </div>
   );
 }
+
+
+
 
 
 
