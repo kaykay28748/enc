@@ -37,23 +37,43 @@ const router = createBrowserRouter([
           },
           {
             path: "courses",
-            element: <Courses />,
+            element: (
+              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"]}>
+                <Courses />
+              </RequireRole>
+            ),
           },
           {
             path: "courses/:courseId",
-            element: <CourseDetail />,
+            element: (
+              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"]}>
+                <CourseDetail />
+              </RequireRole>
+            ),
           },
           {
             path: "assignments",
-            element: <Assignments />,
+            element: (
+              <RequireRole requiredRole={["INSTRUCTOR", "STUDENT"]}>
+                <Assignments />
+              </RequireRole>
+            ),
           },
           {
             path: "quizzes",
-            element: <Quizzes />,
+            element: (
+              <RequireRole requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}>
+                <Quizzes />
+              </RequireRole>
+            ),
           },
           {
             path: "gradebook",
-            element: <Gradebook />,
+            element: (
+              <RequireRole requiredRole={["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}>
+                <Gradebook />
+              </RequireRole>
+            ),
           },
           {
             path: "admin",

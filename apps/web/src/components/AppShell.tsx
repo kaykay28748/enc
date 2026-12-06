@@ -15,14 +15,50 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { hasAnyRole, roleLabels } from "../lib/roles";
+import type { SystemRole } from "@enc/contracts";
 
-const baseNavigation = [
-  { label: "Dashboard", to: "/", icon: LayoutDashboard, adminOnly: false },
-  { label: "Courses", to: "/courses", icon: BookOpen, adminOnly: false },
-  { label: "Assignments", to: "/assignments", icon: ClipboardList, adminOnly: false },
-  { label: "Tests & quizzes", to: "/quizzes", icon: ClipboardCheck, adminOnly: false },
-  { label: "Gradebook", to: "/gradebook", icon: GraduationCap, adminOnly: false },
-  { label: "Admin", to: "/admin", icon: Settings, adminOnly: true },
+const baseNavigation: Array<{
+  label: string;
+  to: string;
+  icon: typeof LayoutDashboard;
+  roles: SystemRole[];
+}> = [
+  {
+    label: "Dashboard",
+    to: "/",
+    icon: LayoutDashboard,
+    roles: ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"],
+  },
+  {
+    label: "Courses",
+    to: "/courses",
+    icon: BookOpen,
+    roles: ["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT", "ADMIN"],
+  },
+  {
+    label: "Assignments",
+    to: "/assignments",
+    icon: ClipboardList,
+    roles: ["INSTRUCTOR", "STUDENT"],
+  },
+  {
+    label: "Tests & quizzes",
+    to: "/quizzes",
+    icon: ClipboardCheck,
+    roles: ["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"],
+  },
+  {
+    label: "Gradebook",
+    to: "/gradebook",
+    icon: GraduationCap,
+    roles: ["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"],
+  },
+  {
+    label: "User management",
+    to: "/admin",
+    icon: Settings,
+    roles: ["SYSTEM_ADMIN", "ADMIN"],
+  },
 ];
 
 function getInitials(name: string): string {
@@ -49,9 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  const navigation = baseNavigation.filter(
-    (item) => !item.adminOnly || hasAnyRole(user, ["SYSTEM_ADMIN", "ADMIN"]),
-  );
+  const navigation = baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
     navigation.find((item) =>
       item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),

@@ -49,8 +49,12 @@ function dueStatus(value: string | null) {
 
 export function Dashboard() {
   const { data: user } = useCurrentUser();
-  const isStudent = user?.systemRole === "STUDENT";
-  const isAdmin = user?.systemRole === "ADMIN";
+  const roles = user?.roles?.length ? user.roles : user?.systemRole ? [user.systemRole] : [];
+  const hasRole = (...wanted: Array<"SYSTEM_ADMIN"|"ACADEMIC_REGISTRAR"|"EXAM_OFFICER"|"COMMAND_VIEWER"|"INSTRUCTOR"|"STUDENT"|"ADMIN">) =>
+    wanted.some((r) => roles.includes(r) || (r === "SYSTEM_ADMIN" && roles.includes("ADMIN")) || (r === "ADMIN" && roles.includes("SYSTEM_ADMIN")));
+  const isStudent = hasRole("STUDENT") && !hasRole("INSTRUCTOR", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN", "COMMAND_VIEWER");
+  const isAdmin = hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "ADMIN");
+  const isCommandViewer = hasRole("COMMAND_VIEWER") && !hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT", "ADMIN");
 
   const health = useQuery({
     queryKey: ["health"],
@@ -64,7 +68,7 @@ export function Dashboard() {
   const enrollmentSummary = useQuery({
     queryKey: ["enrollments", "summary"],
     queryFn: fetchEnrollmentSummary,
-    enabled: isAdmin,
+    enabled: hasRole("SYSTEM_ADMIN","ACADEMIC_REGISTRAR","ADMIN"),
   });
 
   const courseItems = courses.data?.items ?? [];
@@ -442,3 +446,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+
