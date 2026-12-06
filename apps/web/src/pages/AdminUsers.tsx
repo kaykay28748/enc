@@ -492,7 +492,23 @@ export function AdminUsers() {
                     const self = user.id === currentUser?.id;
                     const status = accountStatus(user);
                     const locked = Boolean(user.locked && status === "ACTIVE");
-                    const statusLabel = locked ? "LOCKED" : status;
+                    const statusLabel = locked
+                      ? "Locked"
+                      : status === "ACTIVE"
+                        ? "Active"
+                        : status === "SUSPENDED"
+                          ? "Suspended"
+                          : "Transferred";
+                    const statusTone = locked || status === "SUSPENDED"
+                      ? "text-red-800"
+                      : status === "ACTIVE"
+                        ? "text-emerald-800"
+                        : "text-slate-700";
+                    const statusDotTone = locked || status === "SUSPENDED"
+                      ? "bg-red-600"
+                      : status === "ACTIVE"
+                        ? "bg-emerald-600"
+                        : "bg-slate-500";
                     return (
                       <tr key={user.id} className="hover:bg-slate-50">
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-700">{user.serviceNumber ?? "—"}</td>
@@ -510,8 +526,8 @@ export function AdminUsers() {
                           </div>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <span className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs font-medium ${locked || status === "SUSPENDED" ? "border-red-200 bg-red-50 text-red-800" : status === "ACTIVE" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-slate-100 text-slate-700"}`}>
-                            <span aria-hidden="true" className={`size-1.5 rounded-full ${locked || status === "SUSPENDED" ? "bg-red-600" : status === "ACTIVE" ? "bg-emerald-600" : "bg-slate-500"}`} />
+                          <span className={`inline-flex items-center gap-2 text-sm font-medium ${statusTone}`}>
+                            <span aria-hidden="true" className={`size-2 rounded-full ${statusDotTone}`} />
                             {statusLabel}
                           </span>
                         </td>
@@ -849,7 +865,7 @@ function StatusDialog({
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(status, reason); }} className="space-y-4">
         <label className="block text-sm font-medium">Status
           <select value={status} onChange={(event) => setStatus(event.target.value as AccountStatus)} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
-            <option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option><option value="TRANSFERRED">TRANSFERRED</option>
+            <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
           </select>
         </label>
         {status === "SUSPENDED" ? <p className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Suspending immediately logs out active sessions.</p> : null}
