@@ -28,6 +28,10 @@ describe("SYSTEM_ADMIN permissions", () => {
       "grade:manage",
       "grade:override",
       "enrollment:manage",
+      "intake:read",
+      "course:structure_read",
+      "instructor:assign",
+      "exam:schedule",
       "system:configure",
     ] as const) {
       expect(hasPermission("SYSTEM_ADMIN", permission)).toBe(false);

@@ -39,6 +39,13 @@ enum IntakeStatus {
   ARCHIVED
 }
 
+enum IntakeEnrollmentStatus {
+  ENROLLED
+  DEFERRED
+  WITHDRAWN
+  COMPLETED
+}
+
 enum ExamLockStatus {
   DRAFT
   APPROVED_LOCKED
@@ -93,6 +100,8 @@ model User {
   auditEvents        AuditEvent[]             @relation("AuditActor")
   systemBackups      SystemBackup[]
   assignedModules    IntakeModuleInstructor[]
+  coordinatedIntakes Intake[]                 @relation("IntakeCoordinator")
+  intakeEnrollments  IntakeEnrollment[]
 }
 
 model UserRole {
@@ -303,23 +312,44 @@ model Assessment {
 }
 
 model Intake {
-  id        String       @id @default(uuid()) @db.Uuid
-  courseId  String       @db.Uuid
-  code      String       @unique
-  name      String
-  startsAt  DateTime
-  endsAt    DateTime
-  capacity  Int
-  status    IntakeStatus @default(UPCOMING)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  id            String       @id @default(uuid()) @db.Uuid
+  courseId      String       @db.Uuid
+  coordinatorId String?      @db.Uuid
+  code          String       @unique
+  name          String
+  startsAt      DateTime
+  endsAt        DateTime
+  capacity      Int
+  status        IntakeStatus @default(UPCOMING)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   course            Course                   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  coordinator       User?                    @relation("IntakeCoordinator", fields: [coordinatorId], references: [id], onDelete: SetNull)
+  enrollments       IntakeEnrollment[]
   moduleInstructors IntakeModuleInstructor[]
   examSchedules     ExamSchedule[]
 
   @@index([courseId, status])
   @@index([status, startsAt])
+}
+
+model IntakeEnrollment {
+  id           String                 @id @default(uuid()) @db.Uuid
+  intakeId     String                 @db.Uuid
+  userId       String                 @db.Uuid
+  status       IntakeEnrollmentStatus @default(ENROLLED)
+  enrolledAt   DateTime               @default(now())
+  statusReason String?                @db.Text
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  intake Intake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([intakeId, userId])
+  @@index([userId, status])
+  @@index([intakeId, status])
 }
 
 model IntakeModuleInstructor {
