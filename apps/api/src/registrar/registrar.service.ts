@@ -20,9 +20,9 @@ import type {
   RegistrarSummary,
   ReplaceModuleInstructorsInput,
   SchedulableExamList,
+  UpdateExamScheduleInput,
   UpdateIntakeEnrollmentInput,
   UpdateIntakeInput,
-  UpdateExamScheduleInput,
   ValidateIntakeServiceNumbersInput,
 } from "@enc/contracts";
 import {
@@ -45,7 +45,7 @@ const intakeInclude = {
   course: { select: { id: true, code: true, title: true } },
   coordinator: { select: { id: true, displayName: true } },
   enrollments: {
-    where: { status: "ENROLLED" },
+    where: { status: { in: [...ACTIVE_ENROLLMENT_STATUSES] } },
     select: { id: true },
   },
   moduleInstructors: { select: { instructorId: true } },
@@ -77,8 +77,9 @@ function toIntake(record: IntakeRecord): Intake {
     endsAt: record.endsAt.toISOString(),
     capacity: record.capacity,
     enrollmentCount: record.enrollments.length,
-    assignedInstructorsCount: new Set(record.moduleInstructors.map(({ instructorId }) => instructorId))
-      .size,
+    assignedInstructorsCount: new Set(
+      record.moduleInstructors.map(({ instructorId }) => instructorId),
+    ).size,
     course: record.course,
     coordinator: record.coordinator,
   };
@@ -159,10 +160,7 @@ export class RegistrarService {
         this.prisma.user.count({
           where: {
             isActive: true,
-            OR: [
-              { systemRole: "STUDENT" },
-              { userRoles: { some: { role: "STUDENT" } } },
-            ],
+            OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
             intakeEnrollments: {
               none: {
                 status: "ENROLLED",
@@ -190,17 +188,15 @@ export class RegistrarService {
         modules.filter(
           (module) =>
             module.courseId === intake.courseId &&
-            !module.instructorAssignments.some(({ intakeId: assignmentIntakeId }) => assignmentIntakeId === intake.id),
+            !module.instructorAssignments.some(
+              ({ intakeId: assignmentIntakeId }) => assignmentIntakeId === intake.id,
+            ),
         ).length,
       0,
     );
     const upcomingExams = schedules.items.filter((schedule) => {
       const startAt = new Date(schedule.startAt);
-      return (
-        schedule.intake.status !== "ARCHIVED" &&
-        startAt >= now &&
-        startAt <= nextWeek
-      );
+      return schedule.intake.status !== "ARCHIVED" && startAt >= now && startAt <= nextWeek;
     });
 
     return {
@@ -291,11 +287,7 @@ export class RegistrarService {
     }
   }
 
-  async updateIntake(
-    actor: AuthUser,
-    intakeId: string,
-    input: UpdateIntakeInput,
-  ): Promise<Intake> {
+  async updateIntake(actor: AuthUser, intakeId: string, input: UpdateIntakeInput): Promise<Intake> {
     const existing = await this.prisma.intake.findUnique({
       where: { id: intakeId },
       include: intakeInclude,
@@ -345,7 +337,9 @@ export class RegistrarService {
           where: { intakeId, endAt: { gt: new Date() } },
         });
         if (openWindows > 0) {
-          throw new ConflictException("The intake cannot be completed while exam windows remain open.");
+          throw new ConflictException(
+            "The intake cannot be completed while exam windows remain open.",
+          );
         }
       }
     }
@@ -564,7 +558,9 @@ export class RegistrarService {
         !user.userRoles.some(({ role }) => role === "STUDENT")
       ) {
         reason = "This account is not a candidate.";
-      } else if (user.intakeEnrollments.some(({ intakeId: currentIntakeId }) => currentIntakeId === intakeId)) {
+      } else if (
+        user.intakeEnrollments.some(({ intakeId: currentIntakeId }) => currentIntakeId === intakeId)
+      ) {
         reason = "Candidate already has a record in this intake.";
       } else if (
         user.intakeEnrollments.some(
@@ -589,15 +585,14 @@ export class RegistrarService {
         reason,
         candidate:
           user &&
-          (user.systemRole === "STUDENT" ||
-            user.userRoles.some(({ role }) => role === "STUDENT"))
-          ? {
-              id: user.id,
-              displayName: user.displayName,
-              rank: user.rank,
-              serviceNumber: user.serviceNumber,
-            }
-          : null,
+          (user.systemRole === "STUDENT" || user.userRoles.some(({ role }) => role === "STUDENT"))
+            ? {
+                id: user.id,
+                displayName: user.displayName,
+                rank: user.rank,
+                serviceNumber: user.serviceNumber,
+              }
+            : null,
       };
     });
 
@@ -709,10 +704,7 @@ export class RegistrarService {
     const users = await this.prisma.user.findMany({
       where: {
         isActive: true,
-        OR: [
-          { systemRole: "STUDENT" },
-          { userRoles: { some: { role: "STUDENT" } } },
-        ],
+        OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
         AND: [
           { OR: orFilters },
           {

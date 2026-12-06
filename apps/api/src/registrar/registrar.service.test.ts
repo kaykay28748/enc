@@ -1,8 +1,5 @@
 import type { AuthUser } from "@enc/contracts";
-import {
-  updateExamScheduleSchema,
-  updateIntakeEnrollmentSchema,
-} from "@enc/contracts";
+import { updateExamScheduleSchema, updateIntakeEnrollmentSchema } from "@enc/contracts";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -181,9 +178,7 @@ describe("RegistrarService", () => {
     prisma.intake.count.mockResolvedValue(1);
     prisma.intake.findMany.mockResolvedValue([intakeRecord()]);
     prisma.user.count.mockResolvedValue(3);
-    prisma.module.findMany.mockResolvedValue([
-      { courseId, instructorAssignments: [] },
-    ]);
+    prisma.module.findMany.mockResolvedValue([{ courseId, instructorAssignments: [] }]);
     prisma.examSchedule.findMany.mockResolvedValue([]);
 
     await expect(service.summary()).resolves.toMatchObject({
@@ -281,6 +276,75 @@ describe("RegistrarService", () => {
         }),
       }),
     );
+    expect(transaction.auditEvent.create).toHaveBeenCalled();
+  });
+
+  it("previews CSV service numbers and does not expose non-candidate profiles", async () => {
+    const { service, prisma } = makeService();
+    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: instructorId,
+        serviceNumber: "N12345",
+        displayName: "Candidate",
+        rank: "AB",
+        isActive: true,
+        systemRole: "STUDENT",
+        userRoles: [],
+        intakeEnrollments: [],
+      },
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        serviceNumber: "N54321",
+        displayName: "Not Candidate",
+        rank: "LT",
+        isActive: true,
+        systemRole: "INSTRUCTOR",
+        userRoles: [],
+        intakeEnrollments: [],
+      },
+    ]);
+    prisma.intakeEnrollment.count.mockResolvedValue(0);
+
+    const result = await service.validateEnrollmentImport(intakeId, {
+      serviceNumbers: ["N12345", "N12345", "N54321", "NO-MATCH"],
+    });
+
+    expect(result.items.map(({ valid }) => valid)).toEqual([true, false, false, false]);
+    expect(result.items[1]?.reason).toContain("Duplicate");
+    expect(result.items[2]?.candidate).toBeNull();
+    expect(result.items[3]?.reason).toContain("No candidate");
+  });
+
+  it("transfers enrollments with a reason and writes an audit event", async () => {
+    const { service, prisma, transaction } = makeService();
+    const targetIntakeId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const existing = {
+      ...intakeEnrollmentRecord(),
+      intake: { id: intakeId, status: "ACTIVE" },
+    };
+    const moved = intakeEnrollmentRecord({ intakeId: targetIntakeId });
+    prisma.intakeEnrollment.findUnique.mockResolvedValueOnce(existing).mockResolvedValueOnce(null);
+    prisma.intake.findUnique.mockResolvedValue({
+      ...intakeRecord("UPCOMING"),
+      id: targetIntakeId,
+    });
+    prisma.intakeEnrollment.findFirst.mockResolvedValue(null);
+    prisma.intakeEnrollment.count.mockResolvedValue(0);
+    transaction.intakeEnrollment.findUnique.mockResolvedValue({
+      ...existing,
+      intake: { id: intakeId, status: "ACTIVE" },
+    });
+    transaction.intake.findUnique.mockResolvedValue({ status: "UPCOMING", capacity: 50 });
+    transaction.intakeEnrollment.count.mockResolvedValue(0);
+    transaction.intakeEnrollment.update.mockResolvedValue(moved);
+
+    await expect(
+      service.updateIntakeEnrollment(registrar, existing.id, {
+        targetIntakeId,
+        reason: "Operational reallocation",
+      }),
+    ).resolves.toMatchObject({ intakeId: targetIntakeId, status: "ENROLLED" });
     expect(transaction.auditEvent.create).toHaveBeenCalled();
   });
 
@@ -576,9 +640,7 @@ describe("RegistrarService", () => {
   });
 
   it("requires a reason for transfers, deferrals, and withdrawals", () => {
-    expect(
-      updateIntakeEnrollmentSchema.safeParse({ status: "WITHDRAWN" }).success,
-    ).toBe(false);
+    expect(updateIntakeEnrollmentSchema.safeParse({ status: "WITHDRAWN" }).success).toBe(false);
     expect(
       updateIntakeEnrollmentSchema.safeParse({
         targetIntakeId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",

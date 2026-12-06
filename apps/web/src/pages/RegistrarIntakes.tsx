@@ -11,6 +11,10 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 }
 function dateInput(value: string) { return value ? new Date(value).toISOString().slice(0, 16) : ""; }
+function utcISOString(value: string) {
+  const [date, time] = value.split("T");
+  return new Date(`${date}T${time}:00Z`).toISOString();
+}
 
 export function RegistrarIntakes() {
   const qc = useQueryClient();
@@ -57,7 +61,7 @@ export function RegistrarIntakes() {
 function IntakeModal({modal,courses,onClose,onSave,pending,error}:{modal:{kind:"create"}|{kind:"edit";intake:Intake};courses:Awaited<ReturnType<typeof fetchCourses>>["items"];onClose():void;onSave(input:{kind:"create";data:CreateIntakeInput}|{kind:"edit";id:string;data:UpdateIntakeInput}):void;pending:boolean;error:string}) {
   const editing=modal.kind==="edit"; const intake=editing?modal.intake:null;
   const [code,setCode]=useState(intake?.code??""); const [name,setName]=useState(intake?.name??""); const [courseId,setCourseId]=useState(intake?.course.id??""); const [starts,setStarts]=useState(dateInput(intake?.startsAt??"")); const [ends,setEnds]=useState(dateInput(intake?.endsAt??"")); const [capacity,setCapacity]=useState(String(intake?.capacity??25)); const [status,setStatus]=useState<IntakeStatus|"">(intake?.status==="ARCHIVED"?"":intake?.status??"");
-  function submit(e:FormEvent){e.preventDefault(); if(!editing){onSave({kind:"create",data:{code,name,courseId,startsAt:new Date(starts).toISOString(),endsAt:new Date(ends).toISOString(),capacity:Number(capacity)}})}else{const data:UpdateIntakeInput={code,name,courseId,startsAt:new Date(starts).toISOString(),endsAt:new Date(ends).toISOString(),capacity:Number(capacity),status:(status==="UPCOMING"||status==="ACTIVE"||status==="COMPLETED")?status:undefined};onSave({kind:"edit",id:intake!.id,data})}}
+  function submit(e:FormEvent){e.preventDefault(); if(!editing){onSave({kind:"create",data:{code,name,courseId,startsAt:utcISOString(starts),endsAt:utcISOString(ends),capacity:Number(capacity)}})}else{const data:UpdateIntakeInput={code,name,courseId,startsAt:utcISOString(starts),endsAt:utcISOString(ends),capacity:Number(capacity),status:(status==="UPCOMING"||status==="ACTIVE"||status==="COMPLETED")?status:undefined};onSave({kind:"edit",id:intake!.id,data})}}
   return <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div role="dialog" aria-modal="true" aria-labelledby="intake-modal-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white shadow-xl"><div className="flex items-center justify-between border-b border-navy-200 px-5 py-4"><h3 id="intake-modal-title" className="font-semibold">{editing?"Edit intake":"Create intake"}</h3><button aria-label="Close" onClick={onClose}><X className="size-5"/></button></div><form onSubmit={submit} className="space-y-4 p-5">
     <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Code<input required value={code} onChange={e=>setCode(e.target.value)} className="mt-1 min-h-10 w-full border border-navy-300 px-3"/></label><label className="text-sm font-medium">Name<input required value={name} onChange={e=>setName(e.target.value)} className="mt-1 min-h-10 w-full border border-navy-300 px-3"/></label></div>
     <label className="block text-sm font-medium">Course<select required value={courseId} onChange={e=>setCourseId(e.target.value)} className="mt-1 min-h-10 w-full border border-navy-300 px-3"><option value="">Select course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} — {c.title}</option>)}</select></label>

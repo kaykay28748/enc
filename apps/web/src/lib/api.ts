@@ -29,6 +29,7 @@ import {
   type ReplaceModuleInstructorsInput,
   type CreateExamScheduleInput,
   type UpdateExamScheduleInput,
+  type ValidateIntakeServiceNumbersInput,
   type IntakeListQuery,
   type IntakeEnrollmentListQuery,
   registrarSummarySchema,
@@ -41,6 +42,8 @@ import {
   examScheduleListSchema,
   schedulableExamListSchema,
   intakeEnrollmentSchema,
+  intakeServiceNumberValidationListSchema,
+  examScheduleSchema,
   addQuestionBankQuestionsSchema,
   apiErrorSchema,
   apiHealthSchema,
@@ -975,6 +978,17 @@ export function enrollCandidates(intakeId: string, input: CreateIntakeEnrollment
   return requestVoid(`/api/v1/registrar/intakes/${intakeId}/enrollments`, { method: "POST", body: JSON.stringify(input) });
 }
 
+export function validateIntakeServiceNumbers(
+  intakeId: string,
+  input: ValidateIntakeServiceNumbersInput,
+) {
+  return request(
+    `/api/v1/registrar/intakes/${intakeId}/enrollments/validate`,
+    { method: "POST", body: JSON.stringify(input) },
+    intakeServiceNumberValidationListSchema,
+  );
+}
+
 export function updateIntakeEnrollment(enrollmentId: string, input: UpdateIntakeEnrollmentInput) {
   return request(`/api/v1/registrar/enrollments/${enrollmentId}`, { method: "PATCH", body: JSON.stringify(input) }, intakeEnrollmentSchema);
 }
@@ -1001,9 +1015,9 @@ export function fetchSchedulableExams(intakeId: string) {
 }
 
 export function createExamSchedule(intakeId: string, input: CreateExamScheduleInput) {
-  return requestVoid(`/api/v1/registrar/intakes/${intakeId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) });
+  return request(`/api/v1/registrar/intakes/${intakeId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) }, examScheduleSchema);
 }
 
 export function updateExamSchedule(examId: string, input: UpdateExamScheduleInput) {
-  return requestVoid(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) });
+  return request(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleSchema);
 }
