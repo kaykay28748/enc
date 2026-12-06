@@ -156,7 +156,20 @@ export function AdminSystemHealth() {
                 <h3 className="mt-1 font-semibold text-[#0F2744]">Backup history</h3>
                 <p className="mt-1 text-xs text-slate-500">Database snapshots created by authorized administrators.</p>
               </div>
-              <button type="button" onClick={() => void health.refetch()} className="inline-flex min-h-9 items-center gap-1 border-b border-slate-400 px-2 text-xs font-semibold text-[#0F2744] hover:border-[#0F2744]"><RefreshCw aria-hidden="true" className="size-3.5" />Refresh</button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof navigator.vibrate === "function") navigator.vibrate(10);
+                  void health.refetch();
+                }}
+                disabled={health.isFetching}
+                aria-busy={health.isFetching}
+                aria-label={health.isFetching ? "Refreshing system health" : "Refresh system health"}
+                className="inline-flex min-h-9 items-center gap-1 border-b border-slate-400 px-2 text-xs font-semibold text-[#0F2744] transition-[transform,border-color] hover:border-[#0F2744] active:scale-95 disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none"
+              >
+                <RefreshCw aria-hidden="true" className={`size-3.5 ${health.isFetching ? "animate-spin" : ""}`} />
+                {health.isFetching ? "Refreshing…" : "Refresh"}
+              </button>
             </header>
             {data.backupHistory.length ? (
               <div className="overflow-x-auto">
