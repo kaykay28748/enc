@@ -2,13 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookOpen,
-  CalendarDays,
   ClipboardCheck,
   ClipboardList,
   GraduationCap,
-  Layers,
   LoaderCircle,
-  UserRound,
   Users,
 } from "lucide-react";
 import { useState } from "react";
@@ -97,74 +94,76 @@ export function CourseDetail() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 text-sm text-navy-500">
-        <Link to="/courses" className="font-medium text-navy-700 hover:text-navy-900 hover:underline">
+        <Link
+          to="/courses"
+          className="font-medium text-navy-700 hover:text-navy-900 hover:underline"
+        >
           Courses
         </Link>
         <span aria-hidden="true">/</span>
         <span className="font-mono text-xs text-navy-600 tabular-nums">{item.code}</span>
       </div>
 
-      <section className="rounded-lg bg-navy-900 px-6 py-7 text-white sm:px-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-gold-700">
-            {item.code}
-          </span>
-          <span className="text-sm text-white/70">{item.term.name}</span>
-          {item.archivedAt ? (
-            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">
-              Archived
+      <section className="panel-surface overflow-hidden">
+        <div className="border-b border-navy-200 bg-navy-900 px-6 py-6 text-white sm:px-7">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="font-mono text-xs font-medium text-gold-300 tabular-nums">
+              {item.code}
             </span>
-          ) : null}
-        </div>
-        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-3xl">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{item.title}</h2>
-            {item.description ? (
-              <p className="mt-3 max-w-[70ch] text-sm leading-6 text-white/80">
-                {item.description}
-              </p>
+            <span className="text-white/30" aria-hidden="true">
+              /
+            </span>
+            <span className="text-white/75">{item.term.name}</span>
+            {item.archivedAt ? (
+              <span className="border border-white/20 px-2 py-0.5 text-[11px] font-medium text-white/75">
+                Archived
+              </span>
             ) : null}
           </div>
-          <Link
-            to="/courses"
-            className="inline-flex items-center gap-2 self-start rounded-md border border-white/20 px-3 py-2 text-sm font-medium text-white hover:bg-white/10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            All courses
-          </Link>
+          <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-3xl">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{item.title}</h2>
+              {item.description ? (
+                <p className="mt-3 max-w-[70ch] text-sm leading-6 text-white/78">
+                  {item.description}
+                </p>
+              ) : null}
+            </div>
+            <Link
+              to="/courses"
+              className="inline-flex items-center gap-2 self-start border border-white/20 px-3 py-2 text-sm font-medium text-white hover:bg-white/10"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              All courses
+            </Link>
+          </div>
         </div>
 
-        <dl className="mt-6 grid gap-4 border-t border-white/10 pt-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex items-start gap-2">
-            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
-            <div>
-              <dt className="text-white/60">Instructor</dt>
-              <dd className="font-medium">{item.instructor.displayName}</dd>
-              <dd className="text-xs text-white/60">{item.instructor.email}</dd>
-            </div>
+        <dl className="grid gap-px border-t border-navy-200 bg-navy-200 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          <div className="bg-white px-5 py-4">
+            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+              Instructor
+            </dt>
+            <dd className="mt-2 font-medium text-navy-900">{item.instructor.displayName}</dd>
+            <dd className="mt-0.5 text-xs text-navy-500">{item.instructor.email}</dd>
           </div>
-          <div className="flex items-start gap-2">
-            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
-            <div>
-              <dt className="text-white/60">Term dates</dt>
-              <dd className="font-medium tabular-nums">
-                {formatDateRange(item.term.startsAt, item.term.endsAt)}
-              </dd>
-            </div>
+          <div className="bg-white px-5 py-4">
+            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+              Term dates
+            </dt>
+            <dd className="mt-2 font-medium text-navy-900 tabular-nums">
+              {formatDateRange(item.term.startsAt, item.term.endsAt)}
+            </dd>
           </div>
-          <div className="flex items-start gap-2">
-            <Layers aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
-            <div>
-              <dt className="text-white/60">Sections</dt>
-              <dd className="font-medium tabular-nums">{item.sectionCount}</dd>
-            </div>
+          <div className="bg-white px-5 py-4">
+            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">Sections</dt>
+            <dd className="mt-2 font-medium text-navy-900 tabular-nums">{item.sectionCount}</dd>
           </div>
-          <div className="flex items-start gap-2">
-            <Users aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
-            <div>
-              <dt className="text-white/60">Enrollments</dt>
-              <dd className="font-medium tabular-nums">{item.enrollmentCount}</dd>
-            </div>
+          <div className="bg-white px-5 py-4">
+            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+              Enrollments
+            </dt>
+            <dd className="mt-2 font-medium text-navy-900 tabular-nums">{item.enrollmentCount}</dd>
           </div>
         </dl>
       </section>
