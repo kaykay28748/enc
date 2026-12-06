@@ -135,32 +135,40 @@ export function Dashboard() {
   const resumeCourse = courseItems[0] ?? null;
   const firstName = user?.displayName.split(/\s+/)[0] ?? "there";
 
+  const systemStatus = health.isSuccess
+    ? { label: "Operational", tone: "text-[#065f46]", dot: "bg-[#059669]" }
+    : health.isError
+      ? { label: "Unavailable", tone: "text-[#991b1b]", dot: "bg-[#dc2626]" }
+      : { label: "Checking", tone: "text-navy-600", dot: "bg-navy-400" };
+
   const summary = [
     {
       label: isAdmin ? "Courses" : "My courses",
-      value: courses.data ? String(courses.data.total) : "—",
+      value: courses.data ? String(courses.data.total) : "-",
+      tone: "text-navy-900",
+      dot: null as string | null,
     },
     {
       label: isAdmin ? "Active enrollments" : "Assignments due",
       value: isAdmin
         ? enrollmentSummary.data
           ? String(enrollmentSummary.data.activeEnrollments)
-          : "—"
+          : "-"
         : upcoming.data
           ? String(upcoming.data.assignments.length)
-          : "—",
+          : "-",
+      tone: "text-navy-900",
+      dot: null as string | null,
     },
     {
       label: isAdmin ? "System" : "Assessments",
       value: isAdmin
-        ? health.isSuccess
-          ? "Operational"
-          : health.isError
-            ? "Unavailable"
-            : "Checking"
+        ? systemStatus.label
         : upcoming.data
           ? String(upcoming.data.assessments.length)
-          : "—",
+          : "-",
+      tone: isAdmin ? systemStatus.tone : "text-navy-900",
+      dot: isAdmin ? systemStatus.dot : null,
     },
   ];
 
@@ -233,11 +241,15 @@ export function Dashboard() {
         <dl className="grid divide-y divide-navy-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {summary.map((item) => (
             <div key={item.label} className="px-5 py-4">
-              <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
-                {item.label}
-              </dt>
-              <dd className="mt-2 text-2xl font-semibold tracking-tight text-navy-900 tabular-nums">
-                {item.value}
+              <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">{item.label}</dt>
+              <dd
+                className={[
+                  "mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight tabular-nums",
+                  item.tone,
+                ].join(" ")}
+              >
+                {item.dot ? <span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} /> : null}
+                <span>{item.value}</span>
               </dd>
             </div>
           ))}
@@ -270,11 +282,7 @@ export function Dashboard() {
           ) : upcoming.isError ? (
             <div className="px-5 py-8 text-sm text-[#991b1b]">
               Could not load upcoming work.{" "}
-              <button
-                type="button"
-                onClick={() => void upcoming.refetch()}
-                className="font-medium underline"
-              >
+              <button type="button" onClick={() => void upcoming.refetch()} className="font-medium underline">
                 Try again
               </button>
             </div>
@@ -290,18 +298,10 @@ export function Dashboard() {
               <table className="min-w-full divide-y divide-navy-200 text-sm">
                 <thead className="bg-navy-50 text-left">
                   <tr>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
-                      Item
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
-                      Course
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
-                      Due
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
-                      Status
-                    </th>
+                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">Item</th>
+                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">Course</th>
+                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">Due</th>
+                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 bg-white">
@@ -313,16 +313,10 @@ export function Dashboard() {
                           <p className="font-medium text-navy-900">{item.title}</p>
                           <p className="mt-0.5 text-xs text-navy-500">{item.kind}</p>
                         </td>
-                        <td className="px-5 py-3 font-mono text-xs text-navy-700 tabular-nums">
-                          {item.courseCode}
-                        </td>
-                        <td className="px-5 py-3 text-navy-700 tabular-nums">
-                          {formatDue(item.dueAt)}
-                        </td>
+                        <td className="px-5 py-3 font-mono text-xs text-navy-700 tabular-nums">{item.courseCode}</td>
+                        <td className="px-5 py-3 text-navy-700 tabular-nums">{formatDue(item.dueAt)}</td>
                         <td className="px-5 py-3">
-                          <span
-                            className={`inline-flex border px-2 py-0.5 text-[11px] font-medium ${status.className}`}
-                          >
+                          <span className={`inline-flex border px-2 py-0.5 text-[11px] font-medium ${status.className}`}>
                             {status.label}
                           </span>
                         </td>
@@ -358,11 +352,7 @@ export function Dashboard() {
           ) : courses.isError ? (
             <div className="px-5 py-8 text-sm text-[#991b1b]">
               Could not load courses.{" "}
-              <button
-                type="button"
-                onClick={() => void courses.refetch()}
-                className="font-medium underline"
-              >
+              <button type="button" onClick={() => void courses.refetch()} className="font-medium underline">
                 Try again
               </button>
             </div>
@@ -370,9 +360,7 @@ export function Dashboard() {
             <div className="px-5 py-10">
               <p className="text-sm font-medium text-navy-900">No courses assigned</p>
               <p className="mt-1 text-sm text-navy-600">
-                {isAdmin
-                  ? "Create a term and course to begin."
-                  : "Courses assigned to you will appear here."}
+                {isAdmin ? "Create a term and course to begin." : "Courses assigned to you will appear here."}
               </p>
             </div>
           ) : (
@@ -384,9 +372,7 @@ export function Dashboard() {
                     className="flex items-start justify-between gap-4 px-5 py-4 hover:bg-navy-50"
                   >
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] font-medium text-navy-500 tabular-nums">
-                        {course.code}
-                      </p>
+                      <p className="font-mono text-[11px] font-medium text-navy-500 tabular-nums">{course.code}</p>
                       <p className="mt-1 text-sm font-medium text-navy-900">{course.title}</p>
                       <p className="mt-1 text-xs text-navy-500">{course.term.name}</p>
                     </div>
@@ -400,8 +386,11 @@ export function Dashboard() {
       </div>
 
       {health.isError ? (
-        <p className="text-xs text-[#991b1b]">
-          API unavailable. Start the API with <code className="font-mono">npm run dev</code>.
+        <p
+          role="status"
+          className="border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-sm text-[#991b1b]"
+        >
+          System unavailable. Start the API with <code className="font-mono">npm run dev</code>.
         </p>
       ) : null}
     </div>

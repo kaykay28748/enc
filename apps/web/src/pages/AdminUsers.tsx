@@ -80,15 +80,12 @@ export function AdminUsers() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-navy-900">Users and roles</h2>
-          <p className="mt-1 text-sm text-navy-600">
-            Manage who can sign in and what they can access.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
+          Manage who can sign in and what they can access.
+        </p>
+        <div className="flex items-center gap-2 rounded-md border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
           <ShieldCheck aria-hidden="true" className="size-4 text-navy-600" />
-          {total} {total === 1 ? "account" : "accounts"}
+          <span className="tabular-nums">{total}</span> {total === 1 ? "account" : "accounts"}
         </div>
       </div>
 

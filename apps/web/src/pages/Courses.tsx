@@ -201,17 +201,13 @@ export function Courses() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-navy-700">Catalog</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight">Terms and courses</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {canManage
-              ? "Organize the academic calendar and the courses taught within it."
-              : "Browse the courses available to you."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-              <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
+        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
+          {canManage
+            ? "Organize academic terms and the courses taught within them."
+            : "Browse the courses available to you."}
+        </p>
+        <div className="flex items-center gap-2 rounded-md border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
+          <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
           <span className="tabular-nums">
             {total} {total === 1 ? "course" : "courses"}
           </span>
@@ -497,7 +493,9 @@ export function Courses() {
                           to={`/courses/${course.id}`}
                           className="hover:text-navy-700 hover:underline"
                         >
-                          <span className="font-mono text-xs text-navy-700 tabular-nums">{course.code}</span>{" "}
+                          <span className="font-mono text-xs text-navy-700 tabular-nums">
+                            {course.code}
+                          </span>{" "}
                           {course.title}
                         </Link>
                         {course.archivedAt ? (
@@ -518,7 +516,9 @@ export function Courses() {
                       <p className="text-xs text-slate-500">{course.instructor.email}</p>
                     </td>
                     <td className="px-4 py-3 text-slate-600 tabular-nums">{course.sectionCount}</td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">{course.enrollmentCount}</td>
+                    <td className="px-4 py-3 text-slate-600 tabular-nums">
+                      {course.enrollmentCount}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link

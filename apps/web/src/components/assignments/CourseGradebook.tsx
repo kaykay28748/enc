@@ -9,13 +9,8 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
     queryFn: () => fetchGradebook(courseId),
   });
   const visibility = useMutation({
-    mutationFn: ({
-      itemId,
-      releasedToStudents,
-    }: {
-      itemId: string;
-      releasedToStudents: boolean;
-    }) => updateGradebookItemVisibility(courseId, itemId, { releasedToStudents }),
+    mutationFn: ({ itemId, releasedToStudents }: { itemId: string; releasedToStudents: boolean }) =>
+      updateGradebookItemVisibility(courseId, itemId, { releasedToStudents }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["gradebook", courseId] });
     },
@@ -48,7 +43,7 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
     <section className="panel-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
-          <h3 className="font-semibold">Gradebook</h3>
+          <h3 className="font-semibold">Grades</h3>
           <p className="text-sm text-slate-500">
             Points-based grades for active enrolled students.
           </p>
@@ -102,7 +97,9 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                       </div>
                       <div className="mt-2">
                         <p className="mb-1 text-xs font-normal text-slate-500">
-                          {item.releasedToStudents ? "Released to students" : "Hidden from students"}
+                          {item.releasedToStudents
+                            ? "Released to students"
+                            : "Hidden from students"}
                         </p>
                         <button
                           type="button"
