@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+import { hasPermission, type AuthUser } from "@enc/contracts";
 import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 
@@ -42,13 +42,15 @@ export class CourseAccessService {
       throw new ForbiddenException("This course is archived and read-only.");
     }
 
-    if (actor.systemRole === "ADMIN") {
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    const isPrivileged = hasPermission(roles, "course:manage") || roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN") || roles.includes("ACADEMIC_REGISTRAR");
+    if (isPrivileged) {
       const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
       return manageableCourse;
     }
 
     if (
-      actor.systemRole === "INSTRUCTOR" &&
+      (roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") &&
       (course.instructorId === actor.id || course.enrollments.length > 0)
     ) {
       const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
@@ -59,8 +61,10 @@ export class CourseAccessService {
   }
 
   async assertCanManageEnrollments(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
-    if (actor.systemRole !== "ADMIN") {
-      throw new ForbiddenException("Only administrators can change official course enrollments.");
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    const canManageEnrollments = hasPermission(roles, "enrollment:manage") || roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN") || roles.includes("ACADEMIC_REGISTRAR");
+    if (!canManageEnrollments) {
+      throw new ForbiddenException("Only authorized registrar/admin roles can change official course enrollments.");
     }
 
     return this.assertCanManage(actor, courseId);
@@ -86,34 +90,18 @@ export class CourseAccessService {
       throw new NotFoundException("Course not found.");
     }
 
-    if (actor.systemRole === "ADMIN") {
-      return {
-        id: course.id,
-        code: course.code,
-        title: course.title,
-        instructorId: course.instructorId,
-      };
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    const canReadAny = hasPermission(roles, "course:read") && (roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN") || roles.includes("ACADEMIC_REGISTRAR") || roles.includes("EXAM_OFFICER") || roles.includes("COMMAND_VIEWER"));
+    if (canReadAny) {
+      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
-    if (
-      actor.systemRole === "INSTRUCTOR" &&
-      (course.instructorId === actor.id || course.enrollments.length > 0)
-    ) {
-      return {
-        id: course.id,
-        code: course.code,
-        title: course.title,
-        instructorId: course.instructorId,
-      };
+    if ((roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") && (course.instructorId === actor.id || course.enrollments.length > 0)) {
+      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
-    if (actor.systemRole === "STUDENT" && course.enrollments.length > 0) {
-      return {
-        id: course.id,
-        code: course.code,
-        title: course.title,
-        instructorId: course.instructorId,
-      };
+    if ((roles.includes("STUDENT") || actor.systemRole === "STUDENT") && course.enrollments.length > 0) {
+      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
     throw new NotFoundException("Course not found.");

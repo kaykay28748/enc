@@ -10,9 +10,9 @@ const actor: AuthUser = {
   id: adminId,
   email: "admin@example.edu",
   displayName: "Admin",
-  systemRole: "ADMIN" ,
-  roles: ["ADMIN","SYSTEM_ADMIN"] ,
-  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure"] ,
+  systemRole: "ADMIN" as const,
+  roles: ["ADMIN","SYSTEM_ADMIN"  ] as any,
+  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure" ] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -106,5 +106,8 @@ describe("UsersService", () => {
     ).rejects.toThrow("audit store unavailable");
   });
 });
+
+
+
 
 

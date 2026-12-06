@@ -13,9 +13,9 @@ const instructor: AuthUser = {
   id: instructorId,
   email: "instructor@example.edu",
   displayName: "Instructor",
-  systemRole: "INSTRUCTOR" ,
-  roles: ["INSTRUCTOR"] ,
-  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage"] ,
+  systemRole: "INSTRUCTOR" as const,
+  roles: ["INSTRUCTOR"  ] as any,
+  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage" ] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -116,5 +116,8 @@ describe("SectionsService", () => {
     expect(prisma.section.delete).not.toHaveBeenCalled();
   });
 });
+
+
+
 
 
