@@ -239,126 +239,117 @@ export function fetchUsers(query: UserListQuery): Promise<UserList> {
   if (query.q) {
     params.set("q", query.q);
   }
-
-  function adminQueryParams(query: AdminUserListQuery | AuditLogQuery) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value === undefined || value === "") continue;
-      if (Array.isArray(value)) {
-        for (const item of value) params.append(key, String(item));
-      } else {
-        params.set(key, String(value));
-      }
-    }
-    return params;
-  }
-
-  export function fetchSystemSummary(): Promise<SystemSummary> {
-    return request("/api/v1/admin/system/summary", { method: "GET" }, systemSummarySchema);
-  }
-
-  export function fetchAdminUsers(query: AdminUserListQuery) {
-    return request(
-      `/api/v1/admin/users?${adminQueryParams(query).toString()}`,
-      { method: "GET" },
-      userListSchema,
-    );
-  }
-
-  export function createAdminUser(input: CreateAdminUserInput) {
-    return request(
-      "/api/v1/admin/users",
-      { method: "POST", body: JSON.stringify(input) },
-      adminUserCreateResultSchema,
-    );
-  }
-
-  export function validateAdminImport(input: AdminUserImportInput): Promise<AdminUserImportValidation> {
-    return request(
-      "/api/v1/admin/users/import/validate",
-      { method: "POST", body: JSON.stringify(input) },
-      adminUserImportValidationSchema,
-    );
-  }
-
-  export function importAdminUsers(input: AdminUserImportInput) {
-    return request(
-      "/api/v1/admin/users/import",
-      { method: "POST", body: JSON.stringify(input) },
-      adminUserCreateResultSchema,
-    );
-  }
-
-  export function updateAdminUser(userId: string, input: UpdateAdminUserInput): Promise<AuthUser> {
-    return request(
-      `/api/v1/admin/users/${userId}`,
-      { method: "PATCH", body: JSON.stringify(input) },
-      authUserSchema,
-    );
-  }
-
-  export function replaceAdminUserRoles(
-    userId: string,
-    input: ReplaceAdminUserRolesInput,
-  ): Promise<AuthUser> {
-    return request(
-      `/api/v1/admin/users/${userId}/roles`,
-      { method: "PUT", body: JSON.stringify(input) },
-      authUserSchema,
-    );
-  }
-
-  export function changeAdminUserStatus(
-    userId: string,
-    input: ChangeAdminUserStatusInput,
-  ): Promise<AuthUser> {
-    return request(
-      `/api/v1/admin/users/${userId}/status`,
-      { method: "PATCH", body: JSON.stringify(input) },
-      authUserSchema,
-    );
-  }
-
-  export function resetAdminCredentials(
-    userId: string,
-    input: ResetCredentialsInput,
-  ) {
-    return request(
-      `/api/v1/admin/users/${userId}/reset-credentials`,
-      { method: "POST", body: JSON.stringify(input) },
-      adminCredentialResetResultSchema,
-    );
-  }
-
-  export function fetchAuditLogs(query: AuditLogQuery): Promise<AuditLogList> {
-    return request(
-      `/api/v1/admin/audit-logs?${adminQueryParams(query).toString()}`,
-      { method: "GET" },
-      auditLogListSchema,
-    );
-  }
-
-  export function exportAuditLogs(query: AuditLogQuery): Promise<{ csv: string }> {
-    return request(
-      "/api/v1/admin/audit-logs/export",
-      { method: "POST", body: JSON.stringify(query) },
-      auditCsvExportSchema,
-    );
-  }
-
-  export function fetchSystemHealth(): Promise<SystemHealth> {
-    return request("/api/v1/admin/system/health", { method: "GET" }, systemHealthSchema);
-  }
-
-  export function triggerSystemBackup(): Promise<Backup> {
-    return request("/api/v1/admin/system/backups", { method: "POST" }, backupSchema);
-  }
-
   if (query.role) {
     params.set("role", query.role);
   }
 
   return request(`/api/v1/users?${params.toString()}`, { method: "GET" }, userListSchema);
+}
+
+function adminQueryParams(query: AdminUserListQuery | AuditLogQuery) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === "") continue;
+    if (Array.isArray(value)) {
+      for (const item of value) params.append(key, String(item));
+    } else {
+      params.set(key, String(value));
+    }
+  }
+  return params;
+}
+
+export function fetchSystemSummary(): Promise<SystemSummary> {
+  return request("/api/v1/admin/system/summary", { method: "GET" }, systemSummarySchema);
+}
+
+export function fetchAdminUsers(query: AdminUserListQuery) {
+  return request(
+    `/api/v1/admin/users?${adminQueryParams(query).toString()}`,
+    { method: "GET" },
+    userListSchema,
+  );
+}
+
+export function createAdminUser(input: CreateAdminUserInput) {
+  return request("/api/v1/admin/users", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, adminUserCreateResultSchema);
+}
+
+export function validateAdminImport(input: AdminUserImportInput): Promise<AdminUserImportValidation> {
+  return request("/api/v1/admin/users/import/validate", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, adminUserImportValidationSchema);
+}
+
+export function importAdminUsers(input: AdminUserImportInput) {
+  return request("/api/v1/admin/users/import", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, adminUserCreateResultSchema);
+}
+
+export function updateAdminUser(userId: string, input: UpdateAdminUserInput): Promise<AuthUser> {
+  return request(`/api/v1/admin/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  }, authUserSchema);
+}
+
+export function replaceAdminUserRoles(
+  userId: string,
+  input: ReplaceAdminUserRolesInput,
+): Promise<AuthUser> {
+  return request(`/api/v1/admin/users/${userId}/roles`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  }, authUserSchema);
+}
+
+export function changeAdminUserStatus(
+  userId: string,
+  input: ChangeAdminUserStatusInput,
+): Promise<AuthUser> {
+  return request(`/api/v1/admin/users/${userId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  }, authUserSchema);
+}
+
+export function resetAdminCredentials(
+  userId: string,
+  input: ResetCredentialsInput,
+) {
+  return request(`/api/v1/admin/users/${userId}/reset-credentials`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, adminCredentialResetResultSchema);
+}
+
+export function fetchAuditLogs(query: AuditLogQuery): Promise<AuditLogList> {
+  return request(
+    `/api/v1/admin/audit-logs?${adminQueryParams(query).toString()}`,
+    { method: "GET" },
+    auditLogListSchema,
+  );
+}
+
+export function exportAuditLogs(query: AuditLogQuery): Promise<{ csv: string }> {
+  return request("/api/v1/admin/audit-logs/export", {
+    method: "POST",
+    body: JSON.stringify(query),
+  }, auditCsvExportSchema);
+}
+
+export function fetchSystemHealth(): Promise<SystemHealth> {
+  return request("/api/v1/admin/system/health", { method: "GET" }, systemHealthSchema);
+}
+
+export function triggerSystemBackup(): Promise<Backup> {
+  return request("/api/v1/admin/system/backups", { method: "POST" }, backupSchema);
 }
 
 export function updateUserRole(userId: string, role: SystemRole): Promise<AuthUser> {

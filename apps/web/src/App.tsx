@@ -1,12 +1,16 @@
-import { createBrowserRouter, Outlet, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
+import { RequirePermission } from "./auth/RequirePermission";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
+import { AdminAuditLogs } from "./pages/AdminAuditLogs";
 import { AdminUsers } from "./pages/AdminUsers";
+import { AdminSystemHealth } from "./pages/AdminSystemHealth";
 import { Assignments } from "./pages/Assignments";
 import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
+import { Forbidden } from "./pages/Forbidden";
 import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
@@ -34,6 +38,10 @@ const router = createBrowserRouter([
           {
             index: true,
             element: <Dashboard />,
+          },
+          {
+            path: "403",
+            element: <Forbidden />,
           },
           {
             path: "courses",
@@ -76,12 +84,32 @@ const router = createBrowserRouter([
             ),
           },
           {
-            path: "admin",
+            path: "admin/users",
             element: (
-              <RequireRole requiredRole={["SYSTEM_ADMIN", "ADMIN"]}>
+              <RequirePermission requiredPermissions={["user:read"]}>
                 <AdminUsers />
-              </RequireRole>
+              </RequirePermission>
             ),
+          },
+          {
+            path: "admin/audit-logs",
+            element: (
+              <RequirePermission requiredPermissions={["audit:read"]}>
+                <AdminAuditLogs />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "admin/system-health",
+            element: (
+              <RequirePermission requiredPermissions={["system:health_read"]}>
+                <AdminSystemHealth />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "admin",
+            element: <Navigate to="/admin/users" replace />,
           },
           {
             path: "*",

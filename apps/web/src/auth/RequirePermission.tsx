@@ -1,6 +1,6 @@
 import type { Permission } from "@enc/contracts";
 import type { ReactNode } from "react";
-import { Forbidden } from "../pages/Forbidden";
+import { Navigate } from "react-router-dom";
 import { useCurrentUser } from "./auth-hooks";
 
 export function RequirePermission({
@@ -15,5 +15,5 @@ export function RequirePermission({
     user?.permissions.includes(permission),
   );
 
-  return permitted ? children : <Forbidden />;
+  return permitted ? children : <Navigate to="/403" replace />;
 }

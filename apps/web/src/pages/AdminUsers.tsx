@@ -137,6 +137,7 @@ function downloadTemplate() {
 export function AdminUsers() {
   const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
+  const permissions = currentUser?.permissions ?? [];
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get("status");
   const [search, setSearch] = useState("");
@@ -349,6 +350,11 @@ export function AdminUsers() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const chosenRoles = form.getAll("roles").map(String) as AssignableRole[];
+    const reason = String(form.get("reason") || "").trim();
+    if (chosenRoles.includes("SYSTEM_ADMIN") && !reason) {
+      setNotice("Enter a reason when assigning the System Admin role.");
+      return;
+    }
     create.mutate({
       serviceNumber: String(form.get("serviceNumber")).trim().toUpperCase(),
       rank: String(form.get("rank")),
@@ -356,7 +362,7 @@ export function AdminUsers() {
       email: String(form.get("email")).trim(),
       phone: String(form.get("phone") || "") || null,
       roles: chosenRoles,
-      reason: String(form.get("reason") || "").trim() || undefined,
+      reason: reason || undefined,
     });
   }
 
@@ -367,14 +373,16 @@ export function AdminUsers() {
           <h2 className="text-2xl font-semibold tracking-tight text-[#0F2744]">Users &amp; Roles</h2>
           <p className="mt-1 text-sm text-slate-600">Manage account profiles, operational roles, and access status.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setModal({ kind: "create" })} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18385e]">
-            <UserRoundPlus aria-hidden="true" className="size-4" /> Create User
-          </button>
-          <button type="button" onClick={() => setModal({ kind: "import" })} className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] hover:bg-slate-50">
-            Import CSV
-          </button>
-        </div>
+        {permissions.includes("user:create") ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setModal({ kind: "create" })} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18385e]">
+              <UserRoundPlus aria-hidden="true" className="size-4" /> Create User
+            </button>
+            <button type="button" onClick={() => setModal({ kind: "import" })} className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] hover:bg-slate-50">
+              Import CSV
+            </button>
+          </div>
+        ) : null}
       </header>
 
       {notice ? <p role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p> : null}
@@ -465,10 +473,10 @@ export function AdminUsers() {
                           <details className="relative inline-block text-left">
                             <summary aria-label={`Actions for ${user.displayName}`} className="grid size-9 cursor-pointer list-none place-items-center rounded border border-slate-300 text-lg hover:bg-slate-50">⋯</summary>
                             <div className="absolute right-0 z-10 mt-1 w-48 border border-slate-200 bg-white py-1 shadow-lg">
-                              <MenuButton onClick={() => setModal({ kind: "edit", user })}>Edit profile</MenuButton>
-                              <MenuButton disabled={self} title={self ? "You cannot modify your own roles" : undefined} onClick={() => setModal({ kind: "roles", user })}>Assign roles</MenuButton>
-                              <MenuButton disabled={self} onClick={() => setModal({ kind: "status", user })}>Account status</MenuButton>
-                              <MenuButton onClick={() => setModal({ kind: "reset", user })}>Reset credentials</MenuButton>
+                              {permissions.includes("user:update") ? <MenuButton onClick={() => setModal({ kind: "edit", user })}>Edit profile</MenuButton> : null}
+                              {permissions.includes("user:role_assign") ? <MenuButton disabled={self} title={self ? "You cannot modify your own roles" : undefined} onClick={() => setModal({ kind: "roles", user })}>Assign roles</MenuButton> : null}
+                              {permissions.includes("user:status_change") ? <MenuButton disabled={self} onClick={() => setModal({ kind: "status", user })}>Account status</MenuButton> : null}
+                              {permissions.includes("auth:reset_credentials") ? <MenuButton onClick={() => setModal({ kind: "reset", user })}>Reset credentials</MenuButton> : null}
                             </div>
                           </details>
                         </td>

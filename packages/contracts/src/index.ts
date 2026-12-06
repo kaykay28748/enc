@@ -259,9 +259,6 @@ export type UpdateAdminUserInput = z.infer<typeof updateAdminUserSchema>;
 export const replaceAdminUserRolesSchema = z.object({
   roles: z.array(adminAssignableRoleSchema).min(1).max(6),
   reason: z.string().trim().max(500).optional(),
-}).refine((value) => !value.roles.includes("SYSTEM_ADMIN") || Boolean(value.reason), {
-  message: "A reason is required when assigning a System Admin role.",
-  path: ["reason"],
 });
 export type ReplaceAdminUserRolesInput = z.infer<typeof replaceAdminUserRolesSchema>;
 

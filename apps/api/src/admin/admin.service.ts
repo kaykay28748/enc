@@ -231,6 +231,13 @@ export class AdminService {
         const target = await this.findUser(userId, transaction);
         const oldRoles = resolveUserRoles(target);
         if (
+          !oldRoles.includes("SYSTEM_ADMIN") &&
+          input.roles.includes("SYSTEM_ADMIN") &&
+          !input.reason?.trim()
+        ) {
+          throw new BadRequestException("A reason is required when assigning a System Admin role.");
+        }
+        if (
           target.isActive &&
           oldRoles.includes("SYSTEM_ADMIN") &&
           !input.roles.includes("SYSTEM_ADMIN")
@@ -277,10 +284,7 @@ export class AdminService {
       throw new BadRequestException("You cannot suspend or transfer your own account.");
     }
     const target = await this.findUser(userId);
-    if (input.status !== "ACTIVE") {
-      await this.sessions.destroyAll(userId);
-    }
-    return this.prisma.$transaction(
+    const updatedUser = await this.prisma.$transaction(
       async (transaction) => {
         if (
           target.isActive &&
@@ -315,6 +319,10 @@ export class AdminService {
       },
       { isolationLevel: "Serializable" },
     );
+    if (input.status !== "ACTIVE") {
+      await this.sessions.destroyAll(userId);
+    }
+    return updatedUser;
   }
 
   async resetCredentials(

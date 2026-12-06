@@ -4,7 +4,7 @@ import { AlertCircle, ArrowRight, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authKeys, useAuthConfig, useCurrentUser } from "../auth/auth-hooks";
-import { devLogin } from "../lib/api";
+import { devLogin, passwordLogin } from "../lib/api";
 import { roleLabels, systemRoles } from "../lib/roles";
 
 export function Login() {
@@ -17,11 +17,19 @@ export function Login() {
   const [email, setEmail] = useState("admin@example.edu");
   const [displayName, setDisplayName] = useState("Local Administrator");
   const [role, setRole] = useState<SystemRole>("ADMIN");
+  const [password, setPassword] = useState("");
 
   const from = (location.state as { from?: string } | null)?.from ?? "/";
 
   const login = useMutation({
     mutationFn: devLogin,
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me, user);
+      navigate(from, { replace: true });
+    },
+  });
+  const passwordSignIn = useMutation({
+    mutationFn: passwordLogin,
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me, user);
       navigate(from, { replace: true });
@@ -90,6 +98,30 @@ export function Login() {
               Continue with institution SSO
               <ArrowRight aria-hidden="true" className="size-4" />
             </a>
+          ) : null}
+
+          {authConfig.data?.passwordAuthEnabled ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                passwordSignIn.mutate({ email, password });
+              }}
+              className="mt-8 space-y-4"
+            >
+              <div>
+                <label htmlFor="passwordEmail" className="text-sm font-medium text-slate-700">Email</label>
+                <input id="passwordEmail" type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" />
+              </div>
+              <div>
+                <label htmlFor="password" className="text-sm font-medium text-slate-700">Password</label>
+                <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" />
+              </div>
+              {passwordSignIn.isError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{passwordSignIn.error instanceof Error ? passwordSignIn.error.message : "Sign-in failed."}</p> : null}
+              <button type="submit" disabled={passwordSignIn.isPending} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60">
+                {passwordSignIn.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+                Sign in
+              </button>
+            </form>
           ) : null}
 
           {authConfig.data?.devAuthEnabled ? (
