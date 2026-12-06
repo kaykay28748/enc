@@ -277,17 +277,18 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
       ) : null}
 
       {modules.length > 0 ? (
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-navy-200">
           {modules.map((module, moduleIndex) => {
-            const isOpen = expanded[module.id] ?? (canManage || module.lessons.length > 0);
+            const isOpen = expanded[module.id] ?? moduleIndex === 0;
             const lessonCount = module.lessons.length;
+            const moduleNumber = String(moduleIndex + 1).padStart(2, "0");
             return (
-              <li key={module.id}>
+              <li key={module.id} className={isOpen ? "bg-white" : "bg-white"}>
                 <div className="flex items-start gap-3 px-4 py-4">
                   <button
                     type="button"
                     onClick={() => toggle(module.id)}
-                    className="mt-0.5 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    className="mt-0.5 rounded p-1 text-navy-500 hover:bg-navy-100 hover:text-navy-900"
                     aria-label={isOpen ? `Collapse ${module.title}` : `Expand ${module.title}`}
                   >
                     {isOpen ? (
@@ -297,13 +298,16 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                     )}
                   </button>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-slate-900">{module.title}</p>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <p className="text-[11px] font-semibold tracking-wide text-gold-700 uppercase tabular-nums">
+                        Module {moduleNumber}
+                      </p>
+                      <span className="rounded-full bg-navy-100 px-2 py-0.5 text-[11px] font-medium text-navy-700 tabular-nums">
                         {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}
                       </span>
                     </div>
-                    {!isOpen ? <p className="mt-1 text-xs text-slate-500">Collapsed</p> : null}
+                    <p className="mt-1 font-medium text-navy-900">{module.title}</p>
+                    {!isOpen ? <p className="mt-1 text-xs text-navy-500">Collapsed</p> : null}
                   </div>
                   {canManage ? (
                     <div className="flex flex-wrap items-center gap-1">
@@ -356,32 +360,35 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         {module.lessons.map((lesson, lessonIndex) => (
                           <li
                             key={lesson.id}
-                            className="rounded-md border border-slate-200 bg-white px-3 py-3"
+                            className="rounded-md border border-navy-200 bg-white px-3 py-3"
                           >
                             <div className="flex flex-wrap items-start gap-3">
-                              <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-navy-50 text-navy-700">
+                              <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-navy-100 text-navy-700">
                                 <BookOpenText aria-hidden="true" className="size-4" />
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <p className="font-medium text-slate-900">{lesson.title}</p>
+                                  <p className="text-[11px] font-medium text-navy-500 tabular-nums">
+                                    Lesson {String(lessonIndex + 1).padStart(2, "0")}
+                                  </p>
                                   <span
                                     className={[
-                                      "rounded-full px-2 py-0.5 text-xs font-medium",
+                                      "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
                                       lesson.status === "PUBLISHED"
-                                        ? "bg-emerald-50 text-emerald-700"
-                                        : "bg-amber-50 text-amber-800",
+                                        ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#065f46]"
+                                        : "border-[#fde68a] bg-[#fffbeb] text-[#92400e]",
                                     ].join(" ")}
                                   >
                                     {lesson.status === "PUBLISHED" ? "Published" : "Draft"}
                                   </span>
                                 </div>
+                                <p className="mt-1 font-medium text-navy-900">{lesson.title}</p>
                                 {lesson.content ? (
-                                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                                  <p className="mt-2 max-w-[70ch] whitespace-pre-wrap text-sm leading-6 text-slate-700">
                                     {lesson.content}
                                   </p>
                                 ) : (
-                                  <p className="mt-2 text-sm text-slate-400">No lesson text yet.</p>
+                                  <p className="mt-2 text-sm text-navy-400">No lesson text yet.</p>
                                 )}
                               </div>
                               {canManage ? (

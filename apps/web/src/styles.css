@@ -38,4 +38,10 @@
 body {
   min-width: 320px;
   margin: 0;
+  background-color: var(--color-navy-50);
+  color: var(--color-navy-900);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

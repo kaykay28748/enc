@@ -43,7 +43,7 @@ export function Courses() {
   const { data: user } = useCurrentUser();
   const [search, setSearch] = useState("");
   const [termFilter, setTermFilter] = useState("");
-  const [showArchived, setShowArchived] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"active" | "archived" | "all">("active");
   const [showArchivedTerms, setShowArchivedTerms] = useState(false);
   const [page, setPage] = useState(1);
   const [termEditor, setTermEditor] = useState<TermEditor>(null);
@@ -64,12 +64,12 @@ export function Courses() {
   });
 
   const courses = useQuery({
-    queryKey: ["courses", user?.id, deferredSearch, termFilter, showArchived, page],
+    queryKey: ["courses", user?.id, deferredSearch, termFilter, statusFilter, page],
     queryFn: () =>
       fetchCourses({
         q: deferredSearch.trim() || undefined,
         termId: termFilter || undefined,
-        includeArchived: showArchived || undefined,
+        includeArchived: statusFilter !== "active" || undefined,
         page,
         pageSize,
       }),
@@ -211,8 +211,10 @@ export function Courses() {
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
-          {total} {total === 1 ? "course" : "courses"}
+              <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
+          <span className="tabular-nums">
+            {total} {total === 1 ? "course" : "courses"}
+          </span>
         </div>
       </div>
 
@@ -307,7 +309,7 @@ export function Courses() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3 sm:justify-end">
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-500 tabular-nums">
                       {term.courseCount} {term.courseCount === 1 ? "course" : "courses"}
                     </span>
                     <button
@@ -392,18 +394,19 @@ export function Courses() {
           </select>
 
           {isAdmin ? (
-            <label className="inline-flex items-center gap-2 text-sm text-slate-600">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(event) => {
-                  setShowArchived(event.target.checked);
-                  setPage(1);
-                }}
-                className="rounded border-slate-300"
-              />
-              Show archived
-            </label>
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value as "active" | "archived" | "all");
+                setPage(1);
+              }}
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            >
+              <option value="active">Active</option>
+              <option value="archived">Archived</option>
+              <option value="all">All statuses</option>
+            </select>
           ) : null}
 
           {canManage ? (
@@ -494,7 +497,7 @@ export function Courses() {
                           to={`/courses/${course.id}`}
                           className="hover:text-navy-700 hover:underline"
                         >
-                          <span className="font-mono text-xs text-navy-700">{course.code}</span>{" "}
+                          <span className="font-mono text-xs text-navy-700 tabular-nums">{course.code}</span>{" "}
                           {course.title}
                         </Link>
                         {course.archivedAt ? (
@@ -514,8 +517,8 @@ export function Courses() {
                       <p className="text-slate-700">{course.instructor.displayName}</p>
                       <p className="text-xs text-slate-500">{course.instructor.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{course.sectionCount}</td>
-                    <td className="px-4 py-3 text-slate-600">{course.enrollmentCount}</td>
+                    <td className="px-4 py-3 text-slate-600 tabular-nums">{course.sectionCount}</td>
+                    <td className="px-4 py-3 text-slate-600 tabular-nums">{course.enrollmentCount}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link
@@ -566,12 +569,15 @@ export function Courses() {
             </table>
 
             {courses.data && courses.data.items.length === 0 ? (
-              <div className="px-4 py-12 text-center text-sm text-slate-500">
-                {search || termFilter
-                  ? "No courses match these filters."
-                  : canManage
-                    ? "No courses yet. Create the first one."
-                    : "No courses are available yet."}
+              <div className="px-4 py-12 text-center">
+                <p className="text-sm font-medium text-navy-900">No courses found</p>
+                <p className="mt-1 text-sm text-navy-600">
+                  {search || termFilter || statusFilter !== "active"
+                    ? "No courses match these filters. Try adjusting your search or status."
+                    : canManage
+                      ? "No courses yet. Create a term, then add the first course."
+                      : "No courses are available to you yet."}
+                </p>
               </div>
             ) : null}
 
@@ -585,7 +591,7 @@ export function Courses() {
         )}
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 tabular-nums">
             Showing {firstItem}-{lastItem} of {total}
           </p>
           <div className="flex items-center gap-2">
@@ -598,7 +604,7 @@ export function Courses() {
               <ChevronLeft aria-hidden="true" className="size-3.5" />
               Previous
             </button>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 tabular-nums">
               Page {page} of {totalPages}
             </span>
             <button

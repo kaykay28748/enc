@@ -97,7 +97,9 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                   {gradebook.data.items.map((item) => (
                     <th key={item.id} className="px-4 py-3 text-left font-medium text-slate-600">
                       <div>{item.title}</div>
-                      <div className="text-xs font-normal text-slate-400">{item.points} pts</div>
+                      <div className="text-xs font-normal text-slate-400 tabular-nums">
+                        {item.points} pts
+                      </div>
                       <div className="mt-2">
                         <p className="mb-1 text-xs font-normal text-slate-500">
                           {item.releasedToStudents ? "Released to students" : "Hidden from students"}
@@ -150,7 +152,7 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                       {gradebook.data.items.map((item) => {
                         const grade = item.grades.find((g) => g.studentId === student.id);
                         return (
-                          <td key={item.id} className="px-4 py-3 text-slate-700">
+                          <td key={item.id} className="px-4 py-3 text-slate-700 tabular-nums">
                             {grade ? (
                               `${grade.score} / ${item.points}`
                             ) : (

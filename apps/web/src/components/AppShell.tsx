@@ -6,10 +6,12 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { type ReactNode, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { roleLabels } from "../lib/roles";
@@ -34,8 +36,10 @@ function getInitials(name: string): string {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
+  const [collapsed, setCollapsed] = useState(false);
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: () => {
@@ -48,62 +52,107 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigation = baseNavigation.filter(
     (item) => !item.adminOnly || user?.systemRole === "ADMIN",
   );
+  const currentPage =
+    navigation.find((item) =>
+      item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
+    )?.label ?? "Workspace";
 
   return (
-    <div className="min-h-screen bg-navy-50 text-navy-900 lg:grid lg:grid-cols-[240px_1fr]">
+    <div
+      className={[
+        "min-h-screen bg-navy-50 text-navy-900 lg:grid",
+        collapsed ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[240px_1fr]",
+      ].join(" ")}
+    >
       <aside className="border-b border-navy-800 bg-navy-950 text-white lg:min-h-screen lg:border-r lg:border-b-0">
-        <div className="px-6 py-5">
-          <div className="mb-3 rounded-sm bg-white p-2">
-            <img
-              src="/images/eastern-naval-command-logo.png"
-              alt="Eastern Naval Command logo"
-              className="h-auto w-full"
-            />
+        <div className={["px-4 py-4 lg:px-5", collapsed ? "lg:px-3" : ""].join(" ")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className={["min-w-0", collapsed ? "lg:hidden" : ""].join(" ")}>
+              <div className="mb-3 w-full max-w-[180px] rounded-sm bg-white p-2">
+                <img
+                  src="/images/eastern-naval-command-logo.png"
+                  alt="Eastern Naval Command logo"
+                  className="h-auto w-full"
+                />
+              </div>
+              <p className="text-sm font-semibold tracking-tight">Leadership Training School</p>
+              <p className="text-xs text-white/60">Eastern Naval Command</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              className="hidden size-9 shrink-0 place-items-center rounded-md border border-white/15 text-white/70 hover:bg-navy-800 hover:text-white lg:grid"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden="true" className="size-4" />
+              ) : (
+                <PanelLeftClose aria-hidden="true" className="size-4" />
+              )}
+            </button>
           </div>
-          <div>
-            <p className="text-sm font-semibold">Leadership Training School</p>
-            <p className="text-xs text-white/60">Eastern Naval Command</p>
-          </div>
+          {collapsed ? (
+            <div className="mt-2 hidden justify-center lg:flex">
+              <div className="grid size-10 place-items-center rounded-sm bg-white p-1">
+                <img
+                  src="/images/eastern-naval-command-logo.png"
+                  alt="Eastern Naval Command logo"
+                  className="h-auto w-full"
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        <nav aria-label="Main navigation" className="flex gap-1 overflow-x-auto px-3 pb-4 lg:block">
+        <nav
+          aria-label="Main navigation"
+          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1 lg:px-3 lg:pb-4"
+        >
           {navigation.map(({ label, to, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === "/"}
+              title={label}
               className={({ isActive }) =>
                 [
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap",
+                  "flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+                  collapsed ? "lg:justify-center lg:px-0" : "",
                   isActive
                     ? "bg-navy-700 text-white"
                     : "text-white/70 hover:bg-navy-800 hover:text-white",
                 ].join(" ")
               }
             >
-              <Icon aria-hidden="true" className="size-4" />
-              {label}
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              <span className={collapsed ? "lg:sr-only" : ""}>{label}</span>
             </NavLink>
           ))}
         </nav>
       </aside>
 
       <div className="min-w-0">
-        <header className="border-b border-slate-200 bg-white px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+        <header className="border-b border-navy-200 bg-white px-4 py-4 sm:px-6">
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-medium tracking-wide text-navy-500 uppercase">
                 {user ? roleLabels[user.systemRole] : "Workspace"}
               </p>
-              <h1 className="text-lg font-semibold">Workspace</h1>
+              <h1 className="truncate text-lg font-semibold tracking-tight text-navy-900">
+                {currentPage}
+              </h1>
             </div>
 
             <div className="flex items-center gap-3">
               <div className="hidden text-right sm:block">
-                <p className="text-sm font-medium">{user?.displayName ?? "Loading"}</p>
-                <p className="text-xs text-slate-500">{user?.email ?? ""}</p>
+                <p className="text-sm font-medium text-navy-900">{user?.displayName ?? "Loading"}</p>
+                <p className="text-xs text-navy-500">{user?.email ?? ""}</p>
               </div>
-              <div className="grid size-9 place-items-center rounded-full bg-gold-100 text-sm font-semibold text-navy-900">
+              <div
+                className="grid size-9 place-items-center rounded-full border border-gold-200 bg-gold-100 text-sm font-semibold text-navy-900"
+                aria-label={user?.displayName ?? "User"}
+              >
                 {user ? getInitials(user.displayName) : "?"}
               </div>
               <button
@@ -112,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Sign out"
                 disabled={signOut.isPending}
                 onClick={() => signOut.mutate()}
-                className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500 hover:border-gold-300 hover:bg-gold-50 hover:text-navy-900 disabled:opacity-50"
+                className="grid size-9 place-items-center rounded-md border border-navy-200 text-navy-500 hover:border-gold-300 hover:bg-gold-50 hover:text-navy-900 disabled:opacity-50"
               >
                 <LogOut aria-hidden="true" className="size-4" />
               </button>
@@ -120,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+        <main className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
     </div>
   );

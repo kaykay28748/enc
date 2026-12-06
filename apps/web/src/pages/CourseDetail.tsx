@@ -1,14 +1,35 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, Layers, LoaderCircle, UserRound, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  ClipboardList,
+  GraduationCap,
+  Layers,
+  LoaderCircle,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useCurrentUser } from "../auth/auth-hooks";
+import { CourseAssessmentsManager } from "../components/assessments/CourseAssessmentsManager";
+import { CourseAssignmentsManager } from "../components/assignments/CourseAssignmentsManager";
+import { CourseGradebook } from "../components/assignments/CourseGradebook";
+import { StudentGrades } from "../components/assignments/StudentGrades";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
 import { fetchCourse } from "../lib/api";
 import { formatDateRange } from "../lib/dates";
 
+type CourseTab = "syllabus" | "assignments" | "assessments" | "gradebook" | "roster";
+
 export function CourseDetail() {
   const { courseId } = useParams();
+  const { data: user } = useCurrentUser();
+  const [tab, setTab] = useState<CourseTab>("syllabus");
   const course = useQuery({
     queryKey: ["courses", courseId],
     queryFn: () => fetchCourse(courseId ?? ""),
@@ -17,7 +38,7 @@ export function CourseDetail() {
 
   if (!courseId) {
     return (
-      <div className="panel-surface px-4 py-12 text-center text-sm text-slate-500">
+      <div className="panel-surface px-4 py-12 text-center text-sm text-navy-600">
         Course not found.
       </div>
     );
@@ -25,7 +46,7 @@ export function CourseDetail() {
 
   if (course.isPending) {
     return (
-      <div className="panel-surface flex items-center justify-center gap-2 px-4 py-16 text-sm text-slate-500">
+      <div className="panel-surface flex items-center justify-center gap-2 px-4 py-16 text-sm text-navy-600">
         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
         Loading course
       </div>
@@ -35,37 +56,74 @@ export function CourseDetail() {
   if (course.isError) {
     return (
       <div className="panel-surface px-4 py-12 text-center">
-        <p className="text-sm text-red-700">
+        <p className="text-sm text-[#991b1b]">
           {course.error instanceof Error ? course.error.message : "Could not load this course."}
         </p>
-        <Link
-          to="/courses"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
+        <button
+          type="button"
+          onClick={() => void course.refetch()}
+          className="mt-3 text-sm font-medium text-navy-800 underline"
         >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back to courses
-        </Link>
+          Try again
+        </button>
+        <div className="mt-4">
+          <Link
+            to="/courses"
+            className="inline-flex items-center gap-2 text-sm font-medium text-navy-700 hover:text-navy-900"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to courses
+          </Link>
+        </div>
       </div>
     );
   }
 
   const item = course.data;
+  const isStudent = user?.systemRole === "STUDENT";
+  const tabs: Array<{ id: CourseTab; label: string; icon: typeof BookOpen; show: boolean }> = [
+    { id: "syllabus", label: "Syllabus & lessons", icon: BookOpen, show: true },
+    { id: "assignments", label: "Assignments", icon: ClipboardList, show: true },
+    { id: "assessments", label: "Tests & quizzes", icon: ClipboardCheck, show: true },
+    { id: "gradebook", label: "Gradebook", icon: GraduationCap, show: true },
+    {
+      id: "roster",
+      label: "Roster & sections",
+      icon: Users,
+      show: item.access.canManageCourse || item.access.canViewRoster,
+    },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-2 text-sm text-slate-500">
-        <Link to="/courses" className="font-medium text-navy-700 hover:text-navy-900">
+    <div className="space-y-6">
+      <div className="flex items-center gap-2 text-sm text-navy-500">
+        <Link to="/courses" className="font-medium text-navy-700 hover:text-navy-900 hover:underline">
           Courses
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="font-mono text-xs text-slate-600">{item.code}</span>
+        <span className="font-mono text-xs text-navy-600 tabular-nums">{item.code}</span>
       </div>
 
       <section className="rounded-lg bg-navy-900 px-6 py-7 text-white sm:px-8">
-        <p className="text-sm font-medium text-white/70">{item.term.name}</p>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="font-mono text-xs tracking-wide text-white/60">{item.code}</p>
-            <h2 className="mt-1 max-w-3xl text-3xl font-semibold tracking-tight">{item.title}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded bg-gold-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-gold-700">
+            {item.code}
+          </span>
+          <span className="text-sm text-white/70">{item.term.name}</span>
+          {item.archivedAt ? (
+            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">
+              Archived
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-3xl">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{item.title}</h2>
+            {item.description ? (
+              <p className="mt-3 max-w-[70ch] text-sm leading-6 text-white/80">
+                {item.description}
+              </p>
+            ) : null}
           </div>
           <Link
             to="/courses"
@@ -75,13 +133,10 @@ export function CourseDetail() {
             All courses
           </Link>
         </div>
-        {item.description ? (
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">{item.description}</p>
-        ) : null}
 
-        <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="mt-6 grid gap-4 border-t border-white/10 pt-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex items-start gap-2">
-            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
+            <UserRound aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
             <div>
               <dt className="text-white/60">Instructor</dt>
               <dd className="font-medium">{item.instructor.displayName}</dd>
@@ -89,39 +144,110 @@ export function CourseDetail() {
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
+            <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
             <div>
               <dt className="text-white/60">Term dates</dt>
-              <dd className="font-medium">
+              <dd className="font-medium tabular-nums">
                 {formatDateRange(item.term.startsAt, item.term.endsAt)}
               </dd>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <Layers aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
+            <Layers aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
             <div>
               <dt className="text-white/60">Sections</dt>
-              <dd className="font-medium">{item.sectionCount}</dd>
+              <dd className="font-medium tabular-nums">{item.sectionCount}</dd>
             </div>
           </div>
           <div className="flex items-start gap-2">
-            <Users aria-hidden="true" className="mt-0.5 size-4 text-white/70" />
+            <Users aria-hidden="true" className="mt-0.5 size-4 text-gold-300" />
             <div>
               <dt className="text-white/60">Enrollments</dt>
-              <dd className="font-medium">{item.enrollmentCount}</dd>
+              <dd className="font-medium tabular-nums">{item.enrollmentCount}</dd>
             </div>
           </div>
         </dl>
       </section>
 
-      <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+      <div className="border-b border-navy-200">
+        <nav aria-label="Course sections" className="flex gap-1 overflow-x-auto">
+          {tabs
+            .filter((t) => t.show)
+            .map(({ id, label, icon: Icon }) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={[
+                    "inline-flex min-h-[44px] items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors",
+                    active
+                      ? "border-gold-400 text-navy-900"
+                      : "border-transparent text-navy-500 hover:text-navy-800",
+                  ].join(" ")}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {label}
+                </button>
+              );
+            })}
+        </nav>
+      </div>
 
-      {item.access.canManageCourse ? (
+      {tab === "syllabus" ? (
+        <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+      ) : null}
+
+      {tab === "assignments" ? (
+        <div className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-semibold tracking-tight text-navy-900">Assignments</h3>
+              <p className="mt-1 text-sm text-navy-600">
+                Course work, submissions, and grading for this cohort.
+              </p>
+            </div>
+          </div>
+          <CourseAssignmentsManager
+            courseId={courseId}
+            canManage={item.access.canManageCourse}
+            isStudent={isStudent}
+          />
+        </div>
+      ) : null}
+
+      {tab === "assessments" ? (
+        <CourseAssessmentsManager
+          courseId={courseId}
+          canManage={item.access.canManageCourse}
+          isStudent={isStudent}
+        />
+      ) : null}
+
+      {tab === "gradebook" ? (
+        isStudent ? (
+          <StudentGrades courseId={courseId} />
+        ) : item.access.canManageCourse ? (
+          <CourseGradebook courseId={courseId} />
+        ) : (
+          <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">
+            Gradebook management is available to course instructors and administrators.
+          </div>
+        )
+      ) : null}
+
+      {tab === "roster" ? (
         <div className="space-y-6">
-          <SectionManager courseId={courseId} />
+          {item.access.canManageCourse ? <SectionManager courseId={courseId} /> : null}
           {item.access.canViewRoster ? (
             <EnrollmentManager courseId={courseId} readOnly={!item.access.canManageEnrollments} />
-          ) : null}
+          ) : (
+            <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">
+              Roster access is restricted.
+            </div>
+          )}
         </div>
       ) : null}
     </div>

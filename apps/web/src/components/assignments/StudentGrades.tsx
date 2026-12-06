@@ -47,10 +47,10 @@ export function StudentGrades({ courseId }: { courseId: string }) {
         </div>
         <div className="rounded-md bg-slate-50 px-4 py-3 text-sm">
           <p className="text-slate-500">Course grade</p>
-          <p className="mt-1 font-semibold text-navy-900">
+          <p className="mt-1 font-semibold text-navy-900 tabular-nums">
             {percent !== null ? `${percent.toFixed(2)}%` : "Not yet available"}
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 tabular-nums">
             {totalPossible > 0
               ? `${totalScore} / ${totalPossible} points graded`
               : "No graded items yet"}
@@ -79,13 +79,15 @@ export function StudentGrades({ courseId }: { courseId: string }) {
                   <tr key={item.id}>
                     <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
                     <td className="px-4 py-3 text-slate-600">{formatDue(item.dueAt)}</td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-3 text-slate-700 tabular-nums">
                       {item.score !== null ? (
                         <span>
                           {item.score} / {item.points}
                         </span>
                       ) : (
-                        <span className="text-slate-400">Not graded</span>
+                        <span className="inline-flex rounded-full border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[11px] font-medium text-[#92400e]">
+                          Not graded
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
@@ -99,14 +101,14 @@ export function StudentGrades({ courseId }: { courseId: string }) {
               <tr>
                 <td className="px-4 py-3 font-semibold text-slate-900">Course total</td>
                 <td className="px-4 py-3" />
-                <td className="px-4 py-3 font-semibold text-slate-900">
+                <td className="px-4 py-3 font-semibold text-slate-900 tabular-nums">
                   {totalPossible > 0 ? (
                     `${totalScore} / ${totalPossible}`
                   ) : (
                     <span className="text-slate-400">-</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-slate-700">
+                <td className="px-4 py-3 text-slate-700 tabular-nums">
                   {percent !== null ? (
                     `${percent.toFixed(2)}%`
                   ) : (
