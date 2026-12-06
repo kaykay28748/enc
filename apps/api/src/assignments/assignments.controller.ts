@@ -31,6 +31,7 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { Roles } from "../common/decorators/roles.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { AssignmentsService } from "./assignments.service.js";
@@ -52,7 +53,7 @@ export class AssignmentsController {
   }
 
   @Post("assignments")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Creates an assignment." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -63,7 +64,7 @@ export class AssignmentsController {
   }
 
   @Patch("assignments/:assignmentId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Updates an assignment." })
   update(
     @CurrentUser() actor: AuthUser,
@@ -75,7 +76,7 @@ export class AssignmentsController {
   }
 
   @Delete("assignments/:assignmentId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes an assignment." })
   async remove(
@@ -99,7 +100,7 @@ export class AssignmentsController {
   }
 
   @Get("assignments/:assignmentId/submissions")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("grade:read")
   @ApiOkResponse({ description: "Lists submissions for an assignment." })
   submissions(
     @CurrentUser() actor: AuthUser,
@@ -110,7 +111,7 @@ export class AssignmentsController {
   }
 
   @Put("assignments/:assignmentId/submissions/:studentId/grade")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("grade:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Grades a student submission." })
   async grade(
@@ -124,7 +125,7 @@ export class AssignmentsController {
   }
 
   @Get("gradebook")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("grade:read")
   @ApiOkResponse({ description: "Returns the course gradebook." })
   gradebook(
     @CurrentUser() actor: AuthUser,
@@ -144,7 +145,7 @@ export class AssignmentsController {
   }
 
   @Patch("gradebook/items/:itemId/visibility")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("grade:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Updates whether students can see a gradebook item." })
   async updateGradebookItemVisibility(

@@ -1,4 +1,4 @@
-import type { AuthUser, Course } from "@enc/contracts";
+import { hasPermission, normalizeSystemRole, type AuthUser, type Course } from "@enc/contracts";
 import type { Prisma } from "@prisma/client";
 
 export function courseInclude(userId: string) {
@@ -30,12 +30,13 @@ type CourseWithRelations = Prisma.CourseGetPayload<{
 }>;
 
 export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
+  const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
   const isCourseInstructor =
     course.instructorId === actor.id ||
     course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR");
-  const canManageCourse =
-    !course.archivedAt &&
-    (actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor));
+  const isAdminLike = hasPermission(roles, "course:manage") || roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+  const canManageCourse = !course.archivedAt && (isAdminLike || ((roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") && isCourseInstructor));
+  const canViewRoster = isAdminLike || ((roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") && isCourseInstructor);
 
   return {
     id: course.id,
@@ -58,10 +59,9 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     },
     access: {
       canManageCourse,
-      canViewRoster:
-        actor.systemRole === "ADMIN" || (actor.systemRole === "INSTRUCTOR" && isCourseInstructor),
-      canManageEnrollments: actor.systemRole === "ADMIN" && !course.archivedAt,
-      canArchiveCourse: actor.systemRole === "ADMIN",
+      canViewRoster,
+      canManageEnrollments: !course.archivedAt && (hasPermission(roles, "enrollment:manage") || roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR")),
+      canArchiveCourse: hasPermission(roles, "course:manage") || roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR"),
     },
     sectionCount: course._count.sections,
     enrollmentCount: course._count.enrollments,

@@ -1,10 +1,12 @@
-import type {
-  AuthUser,
-  Course,
-  CourseList,
-  CourseListQuery,
-  CreateCourseInput,
-  UpdateCourseInput,
+import {
+  hasPermission,
+  normalizeSystemRole,
+  type AuthUser,
+  type Course,
+  type CourseList,
+  type CourseListQuery,
+  type CreateCourseInput,
+  type UpdateCourseInput,
 } from "@enc/contracts";
 import {
   BadRequestException,
@@ -30,7 +32,9 @@ export class CoursesService {
       where.termId = query.termId;
     }
 
-    if (!query.includeArchived || actor.systemRole !== "ADMIN") {
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    const isAdminLike = hasPermission(roles, "course:manage") && roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+    if (!query.includeArchived || !isAdminLike) {
       where.archivedAt = null;
       where.term = { archivedAt: null };
     }
@@ -158,44 +162,22 @@ export class CoursesService {
   }
 
   private visibilityWhere(actor: AuthUser): Prisma.CourseWhereInput {
-    if (actor.systemRole === "ADMIN") {
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
+    if (roles.some((r) => ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER"].includes(r))) {
       return {};
     }
 
-    if (actor.systemRole === "INSTRUCTOR") {
+    if (roles.includes("INSTRUCTOR")) {
       return {
         OR: [
           { instructorId: actor.id },
-          {
-            enrollments: {
-              some: {
-                userId: actor.id,
-                status: "ACTIVE",
-                role: "INSTRUCTOR",
-              },
-            },
-          },
-          {
-            enrollments: {
-              some: {
-                userId: actor.id,
-                status: "ACTIVE",
-                role: "STUDENT",
-              },
-            },
-          },
+          { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
+          { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } } },
         ],
       };
     }
 
-    return {
-      enrollments: {
-        some: {
-          userId: actor.id,
-          status: "ACTIVE",
-        },
-      },
-    };
+    return { enrollments: { some: { userId: actor.id, status: "ACTIVE" } } };
   }
 
   private async findEditableCourse(actor: AuthUser, courseId: string) {
@@ -211,7 +193,9 @@ export class CoursesService {
       throw new BadRequestException("Archived courses cannot be edited. Restore the course first.");
     }
 
-    if (actor.systemRole === "INSTRUCTOR" && course.instructorId !== actor.id) {
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
+    const isAdminLike = roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+    if (!isAdminLike && roles.includes("INSTRUCTOR") && course.instructorId !== actor.id) {
       throw new ForbiddenException("You can only edit courses assigned to you.");
     }
 
@@ -219,8 +203,9 @@ export class CoursesService {
   }
 
   async setArchived(actor: AuthUser, courseId: string, archived: boolean): Promise<Course> {
-    if (actor.systemRole !== "ADMIN") {
-      throw new ForbiddenException("Only administrators can archive courses.");
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
+    if (!roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR")) {
+      throw new ForbiddenException("Only authorized admin roles can archive courses.");
     }
 
     const existing = await this.prisma.course.findUnique({ where: { id: courseId } });
@@ -252,11 +237,12 @@ export class CoursesService {
     actor: AuthUser,
     requestedInstructorId?: string,
   ): Promise<string> {
-    if (actor.systemRole === "INSTRUCTOR") {
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
+    const isAdminLike = roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+    if (!isAdminLike && roles.includes("INSTRUCTOR")) {
       if (requestedInstructorId && requestedInstructorId !== actor.id) {
         throw new ForbiddenException("Instructors can only create courses assigned to themselves.");
       }
-
       return actor.id;
     }
 
@@ -270,11 +256,12 @@ export class CoursesService {
     existing: { instructorId: string },
     requestedInstructorId?: string,
   ): Promise<string> {
-    if (actor.systemRole === "INSTRUCTOR") {
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
+    const isAdminLike = roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+    if (!isAdminLike && roles.includes("INSTRUCTOR")) {
       if (requestedInstructorId && requestedInstructorId !== existing.instructorId) {
         throw new ForbiddenException("Instructors cannot reassign courses.");
       }
-
       return existing.instructorId;
     }
 

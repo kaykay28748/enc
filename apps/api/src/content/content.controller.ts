@@ -1,4 +1,4 @@
-import {
+﻿import {
   type AddQuestionBankQuestionsInput,
   type AssessmentAttempt,
   type AssessmentDetail,
@@ -49,6 +49,7 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { Roles } from "../common/decorators/roles.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { ContentService } from "./content.service.js";
@@ -68,7 +69,7 @@ export class ContentController {
   }
 
   @Post()
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Creates a module in a course." })
   createModule(
     @CurrentUser() actor: AuthUser,
@@ -79,7 +80,7 @@ export class ContentController {
   }
 
   @Put("reorder")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Reorders modules in a course." })
   reorderModules(
     @CurrentUser() actor: AuthUser,
@@ -90,7 +91,7 @@ export class ContentController {
   }
 
   @Patch(":moduleId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Updates a module." })
   updateModule(
     @CurrentUser() actor: AuthUser,
@@ -102,7 +103,7 @@ export class ContentController {
   }
 
   @Delete(":moduleId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes a module and its lessons." })
   async removeModule(
@@ -114,7 +115,7 @@ export class ContentController {
   }
 
   @Post(":moduleId/lessons")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Creates a lesson in a module." })
   createLesson(
     @CurrentUser() actor: AuthUser,
@@ -126,7 +127,7 @@ export class ContentController {
   }
 
   @Put(":moduleId/lessons/reorder")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Reorders lessons in a module." })
   reorderLessons(
     @CurrentUser() actor: AuthUser,
@@ -138,7 +139,7 @@ export class ContentController {
   }
 
   @Patch(":moduleId/lessons/:lessonId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Updates a lesson." })
   updateLesson(
     @CurrentUser() actor: AuthUser,
@@ -151,7 +152,7 @@ export class ContentController {
   }
 
   @Delete(":moduleId/lessons/:lessonId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes a lesson." })
   async removeLesson(
@@ -179,7 +180,7 @@ export class AssessmentController {
   }
 
   @Post()
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Creates an assessment." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -202,7 +203,7 @@ export class AssessmentController {
   }
 
   @Patch(":assessmentId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Updates an assessment before attempts have started." })
   update(
     @CurrentUser() actor: AuthUser,
@@ -214,7 +215,7 @@ export class AssessmentController {
   }
 
   @Delete(":assessmentId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes an assessment and its attempts." })
   async remove(
@@ -262,7 +263,7 @@ export class AssessmentController {
   }
 
   @Put(":assessmentId/attempts/:attemptId/grade")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Grades short-answer responses for an attempt." })
   gradeAttempt(
     @CurrentUser() actor: AuthUser,
@@ -281,7 +282,7 @@ export class QuestionBankController {
   constructor(@Inject(ContentService) private readonly contentService: ContentService) {}
 
   @Get()
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Lists question pools in a course." })
   list(
     @CurrentUser() actor: AuthUser,
@@ -291,7 +292,7 @@ export class QuestionBankController {
   }
 
   @Post()
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Creates a question pool in a course." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -302,7 +303,7 @@ export class QuestionBankController {
   }
 
   @Delete(":poolId")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes a course question pool and its questions." })
   async removePool(
@@ -314,7 +315,7 @@ export class QuestionBankController {
   }
 
   @Get(":poolId/questions")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiOkResponse({ description: "Lists questions in a course question pool." })
   listQuestions(
     @CurrentUser() actor: AuthUser,
@@ -325,7 +326,7 @@ export class QuestionBankController {
   }
 
   @Post(":poolId/questions")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("content:manage")
   @ApiCreatedResponse({ description: "Adds questions to a course question pool." })
   addQuestions(
     @CurrentUser() actor: AuthUser,
@@ -337,3 +338,7 @@ export class QuestionBankController {
     return this.contentService.addQuestionBankQuestions(actor, courseId, poolId, input);
   }
 }
+
+
+
+

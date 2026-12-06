@@ -21,12 +21,12 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
-import { Roles } from "../common/decorators/roles.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { SectionsService } from "./sections.service.js";
 
 @ApiTags("sections")
-@Roles("ADMIN", "INSTRUCTOR")
+@RequirePermissions("course:manage")
 @Controller("courses/:courseId/sections")
 export class SectionsController {
   constructor(@Inject(SectionsService) private readonly sectionsService: SectionsService) {}
