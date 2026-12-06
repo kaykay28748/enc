@@ -45,8 +45,8 @@ export class AdminController {
   @Get("system/summary")
   @RequirePermissions("system:health_read")
   @ApiOkResponse({ description: "System administration dashboard summary." })
-  summary() {
-    return this.admin.getSystemSummary();
+  summary(@CurrentUser() actor: AuthUser) {
+    return this.admin.getSystemSummary(actor.permissions.includes("audit:read"));
   }
 
   @Get("users")

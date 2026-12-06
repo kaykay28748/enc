@@ -6,8 +6,8 @@ import type {
   UpdateAdminUserInput,
 } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Copy, Search, ShieldCheck, UserRoundPlus, X } from "lucide-react";
-import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Copy, Search, UserRoundPlus, X } from "lucide-react";
+import { type DragEvent, type FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import {
@@ -160,6 +160,9 @@ export function AdminUsers() {
   >([]);
   const [importRows, setImportRows] = useState<CreateAdminUserInput[]>([]);
   const [importRowErrors, setImportRowErrors] = useState<Array<{ row: number; message: string }>>([]);
+  const [importSourceRows, setImportSourceRows] = useState<number[]>([]);
+  const [localImportErrors, setLocalImportErrors] = useState<Array<{ row: number; message: string }>>([]);
+  const [importPreviewRows, setImportPreviewRows] = useState<Array<{ row: number; serviceNumber: string; displayName: string; roles: string[] }>>([]);
   const [validationReady, setValidationReady] = useState(false);
 
   useEffect(() => {
@@ -257,8 +260,18 @@ export function AdminUsers() {
   const validateImport = useMutation({
     mutationFn: validateAdminImport,
     onSuccess: (result) => {
-      setImportRowErrors(result.errors);
-      setValidationReady(result.valid);
+      const serverErrors = result.errors.map((error) => ({
+        ...error,
+        row: importSourceRows[error.row - 2] ?? error.row,
+      }));
+      setImportRowErrors([...localImportErrors, ...serverErrors]);
+      setValidationReady(result.valid && localImportErrors.length === 0);
+    },
+    onError: (error) => {
+      setImportRowErrors([...localImportErrors, {
+        row: 1,
+        message: error instanceof Error ? error.message : "Server validation failed.",
+      }]);
     },
   });
 
@@ -293,6 +306,9 @@ export function AdminUsers() {
   function handleCsvFile(file: File) {
     setImportRows([]);
     setImportRowErrors([]);
+    setImportSourceRows([]);
+    setLocalImportErrors([]);
+    setImportPreviewRows([]);
     setValidationReady(false);
     setNotice("");
     void file.text().then((text) => {
@@ -303,34 +319,57 @@ export function AdminUsers() {
         const missing = required.filter((name) => !indexes.has(name));
         if (missing.length) throw new Error(`Missing CSV columns: ${missing.join(", ")}.`);
         const errors: Array<{ row: number; message: string }> = [];
+        const preview: Array<{ row: number; serviceNumber: string; displayName: string; roles: string[] }> = [];
         const parsed: CreateAdminUserInput[] = [];
+        const sourceRows: number[] = [];
+        const seenServiceNumbers = new Set<string>();
+        const seenEmails = new Set<string>();
         data.forEach((columns, index) => {
           const value = (name: string) => columns[indexes.get(name) ?? -1] ?? "";
           const row = index + 2;
+          const serviceNumber = value("servicenumber").toUpperCase();
+          const rank = value("rank");
+          const displayName = value("displayname");
+          const email = value("email").toLowerCase();
           const assignedRoles = value("roles").split("|").map((role) => role.trim()).filter(Boolean);
-          const invalidRoles = assignedRoles.filter((role) => !roles.includes(role as AssignableRole));
-          if (invalidRoles.length) {
-            errors.push({ row, message: `Invalid role(s): ${invalidRoles.join(", ")}.` });
-            return;
+          const invalidRoles = assignedRoles.filter((role) => !roles.includes(role.toUpperCase() as AssignableRole));
+          const rowMessages: string[] = [];
+          if (!serviceNumber || !rank || !displayName || !email) rowMessages.push("Service number, rank, full name, and email are required.");
+          if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) rowMessages.push("Invalid email address.");
+          if (seenServiceNumbers.has(serviceNumber)) rowMessages.push("Duplicate service number in this file.");
+          if (seenEmails.has(email)) rowMessages.push("Duplicate email in this file.");
+          if (invalidRoles.length) rowMessages.push(`Invalid role(s): ${invalidRoles.join(", ")}.`);
+          if (!assignedRoles.length) rowMessages.push("At least one role is required.");
+          if (assignedRoles.some((role) => role.toUpperCase() === "SYSTEM_ADMIN") && !value("reason").trim()) {
+            rowMessages.push("A reason is required for the System Admin role.");
           }
-          if (!assignedRoles.length) {
-            errors.push({ row, message: "At least one role is required." });
+          preview.push({ row, serviceNumber, displayName, roles: assignedRoles });
+          seenServiceNumbers.add(serviceNumber);
+          seenEmails.add(email);
+          if (rowMessages.length) {
+            errors.push({ row, message: rowMessages.join(" ") });
             return;
           }
           parsed.push({
-            serviceNumber: value("servicenumber").toUpperCase(),
-            rank: value("rank"),
-            displayName: value("displayname"),
-            email: value("email"),
+            serviceNumber,
+            rank,
+            displayName,
+            email,
             phone: value("phone") || null,
-            roles: assignedRoles as AssignableRole[],
+            roles: assignedRoles.map((role) => role.toUpperCase()) as AssignableRole[],
             reason: value("reason") || undefined,
           });
+          sourceRows.push(row);
         });
         setImportRows(parsed);
         setImportRowErrors(errors);
-        if (!errors.length && parsed.length) {
+        setLocalImportErrors(errors);
+        setImportSourceRows(sourceRows);
+        setImportPreviewRows(preview);
+        if (parsed.length) {
           validateImport.mutate({ users: parsed });
+        } else {
+          setValidationReady(false);
         }
       } catch (error) {
         setImportRowErrors([{ row: 1, message: error instanceof Error ? error.message : "Could not read the CSV file." }]);
@@ -591,15 +630,14 @@ export function AdminUsers() {
             <button type="button" onClick={downloadTemplate} className="text-sm font-semibold text-[#0F2744] underline">Download Sample CSV Template</button>
             <p className="text-xs text-slate-500">Use pipe-separated values in the roles column. Accepted headers: serviceNumber, rank, displayName, email, phone, roles, reason.</p>
             {validateImport.isPending ? <p className="text-sm text-slate-600">Validating rows…</p> : null}
-            {importRows.length ? (
+            {importPreviewRows.length ? (
               <div className="max-h-64 overflow-auto border border-slate-200">
                 <table className="min-w-full text-left text-xs">
                   <thead className="sticky top-0 bg-slate-100"><tr><th className="p-2">Row</th><th className="p-2">Service No.</th><th className="p-2">Name</th><th className="p-2">Role(s)</th><th className="p-2">Validation</th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">{importRows.map((row, index) => {
-                    const rowNumber = index + 2;
-                    const error = importRowErrors.find((entry) => entry.row === rowNumber);
-                    return <tr key={`${row.serviceNumber}-${rowNumber}`} className={error ? "bg-red-50" : "bg-emerald-50/40"}>
-                      <td className="p-2 font-mono tabular-nums">{rowNumber}</td><td className="p-2 font-mono">{row.serviceNumber}</td><td className="p-2">{row.displayName}</td><td className="p-2">{row.roles.join(", ")}</td><td className={`p-2 ${error ? "text-red-700" : "text-emerald-800"}`}>{error?.message ?? (validationReady ? "Valid" : "Checking")}</td>
+                  <tbody className="divide-y divide-slate-100">{importPreviewRows.map((row) => {
+                    const error = importRowErrors.find((entry) => entry.row === row.row);
+                    return <tr key={`${row.serviceNumber}-${row.row}`} className={error ? "bg-red-50" : "bg-emerald-50/40"}>
+                      <td className="p-2 font-mono tabular-nums">{row.row}</td><td className="p-2 font-mono">{row.serviceNumber}</td><td className="p-2">{row.displayName}</td><td className="p-2">{row.roles.join(", ")}</td><td className={`p-2 ${error ? "text-red-700" : "text-emerald-800"}`}>{error?.message ?? (validationReady ? "Valid" : "Checking")}</td>
                     </tr>;
                   })}{importRowErrors.filter((error) => error.row === 1).map((error) => <tr key="csv-error" className="bg-red-50"><td className="p-2">—</td><td colSpan={4} className="p-2 text-red-700">{error.message}</td></tr>)}</tbody>
                 </table>
@@ -668,19 +706,23 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
 }
 
 function ProfileFields({ user }: { user?: AdminUser }) {
-  const [customRank, setCustomRank] = useState(Boolean(user?.rank && !rankOptions.includes(user.rank)));
-  const rank = customRank ? "Other" : user?.rank ?? "";
+  const initialRank = user?.rank ?? "";
+  const isCustomInitialRank = Boolean(initialRank && !rankOptions.includes(initialRank));
+  const [selectedRank, setSelectedRank] = useState(isCustomInitialRank ? "Other" : initialRank);
+  const [customRank, setCustomRank] = useState(isCustomInitialRank);
+  const [customRankValue, setCustomRankValue] = useState(isCustomInitialRank ? initialRank : "");
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm">Service Number
         <input name="serviceNumber" required defaultValue={user?.serviceNumber ?? ""} onChange={(event) => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} className="mt-1 w-full rounded border border-slate-300 px-3 py-2 uppercase" />
       </label>
       <label className="text-sm">Rank
-        <select value={rankOptions.includes(rank) ? rank : rank ? "Other" : ""} onChange={(event) => setCustomRank(event.target.value === "Other")} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+        <select value={selectedRank} onChange={(event) => { setSelectedRank(event.target.value); setCustomRank(event.target.value === "Other"); }} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
           <option value="">Select rank</option>{rankOptions.map((option) => <option key={option} value={option}>{option}</option>)}<option value="Other">Other / custom</option>
         </select>
-        <input name="rank" required aria-label="Rank" value={customRank ? (user?.rank && !rankOptions.includes(user.rank) ? user.rank : "") : rank} onChange={(event) => setCustomRank(true)} className={`${customRank ? "" : "hidden"} mt-2 w-full rounded border border-slate-300 px-3 py-2`} placeholder="Enter rank" />
-        {!customRank ? <input type="hidden" name="rank" value={rank} /> : null}
+        {customRank ? (
+          <input name="rank" required aria-label="Custom rank" value={customRankValue} onChange={(event) => setCustomRankValue(event.target.value)} className="mt-2 w-full rounded border border-slate-300 px-3 py-2" placeholder="Enter rank" />
+        ) : <input type="hidden" name="rank" value={selectedRank} />}
       </label>
       <label className="text-sm">Full Name
         <input name="displayName" required defaultValue={user?.displayName ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />

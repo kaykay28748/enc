@@ -52,6 +52,7 @@ describe("AuthService", () => {
     expect(service.getConfig()).toEqual({
       devAuthEnabled: false,
       ssoEnabled: false,
+      passwordAuthEnabled: true,
     });
   });
 

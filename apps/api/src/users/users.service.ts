@@ -62,16 +62,15 @@ export class UsersService {
         async (transaction) => {
           const target = await this.findUser(userId, transaction);
           const targetRoles = resolveUserRoles(target);
+          if (actor.id === target.id) {
+            throw new BadRequestException("You cannot modify your own active roles.");
+          }
           const targetIsAdmin = targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
           const nextIsAdmin = role === "ADMIN" || normalizeSystemRole(role) === "SYSTEM_ADMIN";
 
           if (targetIsAdmin && target.isActive && !nextIsAdmin) {
             await this.assertAnotherAdminExists(transaction, "You cannot remove the last system administrator.");
           }
-          if (actor.id === target.id && !nextIsAdmin && targetIsAdmin) {
-            throw new BadRequestException("You cannot remove your own administrative access.");
-          }
-
           const rolesToSet = role === "ADMIN" ? (["ADMIN", "SYSTEM_ADMIN"] as SystemRole[]) : [role];
           const user = await transaction.user.update({
             where: { id: target.id },
@@ -104,8 +103,8 @@ export class UsersService {
         async (transaction) => {
           const target = await this.findUser(userId, transaction);
 
-          if (target.id === actor.id && !isActive) {
-            throw new BadRequestException("You cannot deactivate your own account.");
+          if (target.id === actor.id) {
+            throw new BadRequestException("You cannot modify your own account status.");
           }
 
           const targetRoles = resolveUserRoles(target);
@@ -116,7 +115,7 @@ export class UsersService {
 
           const user = await transaction.user.update({
             where: { id: target.id },
-            data: { isActive },
+            data: { isActive, accountStatus: isActive ? "ACTIVE" : "SUSPENDED" },
             include: { userRoles: { select: { role: true } } },
           });
 

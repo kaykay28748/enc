@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, ArrowDownToLine, Database, LoaderCircle, Plus, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useCurrentUser } from "../auth/auth-hooks";
 import { exportAuditLogs, fetchSystemSummary, triggerSystemBackup } from "../lib/api";
 
 function relativeTime(value: string | null) {
@@ -20,6 +21,8 @@ function statusColor(status: string) {
 
 export function SystemAdminDashboard() {
   const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
+  const permissions = user?.permissions ?? [];
   const [utcNow, setUtcNow] = useState(() => new Date());
   const [notice, setNotice] = useState("");
   const summary = useQuery({
@@ -57,6 +60,11 @@ export function SystemAdminDashboard() {
 
   const data = summary.data;
   const lastBackup = data?.lastBackup;
+  const backupIsHealthy = Boolean(
+    lastBackup &&
+      lastBackup.status === "SUCCEEDED" &&
+      Date.now() - new Date(lastBackup.createdAt).getTime() < 24 * 60 * 60 * 1000,
+  );
 
   return (
     <div className="space-y-6">
@@ -75,19 +83,19 @@ export function SystemAdminDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
+          {permissions.includes("user:create") ? <Link
             to="/admin/users?action=create"
             className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18385e]"
           >
             <Plus aria-hidden="true" className="size-4" /> Create User
-          </Link>
-          <Link
+          </Link> : null}
+          {permissions.includes("user:create") ? <Link
             to="/admin/users?action=import"
             className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] hover:bg-slate-50"
           >
             Import CSV
-          </Link>
-          <button
+          </Link> : null}
+          {permissions.includes("audit:read") ? <button
             type="button"
             onClick={() => exportLogs.mutate()}
             disabled={exportLogs.isPending}
@@ -99,7 +107,7 @@ export function SystemAdminDashboard() {
               <ArrowDownToLine aria-hidden="true" className="size-4" />
             )}
             Export Audit Logs
-          </button>
+          </button> : null}
         </div>
       </header>
 
@@ -132,13 +140,13 @@ export function SystemAdminDashboard() {
         <>
           <section aria-label="System KPIs" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard icon={<Users className="size-5" />} label="Active Users" value={data.activeUsers.total} detail={`${data.activeUsers.candidates} Candidates / ${data.activeUsers.staff} Staff`} />
-            <Link to="/admin/users?status=SUSPENDED" className="block">
+            {permissions.includes("user:read") ? <Link to="/admin/users?status=SUSPENDED" className="block">
               <KpiCard icon={<AlertTriangle className="size-5" />} label="Suspended / Locked" value={data.suspendedOrLocked} alert={data.suspendedOrLocked > 0} detail="Open affected accounts" />
-            </Link>
+            </Link> : <KpiCard icon={<AlertTriangle className="size-5" />} label="Suspended / Locked" value={data.suspendedOrLocked} alert={data.suspendedOrLocked > 0} detail="Accounts requiring attention" />}
             <Link to="/admin/system-health" className="block">
               <KpiCard icon={<Activity className="size-5" />} label="Failed Sync / Jobs (24h)" value={data.failedJobs24h ?? "Unavailable"} alert={data.failedJobs24h !== null && data.failedJobs24h > 0} detail={data.failedJobs24h === null ? "Queue metrics unavailable" : "View system health"} />
             </Link>
-            <KpiCard icon={<Database className="size-5" />} label="Last Backup" value={relativeTime(lastBackup?.createdAt ?? null)} alert={lastBackup?.status === "FAILED"} detail={lastBackup ? lastBackup.status : "No backup history"} />
+            <KpiCard icon={<Database className="size-5" />} label="Last Backup" value={relativeTime(lastBackup?.createdAt ?? null)} alert={!backupIsHealthy} detail={backupIsHealthy ? "Healthy" : "Overdue"} />
           </section>
 
           <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
@@ -148,11 +156,11 @@ export function SystemAdminDashboard() {
                   <ShieldCheck aria-hidden="true" className="size-4 text-slate-600" />
                   <h3 className="font-semibold text-[#0F2744]">Recent Security &amp; Role Activity</h3>
                 </div>
-                <Link to="/admin/audit-logs" className="text-sm font-semibold text-[#0F2744] hover:underline">
+                {permissions.includes("audit:read") ? <Link to="/admin/audit-logs" className="text-sm font-semibold text-[#0F2744] hover:underline">
                   View All →
-                </Link>
+                </Link> : null}
               </div>
-              {data.recentEvents.length ? (
+              {permissions.includes("audit:read") && data.recentEvents.length ? (
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase text-slate-600">
@@ -171,7 +179,7 @@ export function SystemAdminDashboard() {
                   </table>
                 </div>
               ) : (
-                <div className="px-5 py-10 text-center text-sm text-slate-600">No recent security events.</div>
+                <div className="px-5 py-10 text-center text-sm text-slate-600">{permissions.includes("audit:read") ? "No recent security events." : "Audit event summaries are restricted to users with audit access."}</div>
               )}
             </section>
 

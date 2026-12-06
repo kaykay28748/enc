@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database, HardDrive, LoaderCircle, RefreshCw, Server } from "lucide-react";
 import { useState } from "react";
+import { useCurrentUser } from "../auth/auth-hooks";
 import { fetchSystemHealth, triggerSystemBackup } from "../lib/api";
 
 const serviceIcons: Record<string, typeof Database> = {
@@ -24,6 +25,8 @@ function bytes(value: number | null) {
 
 export function AdminSystemHealth() {
   const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
+  const canTriggerBackup = user?.permissions.includes("system:backup_trigger") ?? false;
   const [notice, setNotice] = useState("");
   const health = useQuery({
     queryKey: ["admin", "system-health"],
@@ -52,10 +55,10 @@ export function AdminSystemHealth() {
           <h2 className="text-2xl font-semibold tracking-tight text-[#0F2744]">System Health</h2>
           <p className="mt-1 text-sm text-slate-600">Infrastructure diagnostics, background jobs, and backup history.</p>
         </div>
-        <button type="button" onClick={() => backup.mutate()} disabled={backup.isPending} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+        {canTriggerBackup ? <button type="button" onClick={() => backup.mutate()} disabled={backup.isPending} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
           {backup.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Database aria-hidden="true" className="size-4" />}
           {backup.isPending ? "Creating backup…" : "Trigger Manual Backup"}
-        </button>
+        </button> : null}
       </header>
       {notice ? <p role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p> : null}
       {backup.isError ? <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{backup.error instanceof Error ? backup.error.message : "Backup failed."} <button type="button" onClick={() => backup.mutate()} className="ml-2 font-semibold underline">Retry</button></div> : null}

@@ -73,7 +73,7 @@ export class AuthService {
         where: { id: user.id },
         data: { failedLoginAttempts, lockedUntil },
       });
-      await this.recordAuthFailure(user.id);
+      await this.recordAuthFailure(user.id, resolveUserRoles(user)[0] ?? user.systemRole);
       throw new UnauthorizedException("Email or password is incorrect.");
     }
 
@@ -83,7 +83,11 @@ export class AuthService {
       include: { userRoles: { select: { role: true } } },
     });
     const session = await this.sessions.create(user.id);
-    await this.recordLogin(user.id, "password");
+    await this.recordLogin(
+      user.id,
+      "password",
+      resolveUserRoles(updatedUser)[0] ?? updatedUser.systemRole,
+    );
 
     return { ...session, user: toAuthUser(updatedUser) };
   }
@@ -108,6 +112,7 @@ export class AuthService {
           displayName: input.displayName,
           systemRole: input.role,
           isActive: true,
+          accountStatus: "ACTIVE",
           lastLoginAt: new Date(),
           userRoles: { deleteMany: {}, create: { role: input.role } },
         },
@@ -122,7 +127,7 @@ export class AuthService {
     }
 
     const session = await this.sessions.create(user.id);
-    await this.recordLogin(user.id, "development");
+    await this.recordLogin(user.id, "development", resolveUserRoles(user)[0] ?? user.systemRole);
 
     return {
       ...session,
@@ -146,7 +151,7 @@ export class AuthService {
     const profile = await this.oidc.completeAuthorization(currentUrl, state);
     const user = await this.resolveSsoUser(profile);
     const session = await this.sessions.create(user.id);
-    await this.recordLogin(user.id, "sso");
+    await this.recordLogin(user.id, "sso", resolveUserRoles(user)[0] ?? user.systemRole);
 
     return {
       ...session,
@@ -226,7 +231,7 @@ export class AuthService {
   }
 
   private assertActive(user: User): void {
-    if (!user.isActive) {
+    if (!user.isActive || user.accountStatus !== "ACTIVE") {
       throw new ForbiddenException("This account has been deactivated.");
     }
   }
@@ -234,12 +239,14 @@ export class AuthService {
   private async recordLogin(
     userId: string,
     method: "development" | "sso" | "password",
+    actorRole: string,
   ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
         data: {
           actorId: userId,
-          actorRole: "STUDENT",
+          actorRole,
+          actorRole,
           action: "auth.login",
           entityType: "User",
           entityId: userId,
@@ -251,7 +258,7 @@ export class AuthService {
     }
   }
 
-  private async recordAuthFailure(userId: string): Promise<void> {
+  private async recordAuthFailure(userId: string, actorRole: string): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
         data: {

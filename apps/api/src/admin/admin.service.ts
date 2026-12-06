@@ -148,38 +148,44 @@ export class AdminService {
       });
     }
 
-    const created = await this.prisma.$transaction(async (transaction) => {
-      const output: Array<{ user: AuthUser; temporaryPassword: string }> = [];
-      for (const data of input.users) {
-        const temporaryPassword = createTemporaryPassword();
-        const credentials = await hashPassword(temporaryPassword);
-        const user = await transaction.user.create({
-          data: {
-            email: data.email,
-            displayName: data.displayName,
-            serviceNumber: data.serviceNumber,
-            rank: data.rank,
-            phone: data.phone ?? null,
-            systemRole: data.roles[0],
-            userRoles: { create: data.roles.map((role) => ({ role })) },
-            passwordHash: credentials.hash,
-            passwordSalt: credentials.salt,
-          },
-          include: { userRoles: { select: { role: true } } },
-        });
-        await this.writeAudit(
-          transaction,
-          actor,
-          "user.created",
-          "User",
-          user.id,
-          request,
-          { reason: data.reason ?? null, afterState: this.userSnapshot(user) },
-        );
-        output.push({ user: toAuthUser(user), temporaryPassword });
-      }
-      return output;
-    });
+    let created: Array<{ user: AuthUser; temporaryPassword: string }>;
+    try {
+      created = await this.prisma.$transaction(async (transaction) => {
+        const output: Array<{ user: AuthUser; temporaryPassword: string }> = [];
+        for (const data of input.users) {
+          const temporaryPassword = createTemporaryPassword();
+          const credentials = await hashPassword(temporaryPassword);
+          const user = await transaction.user.create({
+            data: {
+              email: data.email,
+              displayName: data.displayName,
+              serviceNumber: data.serviceNumber,
+              rank: data.rank,
+              phone: data.phone ?? null,
+              systemRole: data.roles[0],
+              userRoles: { create: data.roles.map((role) => ({ role })) },
+              passwordHash: credentials.hash,
+              passwordSalt: credentials.salt,
+            },
+            include: { userRoles: { select: { role: true } } },
+          });
+          await this.writeAudit(
+            transaction,
+            actor,
+            "user.created",
+            "User",
+            user.id,
+            request,
+            { reason: data.reason ?? null, afterState: this.userSnapshot(user) },
+          );
+          output.push({ user: toAuthUser(user), temporaryPassword });
+        }
+        return output;
+      });
+    } catch (error) {
+      this.rethrowUniqueConflict(error);
+      throw error;
+    }
 
     return { items: created };
   }
@@ -416,13 +422,20 @@ export class AdminService {
     return { csv: rows.map((row) => row.map(csvCell).join(",")).join("\r\n") };
   }
 
-  async getSystemSummary(): Promise<SystemSummary> {
+  async getSystemSummary(canReadAuditLogs: boolean): Promise<SystemSummary> {
     const now = new Date();
-    const [active, suspendedOrLocked, backup, recent, services, failedJobs24h] =
+    const activeWhere: Prisma.UserWhereInput = { isActive: true, accountStatus: "ACTIVE" };
+    const [activeCount, candidateCount, suspendedOrLocked, backup, recent, services, failedJobs24h] =
       await Promise.all([
-        this.prisma.user.findMany({
-          where: { isActive: true, accountStatus: "ACTIVE" },
-          select: { systemRole: true, userRoles: { select: { role: true } } },
+        this.prisma.user.count({ where: activeWhere }),
+        this.prisma.user.count({
+          where: {
+            ...activeWhere,
+            OR: [
+              { systemRole: "STUDENT" },
+              { userRoles: { some: { role: "STUDENT" } } },
+            ],
+          },
         }),
         this.prisma.user.count({
           where: {
@@ -436,24 +449,21 @@ export class AdminService {
           orderBy: { createdAt: "desc" },
           select: { createdAt: true, status: true },
         }),
-        this.prisma.auditEvent.findMany({
+        canReadAuditLogs ? this.prisma.auditEvent.findMany({
           where: { action: { in: securityActions } },
           include: { actor: { select: { id: true, displayName: true, email: true, rank: true } } },
           orderBy: { createdAt: "desc" },
           take: 8,
-        }),
+        }) : Promise.resolve([]),
         this.getServices(),
         this.getFailedJobs24h(),
       ]);
-    let candidates = 0;
-    let staff = 0;
-    for (const user of active) {
-      const roles = user.userRoles.map((item) => item.role);
-      if (roles.length ? roles.includes("STUDENT") : user.systemRole === "STUDENT") candidates += 1;
-      else staff += 1;
-    }
     return {
-      activeUsers: { total: active.length, candidates, staff },
+      activeUsers: {
+        total: activeCount,
+        candidates: candidateCount,
+        staff: activeCount - candidateCount,
+      },
       suspendedOrLocked,
       failedJobs24h,
       lastBackup: backup
@@ -492,12 +502,20 @@ export class AdminService {
     const directory = resolve(this.config.get<string>("SYSTEM_BACKUP_DIR") ?? "backups");
     const fileName = `${new Date().toISOString().replace(/[:.]/g, "-")}-${id}.dump`;
     const filePath = resolve(directory, fileName);
-    const record = await this.prisma.systemBackup.create({
-      data: { id, triggeredById: actor.id, fileName, status: "RUNNING" },
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.systemBackup.create({
+        data: { id, triggeredById: actor.id, fileName, status: "RUNNING" },
+      });
+      await this.writeAudit(
+        transaction,
+        actor,
+        "system.backup_triggered",
+        "SystemBackup",
+        id,
+        request,
+        {},
+      );
     });
-    await this.prisma.$transaction((transaction) =>
-      this.writeAudit(transaction, actor, "system.backup_triggered", "SystemBackup", id, request, {}),
-    );
 
     try {
       const connectionString = this.config.get<string>("DATABASE_URL");
