@@ -88,10 +88,7 @@ export class RegistrarService {
         where: {
           id: { in: input.instructorIds },
           isActive: true,
-          OR: [
-            { systemRole: "INSTRUCTOR" },
-            { userRoles: { some: { role: "INSTRUCTOR" } } },
-          ],
+          OR: [{ systemRole: "INSTRUCTOR" }, { userRoles: { some: { role: "INSTRUCTOR" } } }],
         },
         select: { id: true },
       });

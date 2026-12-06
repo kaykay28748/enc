@@ -1,11 +1,7 @@
 import type { AuthUser } from "@enc/contracts";
-import {
-  ConflictException,
-  BadRequestException,
-  NotFoundException,
-} from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
 import { updateExamScheduleSchema } from "@enc/contracts";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
@@ -269,6 +265,52 @@ describe("RegistrarService", () => {
     expect(transaction.examSchedule.update).not.toHaveBeenCalled();
   });
 
+  it("updates schedule fields and writes an audit event without changing lock status", async () => {
+    const { service, prisma, transaction } = makeService();
+    const existing = {
+      id: scheduleId,
+      startAt: new Date("2026-12-10T10:00:00.000Z"),
+      endAt: new Date("2026-12-10T11:00:00.000Z"),
+      durationMinutes: 60,
+      venue: "CBT Lab",
+      lockStatus: "DRAFT",
+      intake: { id: intakeId, status: "ACTIVE" },
+    };
+    prisma.examSchedule.findUnique.mockResolvedValue(existing);
+    transaction.examSchedule.findUnique.mockResolvedValue(existing);
+    prisma.examSchedule.findMany.mockResolvedValue([
+      scheduleRecord({
+        startAt: new Date("2026-12-11T10:00:00.000Z"),
+        endAt: new Date("2026-12-11T12:00:00.000Z"),
+        durationMinutes: 90,
+        venue: "Main Hall",
+      }),
+    ]);
+
+    const result = await service.updateExamSchedule(registrar, scheduleId, {
+      startAt: "2026-12-11T10:00:00.000Z",
+      endAt: "2026-12-11T12:00:00.000Z",
+      durationMinutes: 90,
+      venue: "Main Hall",
+    });
+
+    expect(transaction.examSchedule.update).toHaveBeenCalledWith({
+      where: { id: scheduleId },
+      data: {
+        startAt: new Date("2026-12-11T10:00:00.000Z"),
+        endAt: new Date("2026-12-11T12:00:00.000Z"),
+        durationMinutes: 90,
+        venue: "Main Hall",
+      },
+    });
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: "registrar.exam_schedule_updated" }),
+      }),
+    );
+    expect(result.lockStatus).toBe("DRAFT");
+  });
+
   it("keeps exam lock status read-only in schedule update input", () => {
     const result = updateExamScheduleSchema.safeParse({
       startAt: "2026-12-10T10:00:00.000Z",
@@ -308,8 +350,6 @@ describe("RegistrarService", () => {
     const { service, prisma } = makeService();
     prisma.intake.findUnique.mockResolvedValue(null);
 
-    await expect(service.listIntakeAssignments(intakeId)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.listIntakeAssignments(intakeId)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

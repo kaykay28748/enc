@@ -3,20 +3,11 @@ import {
   type ExamScheduleList,
   type IntakeAssignments,
   type ReplaceModuleInstructorsInput,
-  type UpdateExamScheduleInput,
   replaceModuleInstructorsSchema,
+  type UpdateExamScheduleInput,
   updateExamScheduleSchema,
 } from "@enc/contracts";
-import {
-  Body,
-  Controller,
-  Get,
-  Inject,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Put,
-} from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Put } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
@@ -30,7 +21,9 @@ export class RegistrarController {
 
   @Get("intakes/:id/assignments")
   @RequirePermissions("course:structure_read")
-  @ApiOkResponse({ description: "Returns intake modules and assigned instructor profile metadata." })
+  @ApiOkResponse({
+    description: "Returns intake modules and assigned instructor profile metadata.",
+  })
   listIntakeAssignments(
     @Param("id", new ParseUUIDPipe()) intakeId: string,
   ): Promise<IntakeAssignments> {

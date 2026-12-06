@@ -5,7 +5,8 @@ describe("SYSTEM_ADMIN permissions", () => {
   const permissions = permissionsForRoles(["SYSTEM_ADMIN"]);
 
   it("grants the specified operational permissions", () => {
-    expect([...permissions].sort()).toEqual([
+    expect([...permissions].sort()).toEqual(
+      [
         "user:read",
         "user:create",
         "user:update",
@@ -15,7 +16,8 @@ describe("SYSTEM_ADMIN permissions", () => {
         "audit:read",
         "system:health_read",
         "system:backup_trigger",
-      ].sort());
+      ].sort(),
+    );
   });
 
   it("does not grant academic content, enrollment, grading, or configuration access", () => {
