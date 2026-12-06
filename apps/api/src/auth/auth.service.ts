@@ -1,4 +1,4 @@
-﻿import type { AuthConfig, AuthUser, DevLoginInput } from "@enc/contracts";
+import type { AuthConfig, AuthUser, DevLoginInput, PasswordLoginInput } from "@enc/contracts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -13,6 +13,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { OidcService, type SsoProfile } from "./oidc.service.js";
 import { SessionService } from "./session.service.js";
 import { resolveUserRoles, toAuthUser } from "./user.mapper.js";
+import { verifyPassword } from "./password.js";
 
 export interface AuthenticatedSession {
   token: string;
@@ -38,7 +39,53 @@ export class AuthService {
     return {
       devAuthEnabled: devAuthConfigured && !isProduction,
       ssoEnabled: this.oidc.isEnabled(),
+      passwordAuthEnabled: true,
     };
+  }
+
+  async passwordLogin(input: PasswordLoginInput): Promise<AuthenticatedSession> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: input.email },
+      include: { userRoles: { select: { role: true } } },
+    });
+
+    if (
+      !user ||
+      !user.passwordHash ||
+      !user.passwordSalt ||
+      !user.isActive ||
+      user.accountStatus !== "ACTIVE"
+    ) {
+      throw new UnauthorizedException("Email or password is incorrect.");
+    }
+
+    const now = new Date();
+    if (user.lockedUntil && user.lockedUntil > now) {
+      throw new UnauthorizedException("Email or password is incorrect.");
+    }
+
+    const valid = await verifyPassword(input.password, user.passwordSalt, user.passwordHash);
+    if (!valid) {
+      const failedLoginAttempts = user.failedLoginAttempts + 1;
+      const lockedUntil =
+        failedLoginAttempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts, lockedUntil },
+      });
+      await this.recordAuthFailure(user.id);
+      throw new UnauthorizedException("Email or password is incorrect.");
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+      include: { userRoles: { select: { role: true } } },
+    });
+    const session = await this.sessions.create(user.id);
+    await this.recordLogin(user.id, "password");
+
+    return { ...session, user: toAuthUser(updatedUser) };
   }
 
   async devLogin(input: DevLoginInput): Promise<AuthenticatedSession> {
@@ -184,7 +231,10 @@ export class AuthService {
     }
   }
 
-  private async recordLogin(userId: string, method: "development" | "sso"): Promise<void> {
+  private async recordLogin(
+    userId: string,
+    method: "development" | "sso" | "password",
+  ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
         data: {
@@ -198,6 +248,22 @@ export class AuthService {
       });
     } catch (error) {
       this.logger.warn(`Could not write login audit event: ${(error as Error).message}`);
+    }
+  }
+
+  private async recordAuthFailure(userId: string): Promise<void> {
+    try {
+      await this.prisma.auditEvent.create({
+        data: {
+          actorId: userId,
+          action: "auth.login_failed",
+          entityType: "User",
+          entityId: userId,
+          metadata: { method: "password" },
+        },
+      });
+    } catch (error) {
+      this.logger.warn(`Could not write failed login audit event: ${(error as Error).message}`);
     }
   }
 }

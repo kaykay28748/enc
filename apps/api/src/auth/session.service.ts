@@ -45,6 +45,8 @@ export class SessionService {
         "EX",
         this.ttlSeconds,
       );
+      await this.redis.sadd(`user-sessions:${userId}`, token);
+      await this.redis.expire(`user-sessions:${userId}`, this.ttlSeconds);
     } catch (error) {
       this.logger.error(`Could not create session: ${(error as Error).message}`);
       throw new ServiceUnavailableException("Session store is unavailable.");
@@ -87,6 +89,20 @@ export class SessionService {
       await this.redis.del(`${this.keyPrefix}${token}`);
     } catch (error) {
       this.logger.warn(`Could not delete session: ${(error as Error).message}`);
+    }
+  }
+
+  async destroyAll(userId: string): Promise<void> {
+    try {
+      const indexKey = `user-sessions:${userId}`;
+      const tokens = await this.redis.smembers(indexKey);
+      if (tokens.length > 0) {
+        await this.redis.del(...tokens.map((token) => `${this.keyPrefix}${token}`));
+      }
+      await this.redis.del(indexKey);
+    } catch (error) {
+      this.logger.error(`Could not revoke user sessions: ${(error as Error).message}`);
+      throw new ServiceUnavailableException("Could not revoke active sessions.");
     }
   }
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  Activity,
   ClipboardCheck,
   ClipboardList,
   GraduationCap,
@@ -9,6 +10,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -61,6 +64,18 @@ const baseNavigation: Array<{
   },
 ];
 
+const adminNavigation = [
+  { label: "Dashboard", to: "/", icon: LayoutDashboard, permission: "system:health_read" },
+  { label: "Users & Roles", to: "/admin/users", icon: Users, permission: "user:read" },
+  { label: "Audit Logs", to: "/admin/audit-logs", icon: ShieldCheck, permission: "audit:read" },
+  {
+    label: "System Health",
+    to: "/admin/system-health",
+    icon: Activity,
+    permission: "system:health_read",
+  },
+] as const;
+
 function getInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -85,7 +100,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  const navigation = baseNavigation.filter((item) => hasAnyRole(user, item.roles));
+  const isAdminWorkspace = user?.permissions.includes("system:health_read") ?? false;
+  const navigation = isAdminWorkspace
+    ? adminNavigation.filter((item) => user?.permissions.includes(item.permission))
+    : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
     navigation.find((item) =>
       item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),

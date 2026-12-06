@@ -1,299 +1,823 @@
-import type { SystemRole } from "@enc/contracts";
+import type {
+  AccountStatus,
+  AdminUserImportInput,
+  CreateAdminUserInput,
+  SystemRole,
+  UpdateAdminUserInput,
+} from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronLeft, ChevronRight, Copy, Search, ShieldCheck, UserRoundPlus, X } from "lucide-react";
+import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useCurrentUser } from "../auth/auth-hooks";
 import {
-  ChevronLeft,
-  ChevronRight,
-  LoaderCircle,
-  Search,
-  ShieldCheck,
-  UserCheck,
-  UserX,
-} from "lucide-react";
-import { useDeferredValue, useState } from "react";
-import { authKeys, useCurrentUser } from "../auth/auth-hooks";
-import { fetchUsers, updateUserRole, updateUserStatus } from "../lib/api";
+  changeAdminUserStatus,
+  createAdminUser,
+  fetchAdminUsers,
+  importAdminUsers,
+  replaceAdminUserRoles,
+  resetAdminCredentials,
+  updateAdminUser,
+  validateAdminImport,
+} from "../lib/api";
 import { roleLabels, systemRoles } from "../lib/roles";
 
-const pageSize = 20;
+type AssignableRole = Exclude<SystemRole, "ADMIN">;
+type AdminUser = Awaited<ReturnType<typeof fetchAdminUsers>>["items"][number];
+type UserModal =
+  | { kind: "create" }
+  | { kind: "edit"; user: AdminUser }
+  | { kind: "roles"; user: AdminUser }
+  | { kind: "status"; user: AdminUser }
+  | { kind: "reset"; user: AdminUser }
+  | { kind: "import" }
+  | null;
+
+const roles: AssignableRole[] = [
+  "STUDENT",
+  "INSTRUCTOR",
+  "EXAM_OFFICER",
+  "ACADEMIC_REGISTRAR",
+  "SYSTEM_ADMIN",
+  "COMMAND_VIEWER",
+];
+const pageSizes = [25, 50, 100];
+const rankOptions = [
+  "Recruit",
+  "Ordinary Seaman",
+  "Able Seaman",
+  "Leading Seaman",
+  "Petty Officer",
+  "Chief Petty Officer",
+  "Warrant Officer",
+  "Midshipman",
+  "Sub Lieutenant",
+  "Lieutenant",
+  "Lieutenant Commander",
+  "Commander",
+  "Captain",
+  "Commodore",
+  "Rear Admiral",
+  "Vice Admiral",
+  "Admiral",
+];
+const roleColors: Record<AssignableRole, string> = {
+  SYSTEM_ADMIN: "border-[#0F2744] bg-[#0F2744] text-white",
+  ACADEMIC_REGISTRAR: "border-indigo-200 bg-indigo-50 text-indigo-800",
+  EXAM_OFFICER: "border-amber-200 bg-amber-50 text-amber-900",
+  COMMAND_VIEWER: "border-slate-400 bg-slate-100 text-slate-800",
+  INSTRUCTOR: "border-blue-200 bg-blue-50 text-blue-800",
+  STUDENT: "border-emerald-200 bg-emerald-50 text-emerald-800",
+};
+
+function accountStatus(user: AdminUser): AccountStatus {
+  return user.status ?? (user.isActive ? "ACTIVE" : "SUSPENDED");
+}
 
 function formatLastLogin(value: string | null): string {
-  if (!value) {
-    return "Never";
-  }
+  return value
+    ? new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "UTC",
+      }).format(new Date(value))
+    : "Never";
+}
 
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') {
+        cell += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"' && cell.length === 0) {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell.trim());
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  if (quoted) throw new Error("The CSV file contains an unclosed quoted field.");
+  row.push(cell.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+function downloadTemplate() {
+  const csv = [
+    "serviceNumber,rank,displayName,email,phone,roles,reason",
+    "EN-0001,Leading Seaman,Alex Example,alex@example.edu,+1234567890,STUDENT,",
+  ].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "users-template.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export function AdminUsers() {
   const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get("status");
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<SystemRole | "">("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<AssignableRole | "">("");
+  const [statusFilter, setStatusFilter] = useState<AccountStatus | "">(
+    initialStatus === "ACTIVE" || initialStatus === "SUSPENDED" || initialStatus === "TRANSFERRED"
+      ? initialStatus
+      : "",
+  );
+  const [pageSize, setPageSize] = useState(25);
   const [page, setPage] = useState(1);
-  const deferredSearch = useDeferredValue(search);
+  const [modal, setModal] = useState<UserModal>(() => {
+    const action = searchParams.get("action");
+    return action === "create" ? { kind: "create" } : action === "import" ? { kind: "import" } : null;
+  });
+  const [notice, setNotice] = useState("");
+  const [temporaryCredentials, setTemporaryCredentials] = useState<
+    Array<{ displayName: string; email: string; password: string }>
+  >([]);
+  const [importRows, setImportRows] = useState<CreateAdminUserInput[]>([]);
+  const [importRowErrors, setImportRowErrors] = useState<Array<{ row: number; message: string }>>([]);
+  const [validationReady, setValidationReady] = useState(false);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const users = useQuery({
-    queryKey: ["users", deferredSearch, roleFilter, page],
+    queryKey: ["admin", "users", debouncedSearch, roleFilter, statusFilter, page, pageSize],
     queryFn: () =>
-      fetchUsers({
-        q: deferredSearch.trim() || undefined,
+      fetchAdminUsers({
+        q: debouncedSearch || undefined,
         role: roleFilter || undefined,
+        status: statusFilter || undefined,
         page,
         pageSize,
       }),
     placeholderData: keepPreviousData,
   });
 
-  async function refreshUsers() {
+  const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["users"] }),
-      queryClient.invalidateQueries({ queryKey: authKeys.me }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "system-summary"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "system-health"] }),
     ]);
-  }
-
-  const roleMutation = useMutation({
-    mutationFn: ({ userId, role }: { userId: string; role: SystemRole }) =>
-      updateUserRole(userId, role),
-    onSuccess: () => {
-      void refreshUsers();
+  };
+  const create = useMutation({
+    mutationFn: createAdminUser,
+    onSuccess: async (result) => {
+      await refresh();
+      setTemporaryCredentials(result.items.map((item) => ({
+        displayName: item.user.displayName,
+        email: item.user.email,
+        password: item.temporaryPassword,
+      })));
+      closeModal();
+      setNotice("User account created.");
+    },
+  });
+  const importUsers = useMutation({
+    mutationFn: importAdminUsers,
+    onSuccess: async (result) => {
+      await refresh();
+      setTemporaryCredentials(result.items.map((item) => ({
+        displayName: item.user.displayName,
+        email: item.user.email,
+        password: item.temporaryPassword,
+      })));
+      closeModal();
+      setNotice(`${result.items.length} account(s) imported.`);
+    },
+  });
+  const update = useMutation({
+    mutationFn: ({ userId, input }: { userId: string; input: UpdateAdminUserInput }) =>
+      updateAdminUser(userId, input),
+    onSuccess: async () => {
+      await refresh();
+      closeModal();
+      setNotice("Profile updated.");
+    },
+  });
+  const updateRoles = useMutation({
+    mutationFn: ({ userId, roles: assignedRoles, reason }: { userId: string; roles: AssignableRole[]; reason: string }) =>
+      replaceAdminUserRoles(userId, { roles: assignedRoles, reason: reason || undefined }),
+    onSuccess: async () => {
+      await refresh();
+      closeModal();
+      setNotice("Roles updated.");
+    },
+  });
+  const updateStatus = useMutation({
+    mutationFn: ({ userId, status, reason }: { userId: string; status: AccountStatus; reason: string }) =>
+      changeAdminUserStatus(userId, { status, reason }),
+    onSuccess: async () => {
+      await refresh();
+      closeModal();
+      setNotice("Account status updated. Active sessions were revoked where applicable.");
+    },
+  });
+  const resetCredentials = useMutation({
+    mutationFn: ({ userId, reason }: { userId: string; reason: string }) =>
+      resetAdminCredentials(userId, { reason }),
+    onSuccess: async (result) => {
+      await refresh();
+      setTemporaryCredentials([{
+        displayName: result.user.displayName,
+        email: result.user.email,
+        password: result.temporaryPassword,
+      }]);
+      closeModal();
+      setNotice("Temporary credentials reset and active sessions revoked.");
+    },
+  });
+  const validateImport = useMutation({
+    mutationFn: validateAdminImport,
+    onSuccess: (result) => {
+      setImportRowErrors(result.errors);
+      setValidationReady(result.valid);
     },
   });
 
-  const statusMutation = useMutation({
-    mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
-      updateUserStatus(userId, isActive),
-    onSuccess: () => {
-      void refreshUsers();
-    },
-  });
+  const closeModal = () => {
+    setModal(null);
+    setSearchParams((current) => {
+      current.delete("action");
+      return current;
+    }, { replace: true });
+  };
 
   const total = users.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const firstItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, total);
-  const actionError = roleMutation.error ?? statusMutation.error;
-  const actionPending = roleMutation.isPending || statusMutation.isPending;
+  const filtersActive = Boolean(search || roleFilter || statusFilter);
+  const mutationError = create.error ?? importUsers.error ?? update.error ?? updateRoles.error ?? updateStatus.error ?? resetCredentials.error ?? validateImport.error;
+  const errorMessage = mutationError instanceof Error ? mutationError.message : null;
+
+  function clearFilters() {
+    setSearch("");
+    setDebouncedSearch("");
+    setRoleFilter("");
+    setStatusFilter("");
+    setPage(1);
+    setSearchParams((current) => {
+      current.delete("status");
+      return current;
+    }, { replace: true });
+  }
+
+  function handleCsvFile(file: File) {
+    setImportRows([]);
+    setImportRowErrors([]);
+    setValidationReady(false);
+    setNotice("");
+    void file.text().then((text) => {
+      try {
+        const [header, ...data] = parseCsv(text);
+        const indexes = new Map(header.map((value, index) => [value.trim().toLowerCase(), index]));
+        const required = ["servicenumber", "rank", "displayname", "email", "roles"];
+        const missing = required.filter((name) => !indexes.has(name));
+        if (missing.length) throw new Error(`Missing CSV columns: ${missing.join(", ")}.`);
+        const errors: Array<{ row: number; message: string }> = [];
+        const parsed: CreateAdminUserInput[] = [];
+        data.forEach((columns, index) => {
+          const value = (name: string) => columns[indexes.get(name) ?? -1] ?? "";
+          const row = index + 2;
+          const assignedRoles = value("roles").split("|").map((role) => role.trim()).filter(Boolean);
+          const invalidRoles = assignedRoles.filter((role) => !roles.includes(role as AssignableRole));
+          if (invalidRoles.length) {
+            errors.push({ row, message: `Invalid role(s): ${invalidRoles.join(", ")}.` });
+            return;
+          }
+          if (!assignedRoles.length) {
+            errors.push({ row, message: "At least one role is required." });
+            return;
+          }
+          parsed.push({
+            serviceNumber: value("servicenumber").toUpperCase(),
+            rank: value("rank"),
+            displayName: value("displayname"),
+            email: value("email"),
+            phone: value("phone") || null,
+            roles: assignedRoles as AssignableRole[],
+            reason: value("reason") || undefined,
+          });
+        });
+        setImportRows(parsed);
+        setImportRowErrors(errors);
+        if (!errors.length && parsed.length) {
+          validateImport.mutate({ users: parsed });
+        }
+      } catch (error) {
+        setImportRowErrors([{ row: 1, message: error instanceof Error ? error.message : "Could not read the CSV file." }]);
+      }
+    }).catch((error: unknown) => {
+      setImportRowErrors([{ row: 1, message: error instanceof Error ? error.message : "Could not read the CSV file." }]);
+    });
+  }
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file) handleCsvFile(file);
+  };
+
+  function submitCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const chosenRoles = form.getAll("roles").map(String) as AssignableRole[];
+    create.mutate({
+      serviceNumber: String(form.get("serviceNumber")).trim().toUpperCase(),
+      rank: String(form.get("rank")),
+      displayName: String(form.get("displayName")).trim(),
+      email: String(form.get("email")).trim(),
+      phone: String(form.get("phone") || "") || null,
+      roles: chosenRoles,
+      reason: String(form.get("reason") || "").trim() || undefined,
+    });
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
-          Manage who can sign in and what they can access.
-        </p>
-        <div className="flex items-center gap-2 rounded-md border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
-          <ShieldCheck aria-hidden="true" className="size-4 text-navy-600" />
-          <span className="tabular-nums">{total}</span> {total === 1 ? "account" : "accounts"}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-[#0F2744]">Users &amp; Roles</h2>
+          <p className="mt-1 text-sm text-slate-600">Manage account profiles, operational roles, and access status.</p>
         </div>
-      </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setModal({ kind: "create" })} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18385e]">
+            <UserRoundPlus aria-hidden="true" className="size-4" /> Create User
+          </button>
+          <button type="button" onClick={() => setModal({ kind: "import" })} className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] hover:bg-slate-50">
+            Import CSV
+          </button>
+        </div>
+      </header>
 
-      <section className="panel-surface">
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
-            />
+      {notice ? <p role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p> : null}
+      {errorMessage ? (
+        <div role="alert" className="flex items-center justify-between border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <span>{errorMessage}</span>
+          <button type="button" onClick={() => { create.reset(); importUsers.reset(); update.reset(); updateRoles.reset(); updateStatus.reset(); resetCredentials.reset(); validateImport.reset(); }} className="font-semibold underline">Dismiss</button>
+        </div>
+      ) : null}
+
+      <section className="border border-slate-200 bg-white">
+        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 xl:flex-row xl:items-center">
+          <div className="relative min-w-56 flex-1">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               aria-label="Search users"
-              placeholder="Search by name or email"
+              placeholder="Search service number, name, or email"
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              className="min-h-11 w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-[#0F2744] focus:ring-2 focus:ring-slate-200"
             />
           </div>
-
-          <select
-            aria-label="Filter by role"
-            value={roleFilter}
-            onChange={(event) => {
-              setRoleFilter(event.target.value as SystemRole | "");
-              setPage(1);
-            }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
-          >
+          <select aria-label="Filter by role" value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value as AssignableRole | ""); setPage(1); }} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">
             <option value="">All roles</option>
-            {systemRoles.map((role) => (
-              <option key={role} value={role}>
-                {roleLabels[role]}
-              </option>
-            ))}
+            {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
           </select>
+          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as AccountStatus | ""); setPage(1); }} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">
+            <option value="">All statuses</option>
+            <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
+          </select>
+          {filtersActive ? <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-sm font-medium text-[#0F2744] underline">Clear Filters</button> : null}
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            Rows per page
+            <select aria-label="Rows per page" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2 tabular-nums">
+              {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
         </div>
-
-        {actionError instanceof Error ? (
-          <div className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {actionError.message}
-          </div>
-        ) : null}
 
         {users.isError ? (
-          <div className="px-4 py-12 text-center">
-            <p className="text-sm text-red-700">
-              {users.error instanceof Error ? users.error.message : "Could not load users."}
-            </p>
-            <button
-              type="button"
-              onClick={() => void users.refetch()}
-              className="mt-3 text-sm font-medium text-navy-700 underline"
-            >
-              Try again
-            </button>
+          <div role="alert" className="px-4 py-12 text-center">
+            <p className="text-sm text-red-700">{users.error instanceof Error ? users.error.message : "Could not load users."}</p>
+            <button type="button" onClick={() => void users.refetch()} className="mt-3 font-semibold text-[#0F2744] underline">Retry</button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
-                <tr>
-                  <th scope="col" className="px-4 py-3">
-                    User
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Role
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Last sign-in
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.data?.items.map((user) => {
-                  const isSelf = user.id === currentUser?.id;
-
-                  return (
-                    <tr key={user.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <p className="font-medium">{user.displayName}</p>
-                        <p className="text-xs text-slate-500">{user.email}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`Role for ${user.displayName}`}
-                          value={user.systemRole}
-                          disabled={actionPending}
-                          onChange={(event) =>
-                            roleMutation.mutate({
-                              userId: user.id,
-                              role: event.target.value as SystemRole,
-                            })
-                          }
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:opacity-60"
-                        >
-                          {systemRoles.map((role) => (
-                            <option key={role} value={role}>
-                              {roleLabels[role]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={[
-                            "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium",
-                            user.isActive
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-600",
-                          ].join(" ")}
-                        >
-                          <span
-                            className={[
-                              "size-1.5 rounded-full",
-                              user.isActive ? "bg-emerald-500" : "bg-slate-400",
-                            ].join(" ")}
-                          />
-                          {user.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {formatLastLogin(user.lastLoginAt)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          disabled={actionPending || (isSelf && user.isActive)}
-                          onClick={() =>
-                            statusMutation.mutate({
-                              userId: user.id,
-                              isActive: !user.isActive,
-                            })
-                          }
-                          className={[
-                            "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50",
-                            user.isActive
-                              ? "border-red-200 text-red-700 hover:bg-red-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50",
-                          ].join(" ")}
-                        >
-                          {user.isActive ? (
-                            <UserX aria-hidden="true" className="size-3.5" />
-                          ) : (
-                            <UserCheck aria-hidden="true" className="size-3.5" />
-                          )}
-                          {user.isActive ? "Deactivate" : "Activate"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
-            {users.data && users.data.items.length === 0 ? (
-              <div className="px-4 py-12 text-center text-sm text-slate-500">
-                No users match these filters.
+          <>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Service No.</th>
+                    <th scope="col" className="px-4 py-3">Rank &amp; Full Name</th>
+                    <th scope="col" className="px-4 py-3">Assigned Role(s)</th>
+                    <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3">Last Login (GMT)</th>
+                    <th scope="col" className="sticky right-0 bg-slate-50 px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {users.data?.items.map((user) => {
+                    const self = user.id === currentUser?.id;
+                    const status = accountStatus(user);
+                    return (
+                      <tr key={user.id} className="hover:bg-slate-50">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-700">{user.serviceNumber ?? "—"}</td>
+                        <td className="min-w-52 px-4 py-3">
+                          <p className="font-medium text-slate-900">{user.rank ? `${user.rank} ` : ""}{user.displayName}</p>
+                          <p className="text-xs text-slate-500">{user.email}</p>
+                        </td>
+                        <td className="min-w-48 px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {(user.roles.length ? user.roles : [user.systemRole]).map((role) => (
+                              <span key={role} className={`rounded border px-2 py-1 text-xs font-medium ${roleColors[role as AssignableRole] ?? "border-slate-300 bg-slate-100 text-slate-700"}`}>
+                                {roleLabels[role]}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className={`inline-flex items-center gap-2 rounded border px-2 py-1 text-xs font-medium ${status === "ACTIVE" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : status === "SUSPENDED" ? "border-red-200 bg-red-50 text-red-800" : "border-slate-300 bg-slate-100 text-slate-700"}`}>
+                            <span aria-hidden="true" className={`size-1.5 rounded-full ${status === "ACTIVE" ? "bg-emerald-600" : status === "SUSPENDED" ? "bg-red-600" : "bg-slate-500"}`} />
+                            {status}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-600">{formatLastLogin(user.lastLoginAt)}</td>
+                        <td className="sticky right-0 bg-white px-4 py-3 text-right">
+                          <details className="relative inline-block text-left">
+                            <summary aria-label={`Actions for ${user.displayName}`} className="grid size-9 cursor-pointer list-none place-items-center rounded border border-slate-300 text-lg hover:bg-slate-50">⋯</summary>
+                            <div className="absolute right-0 z-10 mt-1 w-48 border border-slate-200 bg-white py-1 shadow-lg">
+                              <MenuButton onClick={() => setModal({ kind: "edit", user })}>Edit profile</MenuButton>
+                              <MenuButton disabled={self} title={self ? "You cannot modify your own roles" : undefined} onClick={() => setModal({ kind: "roles", user })}>Assign roles</MenuButton>
+                              <MenuButton disabled={self} onClick={() => setModal({ kind: "status", user })}>Account status</MenuButton>
+                              <MenuButton onClick={() => setModal({ kind: "reset", user })}>Reset credentials</MenuButton>
+                            </div>
+                          </details>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {users.isPending ? (
+                <div className="space-y-3 p-4" aria-label="Loading users">
+                  {[0, 1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse bg-slate-100" />)}
+                </div>
+              ) : null}
+              {users.data?.items.length === 0 ? (
+                <div className="px-4 py-12 text-center">
+                  <p className="text-sm text-slate-600">No users match these filters.</p>
+                  {filtersActive ? <button type="button" onClick={clearFilters} className="mt-2 text-sm font-semibold text-[#0F2744] underline">Clear filters</button> : null}
+                </div>
+              ) : null}
+            </div>
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
+              <p className="text-xs text-slate-600">Showing <span className="tabular-nums">{firstItem}–{lastItem}</span> of <span className="tabular-nums">{total}</span></p>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={page <= 1 || users.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="inline-flex min-h-10 items-center gap-1 rounded border border-slate-300 px-3 text-xs disabled:opacity-50"><ChevronLeft aria-hidden="true" className="size-4" /> Previous</button>
+                <span className="px-2 text-xs tabular-nums text-slate-600">Page {page} of {totalPages}</span>
+                <button type="button" disabled={page >= totalPages || users.isFetching} onClick={() => setPage((value) => value + 1)} className="inline-flex min-h-10 items-center gap-1 rounded border border-slate-300 px-3 text-xs disabled:opacity-50">Next <ChevronRight aria-hidden="true" className="size-4" /></button>
               </div>
-            ) : null}
-
-            {users.isPending ? (
-              <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
-                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                Loading users
-              </div>
-            ) : null}
-          </div>
+            </div>
+          </>
         )}
+      </section>
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
-          <p className="text-xs text-slate-500">
-            Showing {firstItem}-{lastItem} of {total}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || users.isFetching}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+      {modal?.kind === "create" ? (
+        <Dialog title="Create user account" onClose={closeModal}>
+          <form onSubmit={submitCreate} className="space-y-4">
+            <ProfileFields />
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold">Initial role(s)</legend>
+              <RoleCheckboxes defaultValue={["STUDENT"]} />
+            </fieldset>
+            <label className="block text-sm">Reason (required for System Admin role)
+              <textarea name="reason" rows={2} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+            </label>
+            <ModalActions onCancel={closeModal} pending={create.isPending} submitLabel="Create User" />
+          </form>
+        </Dialog>
+      ) : null}
+
+      {modal?.kind === "edit" ? (
+        <Dialog title={`Edit profile — ${modal.user.displayName}`} onClose={closeModal}>
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            update.mutate({
+              userId: modal.user.id,
+              input: {
+                serviceNumber: String(form.get("serviceNumber")).toUpperCase(),
+                rank: String(form.get("rank")),
+                displayName: String(form.get("displayName")),
+                email: String(form.get("email")),
+                phone: String(form.get("phone") || "") || null,
+              },
+            });
+          }} className="space-y-4">
+            <ProfileFields user={modal.user} />
+            <ModalActions onCancel={closeModal} pending={update.isPending} submitLabel="Save Profile" />
+          </form>
+        </Dialog>
+      ) : null}
+
+      {modal?.kind === "roles" ? (
+        <RolesDialog
+          user={modal.user}
+          pending={updateRoles.isPending}
+          onClose={closeModal}
+          onSubmit={(assignedRoles, reason) => updateRoles.mutate({ userId: modal.user.id, roles: assignedRoles, reason })}
+        />
+      ) : null}
+
+      {modal?.kind === "status" ? (
+        <StatusDialog
+          user={modal.user}
+          pending={updateStatus.isPending}
+          onClose={closeModal}
+          onSubmit={(status, reason) => updateStatus.mutate({ userId: modal.user.id, status, reason })}
+        />
+      ) : null}
+
+      {modal?.kind === "reset" ? (
+        <ResetDialog
+          user={modal.user}
+          pending={resetCredentials.isPending}
+          onClose={closeModal}
+          onSubmit={(reason) => resetCredentials.mutate({ userId: modal.user.id, reason })}
+        />
+      ) : null}
+
+      {modal?.kind === "import" ? (
+        <Dialog title="Bulk CSV import" onClose={closeModal}>
+          <div className="space-y-4">
+            <label
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={handleDrop}
+              className="block cursor-pointer rounded border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-700 hover:bg-slate-100"
             >
-              <ChevronLeft aria-hidden="true" className="size-3.5" />
-              Previous
-            </button>
-            <span className="text-xs text-slate-500">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages || users.isFetching}
-              onClick={() => setPage((current) => current + 1)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Next
-              <ChevronRight aria-hidden="true" className="size-3.5" />
-            </button>
+              Drop a .csv file here or <span className="font-semibold underline">choose file</span>
+              <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) handleCsvFile(file);
+              }} />
+            </label>
+            <button type="button" onClick={downloadTemplate} className="text-sm font-semibold text-[#0F2744] underline">Download Sample CSV Template</button>
+            <p className="text-xs text-slate-500">Use pipe-separated values in the roles column. Accepted headers: serviceNumber, rank, displayName, email, phone, roles, reason.</p>
+            {validateImport.isPending ? <p className="text-sm text-slate-600">Validating rows…</p> : null}
+            {importRows.length ? (
+              <div className="max-h-64 overflow-auto border border-slate-200">
+                <table className="min-w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-slate-100"><tr><th className="p-2">Row</th><th className="p-2">Service No.</th><th className="p-2">Name</th><th className="p-2">Role(s)</th><th className="p-2">Validation</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">{importRows.map((row, index) => {
+                    const rowNumber = index + 2;
+                    const error = importRowErrors.find((entry) => entry.row === rowNumber);
+                    return <tr key={`${row.serviceNumber}-${rowNumber}`} className={error ? "bg-red-50" : "bg-emerald-50/40"}>
+                      <td className="p-2 font-mono tabular-nums">{rowNumber}</td><td className="p-2 font-mono">{row.serviceNumber}</td><td className="p-2">{row.displayName}</td><td className="p-2">{row.roles.join(", ")}</td><td className={`p-2 ${error ? "text-red-700" : "text-emerald-800"}`}>{error?.message ?? (validationReady ? "Valid" : "Checking")}</td>
+                    </tr>;
+                  })}{importRowErrors.filter((error) => error.row === 1).map((error) => <tr key="csv-error" className="bg-red-50"><td className="p-2">—</td><td colSpan={4} className="p-2 text-red-700">{error.message}</td></tr>)}</tbody>
+                </table>
+              </div>
+            ) : null}
+            <ModalActions
+              onCancel={closeModal}
+              pending={importUsers.isPending}
+              submitLabel={`Confirm Import (${importRows.length})`}
+              disabled={!validationReady || importRowErrors.length > 0 || !importRows.length}
+              onSubmit={() => importUsers.mutate({ users: importRows })}
+            />
           </div>
+        </Dialog>
+      ) : null}
+
+      {temporaryCredentials.length ? (
+        <Dialog title="Temporary credentials — copy now" onClose={() => setTemporaryCredentials([])}>
+          <p className="mb-4 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            These passwords are shown only once. Deliver them securely and ask each account holder to sign in promptly.
+          </p>
+          <div className="space-y-3">
+            {temporaryCredentials.map((credential) => (
+              <div key={credential.email} className="border border-slate-200 p-3">
+                <p className="font-medium">{credential.displayName} · {credential.email}</p>
+                <code className="mt-2 block break-all rounded bg-slate-100 p-2 text-sm tabular-nums">{credential.password}</code>
+                <button type="button" onClick={() => {
+                  void navigator.clipboard.writeText(credential.password).then(
+                    () => setNotice("Temporary password copied."),
+                    () => setNotice("Could not access the clipboard. Copy the password manually."),
+                  );
+                }} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#0F2744] underline">
+                  <Copy aria-hidden="true" className="size-4" /> Copy to Clipboard
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 flex justify-end"><button type="button" onClick={() => setTemporaryCredentials([])} className="rounded bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white">Done</button></div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+function MenuButton({ children, onClick, disabled = false, title }: { children: string; onClick: () => void; disabled?: boolean; title?: string }) {
+  return <button type="button" title={title} disabled={disabled} onClick={(event) => {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    onClick();
+  }} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">{children}</button>;
+}
+
+function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-slate-300 bg-white p-5 shadow-xl sm:p-6">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <h3 className="text-lg font-semibold text-[#0F2744]">{title}</h3>
+          <button type="button" aria-label="Close dialog" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded border border-slate-300 hover:bg-slate-50"><X aria-hidden="true" className="size-4" /></button>
         </div>
+        {children}
       </section>
     </div>
+  );
+}
+
+function ProfileFields({ user }: { user?: AdminUser }) {
+  const [customRank, setCustomRank] = useState(Boolean(user?.rank && !rankOptions.includes(user.rank)));
+  const rank = customRank ? "Other" : user?.rank ?? "";
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="text-sm">Service Number
+        <input name="serviceNumber" required defaultValue={user?.serviceNumber ?? ""} onChange={(event) => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} className="mt-1 w-full rounded border border-slate-300 px-3 py-2 uppercase" />
+      </label>
+      <label className="text-sm">Rank
+        <select value={rankOptions.includes(rank) ? rank : rank ? "Other" : ""} onChange={(event) => setCustomRank(event.target.value === "Other")} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+          <option value="">Select rank</option>{rankOptions.map((option) => <option key={option} value={option}>{option}</option>)}<option value="Other">Other / custom</option>
+        </select>
+        <input name="rank" required aria-label="Rank" value={customRank ? (user?.rank && !rankOptions.includes(user.rank) ? user.rank : "") : rank} onChange={(event) => setCustomRank(true)} className={`${customRank ? "" : "hidden"} mt-2 w-full rounded border border-slate-300 px-3 py-2`} placeholder="Enter rank" />
+        {!customRank ? <input type="hidden" name="rank" value={rank} /> : null}
+      </label>
+      <label className="text-sm">Full Name
+        <input name="displayName" required defaultValue={user?.displayName ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+      </label>
+      <label className="text-sm">Email
+        <input name="email" type="email" required defaultValue={user?.email ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+      </label>
+      <label className="text-sm sm:col-span-2">Phone
+        <input name="phone" type="tel" defaultValue={user?.phone ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+      </label>
+    </div>
+  );
+}
+
+function RoleCheckboxes({ defaultValue, disabled = false }: { defaultValue?: AssignableRole[]; disabled?: boolean }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {roles.map((role) => (
+        <label key={role} className={`flex items-start gap-2 border border-slate-200 p-3 ${disabled ? "opacity-50" : ""}`}>
+          <input type="checkbox" name="roles" value={role} defaultChecked={defaultValue?.includes(role)} disabled={disabled} className="mt-1 accent-[#0F2744]" />
+          <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="block text-xs text-slate-500">{roleDescriptions[role]}</span></span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+const roleDescriptions: Record<AssignableRole, string> = {
+  SYSTEM_ADMIN: "Accounts, authentication, health, backups, and audit review.",
+  ACADEMIC_REGISTRAR: "Terms, courses, enrollments, and delivery schedules.",
+  EXAM_OFFICER: "Assessment oversight and grading outcomes.",
+  COMMAND_VIEWER: "Read-only academic readiness and assessment visibility.",
+  INSTRUCTOR: "Course delivery, assessment authoring, and grading.",
+  STUDENT: "Course materials, assessments, submissions, and scores.",
+};
+
+function ModalActions({
+  onCancel,
+  pending,
+  submitLabel,
+  disabled = false,
+  onSubmit,
+}: {
+  onCancel: () => void;
+  pending: boolean;
+  submitLabel: string;
+  disabled?: boolean;
+  onSubmit?: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+      <button type="button" onClick={onCancel} className="min-h-10 rounded border border-slate-300 px-4 py-2 text-sm">Cancel</button>
+      <button type={onSubmit ? "button" : "submit"} onClick={onSubmit} disabled={pending || disabled} className="min-h-10 rounded bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Working…" : submitLabel}</button>
+    </div>
+  );
+}
+
+function RolesDialog({
+  user,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (roles: AssignableRole[], reason: string) => void;
+}) {
+  const defaults = (user.roles.length ? user.roles : [user.systemRole]).filter((role): role is AssignableRole => roles.includes(role as AssignableRole));
+  const [selected, setSelected] = useState<AssignableRole[]>(defaults);
+  const [reason, setReason] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  const requiresReason = selected.includes("SYSTEM_ADMIN") && !defaults.includes("SYSTEM_ADMIN");
+  return (
+    <Dialog title={`Assign roles — ${user.displayName}`} onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); onSubmit(selected, reason); }} className="space-y-4">
+        {user.id ? <p className="text-sm text-slate-600">{user.displayName}</p> : null}
+        <div className="grid gap-2 sm:grid-cols-2">
+          {roles.map((role) => (
+            <label key={role} className="flex items-start gap-2 border border-slate-200 p-3">
+              <input type="checkbox" checked={selected.includes(role)} onChange={(event) => setSelected((value) => event.target.checked ? [...value, role] : value.filter((item) => item !== role))} className="mt-1 accent-[#0F2744]" />
+              <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="text-xs text-slate-500">{roleDescriptions[role]}</span></span>
+            </label>
+          ))}
+        </div>
+        {requiresReason ? <label className="block text-sm">Reason for System Admin role <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={2} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label> : null}
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this role change is authorized.</label>
+        <ModalActions onCancel={onClose} pending={pending} submitLabel="Save Roles" disabled={!acknowledged || !selected.length || (requiresReason && !reason.trim())} />
+      </form>
+    </Dialog>
+  );
+}
+
+function StatusDialog({
+  user,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (status: AccountStatus, reason: string) => void;
+}) {
+  const [status, setStatus] = useState<AccountStatus>(accountStatus(user));
+  const [reason, setReason] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  return (
+    <Dialog title={`Account status — ${user.displayName}`} onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); onSubmit(status, reason); }} className="space-y-4">
+        <label className="block text-sm font-medium">Status
+          <select value={status} onChange={(event) => setStatus(event.target.value as AccountStatus)} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+            <option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option><option value="TRANSFERRED">TRANSFERRED</option>
+          </select>
+        </label>
+        {status === "SUSPENDED" ? <p className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Suspending immediately logs out active sessions.</p> : null}
+        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I understand this account access change.</label>
+        <ModalActions onCancel={onClose} pending={pending} submitLabel="Confirm Status Change" disabled={!acknowledged || !reason.trim() || status === accountStatus(user)} />
+      </form>
+    </Dialog>
+  );
+}
+
+function ResetDialog({
+  user,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  return (
+    <Dialog title={`Reset credentials — ${user.displayName}`} onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); onSubmit(reason); }} className="space-y-4">
+        <p className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This creates a new temporary password, clears lockout counters, and immediately revokes active sessions.</p>
+        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this credential reset is authorized.</label>
+        <ModalActions onCancel={onClose} pending={pending} submitLabel="Reset Password & Clear Lockout" disabled={!acknowledged || !reason.trim()} />
+      </form>
+    </Dialog>
   );
 }

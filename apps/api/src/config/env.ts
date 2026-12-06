@@ -60,6 +60,8 @@ export const envSchema = z
     SMTP_HOST: optionalString,
     SMTP_PORT: z.coerce.number().int().positive().default(1025),
     SMTP_FROM: optionalString,
+    SYSTEM_BACKUP_DIR: optionalString,
+    PG_DUMP_PATH: optionalString,
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === "production" && !env.DATABASE_URL) {

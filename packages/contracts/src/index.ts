@@ -31,6 +31,11 @@ export type SystemRole = z.infer<typeof systemRoleSchema>;
 
 export const permissionSchema = z.enum([
   "user:read",
+  "user:create",
+  "user:update",
+  "user:role_assign",
+  "user:status_change",
+  "auth:reset_credentials",
   "user:manage",
   "role:assign",
   "cohort:read",
@@ -47,6 +52,8 @@ export const permissionSchema = z.enum([
   "grade:manage",
   "grade:override",
   "audit:read",
+  "system:health_read",
+  "system:backup_trigger",
   "system:configure",
 ]);
 
@@ -55,6 +62,11 @@ export type Permission = z.infer<typeof permissionSchema>;
 export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
   ADMIN: [
     "user:read",
+    "user:create",
+    "user:update",
+    "user:role_assign",
+    "user:status_change",
+    "auth:reset_credentials",
     "user:manage",
     "role:assign",
     "cohort:read",
@@ -71,14 +83,20 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "grade:manage",
     "grade:override",
     "audit:read",
+    "system:health_read",
+    "system:backup_trigger",
     "system:configure",
   ], // legacy bootstrap alias; treated as SYSTEM_ADMIN during migration
   SYSTEM_ADMIN: [
     "user:read",
-    "user:manage",
-    "role:assign",
+    "user:create",
+    "user:update",
+    "user:role_assign",
+    "user:status_change",
+    "auth:reset_credentials",
     "audit:read",
-    "system:configure",
+    "system:health_read",
+    "system:backup_trigger",
   ],
   ACADEMIC_REGISTRAR: [
     "user:read",
@@ -133,6 +151,10 @@ export const authUserSchema = z.object({
   roles: z.array(systemRoleSchema).default([]),
   permissions: z.array(permissionSchema).default([]),
   isActive: z.boolean(),
+  serviceNumber: z.string().nullable().optional(),
+  rank: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   lastLoginAt: z.string().nullable(),
 });
 
@@ -141,6 +163,7 @@ export type AuthUser = z.infer<typeof authUserSchema>;
 export const authConfigSchema = z.object({
   devAuthEnabled: z.boolean(),
   ssoEnabled: z.boolean(),
+  passwordAuthEnabled: z.boolean(),
 });
 
 export type AuthConfig = z.infer<typeof authConfigSchema>;
@@ -153,9 +176,16 @@ export const devLoginSchema = z.object({
 
 export type DevLoginInput = z.infer<typeof devLoginSchema>;
 
+export const passwordLoginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1).max(200),
+});
+export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
+
 export const userListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   role: systemRoleSchema.optional(),
+  status: z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -182,6 +212,176 @@ export const updateUserStatusSchema = z.object({
 });
 
 export type UpdateUserStatusInput = z.infer<typeof updateUserStatusSchema>;
+
+export const accountStatusSchema = z.enum(["ACTIVE", "SUSPENDED", "TRANSFERRED"]);
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
+
+export const adminAssignableRoleSchema = z.enum([
+  "SYSTEM_ADMIN",
+  "ACADEMIC_REGISTRAR",
+  "EXAM_OFFICER",
+  "COMMAND_VIEWER",
+  "INSTRUCTOR",
+  "STUDENT",
+]);
+
+export const adminUserFieldsSchema = z.object({
+  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  rank: z.string().trim().min(1).max(80),
+  displayName: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: z.string().trim().max(40).nullable().optional(),
+});
+
+export const createAdminUserSchema = adminUserFieldsSchema.extend({
+  roles: z.array(adminAssignableRoleSchema).min(1).max(6),
+  reason: z.string().trim().max(500).optional(),
+}).refine((value) => !value.roles.includes("SYSTEM_ADMIN") || Boolean(value.reason), {
+  message: "A reason is required when assigning a System Admin role.",
+  path: ["reason"],
+});
+export type CreateAdminUserInput = z.infer<typeof createAdminUserSchema>;
+
+export const adminUserImportSchema = z.object({
+  users: z.array(createAdminUserSchema).min(1).max(500),
+});
+export type AdminUserImportInput = z.infer<typeof adminUserImportSchema>;
+
+export const adminUserImportValidationSchema = z.object({
+  valid: z.boolean(),
+  errors: z.array(z.object({ row: z.number().int().positive(), message: z.string() })),
+});
+export type AdminUserImportValidation = z.infer<typeof adminUserImportValidationSchema>;
+
+export const updateAdminUserSchema = adminUserFieldsSchema.partial();
+export type UpdateAdminUserInput = z.infer<typeof updateAdminUserSchema>;
+
+export const replaceAdminUserRolesSchema = z.object({
+  roles: z.array(adminAssignableRoleSchema).min(1).max(6),
+  reason: z.string().trim().max(500).optional(),
+}).refine((value) => !value.roles.includes("SYSTEM_ADMIN") || Boolean(value.reason), {
+  message: "A reason is required when assigning a System Admin role.",
+  path: ["reason"],
+});
+export type ReplaceAdminUserRolesInput = z.infer<typeof replaceAdminUserRolesSchema>;
+
+export const changeAdminUserStatusSchema = z.object({
+  status: accountStatusSchema,
+  reason: z.string().trim().min(1).max(500),
+});
+export type ChangeAdminUserStatusInput = z.infer<typeof changeAdminUserStatusSchema>;
+
+export const resetCredentialsSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+export type ResetCredentialsInput = z.infer<typeof resetCredentialsSchema>;
+
+export const adminUserListQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  role: adminAssignableRoleSchema.optional(),
+  status: accountStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+export type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
+
+export const auditLogQuerySchema = z.object({
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  actor: z.string().trim().max(120).optional(),
+  action: z.array(z.string().trim().min(1).max(120)).optional(),
+  targetId: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+}).refine((value) => !value.from || !value.to || value.from <= value.to, {
+  message: "The start time must be before the end time.",
+  path: ["to"],
+});
+export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
+
+export const auditLogSchema = z.object({
+  id: z.string().uuid(),
+  timestamp: z.string().datetime(),
+  actor: z.object({
+    id: z.string().uuid().nullable(),
+    displayName: z.string().nullable(),
+    email: z.string().nullable(),
+    rank: z.string().nullable(),
+    role: z.string().nullable(),
+  }),
+  action: z.string(),
+  targetType: z.string(),
+  targetId: z.string(),
+  summary: z.string(),
+  ipAddress: z.string().nullable(),
+  userAgent: z.string().nullable(),
+  reason: z.string().nullable(),
+  beforeState: z.unknown().nullable(),
+  afterState: z.unknown().nullable(),
+});
+export type AuditLog = z.infer<typeof auditLogSchema>;
+
+export const auditLogListSchema = z.object({
+  items: z.array(auditLogSchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+});
+export type AuditLogList = z.infer<typeof auditLogListSchema>;
+
+export const serviceHealthSchema = z.object({
+  name: z.string(),
+  status: z.enum(["ONLINE", "DEGRADED", "OFFLINE", "UNAVAILABLE"]),
+  latencyMs: z.number().nonnegative().nullable(),
+  detail: z.string().nullable(),
+});
+export type ServiceHealth = z.infer<typeof serviceHealthSchema>;
+
+export const systemHealthSchema = z.object({
+  services: z.array(serviceHealthSchema),
+  failedJobs24h: z.number().int().nonnegative().nullable(),
+  backupHistory: z.array(z.object({
+    id: z.string().uuid(),
+    triggeredBy: z.string(),
+    sizeBytes: z.number().int().nonnegative().nullable(),
+    status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]),
+    createdAt: z.string().datetime(),
+  })),
+});
+export type SystemHealth = z.infer<typeof systemHealthSchema>;
+
+export const systemSummarySchema = z.object({
+  activeUsers: z.object({ total: z.number().int().nonnegative(), candidates: z.number().int().nonnegative(), staff: z.number().int().nonnegative() }),
+  suspendedOrLocked: z.number().int().nonnegative(),
+  failedJobs24h: z.number().int().nonnegative().nullable(),
+  lastBackup: z.object({ createdAt: z.string().datetime(), status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]) }).nullable(),
+  recentEvents: z.array(auditLogSchema).max(8),
+  services: z.array(serviceHealthSchema),
+});
+export type SystemSummary = z.infer<typeof systemSummarySchema>;
+
+export const backupSchema = z.object({
+  id: z.string().uuid(),
+  triggeredBy: z.string(),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+  status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]),
+  createdAt: z.string().datetime(),
+});
+export type Backup = z.infer<typeof backupSchema>;
+
+export const backupListSchema = z.object({ items: z.array(backupSchema) });
+export type BackupList = z.infer<typeof backupListSchema>;
+
+export const adminUserCreateResultSchema = z.object({
+  items: z.array(z.object({ user: authUserSchema, temporaryPassword: z.string().min(1) })),
+});
+
+export const adminCredentialResetResultSchema = z.object({
+  user: authUserSchema,
+  temporaryPassword: z.string().min(1),
+});
+
+export const auditCsvExportSchema = z.object({ csv: z.string() });
 
 const isoDateTimeSchema = z.string().datetime({ offset: true });
 

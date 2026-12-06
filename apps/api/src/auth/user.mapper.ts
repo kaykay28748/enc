@@ -3,7 +3,16 @@ import type { User } from "@prisma/client";
 
 type AuthUserSource = Pick<
   User,
-  "id" | "email" | "displayName" | "systemRole" | "isActive" | "lastLoginAt"
+  | "id"
+  | "email"
+  | "displayName"
+  | "systemRole"
+  | "isActive"
+  | "accountStatus"
+  | "serviceNumber"
+  | "rank"
+  | "phone"
+  | "lastLoginAt"
 > & { userRoles?: Array<{ role: SystemRole }> };
 
 export function resolveUserRoles(user: AuthUserSource): SystemRole[] {
@@ -26,6 +35,10 @@ export function toAuthUser(user: AuthUserSource): AuthUser {
     roles,
     permissions: permissionsForRoles(roles),
     isActive: user.isActive,
+    status: user.accountStatus,
+    serviceNumber: user.serviceNumber,
+    rank: user.rank,
+    phone: user.phone,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
   };
 }

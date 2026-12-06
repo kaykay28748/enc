@@ -4,7 +4,9 @@ export interface AuthRequest {
   cookies?: Record<string, string | undefined>;
   headers: {
     cookie?: string;
+    "user-agent"?: string;
   };
+  ip?: string;
   url: string;
   user?: AuthUser;
 }

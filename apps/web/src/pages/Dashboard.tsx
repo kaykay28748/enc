@@ -2,6 +2,7 @@
 import { ArrowRight, ShieldCheck, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
+import { SystemAdminDashboard } from "./SystemAdminDashboard";
 import {
   fetchAssessments,
   fetchAssignments,
@@ -89,11 +90,12 @@ export function Dashboard() {
   const courses = useQuery({
     queryKey: ["courses", "dashboard", user?.id],
     queryFn: () => fetchCourses({ page: 1, pageSize: 8 }),
+    enabled: !isSystemAdmin,
   });
   const enrollmentSummary = useQuery({
     queryKey: ["enrollments", "summary"],
     queryFn: fetchEnrollmentSummary,
-    enabled: hasRole("SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "ADMIN"),
+    enabled: hasRole("ACADEMIC_REGISTRAR"),
   });
   const users = useQuery({
     queryKey: ["users", "dashboard-count"],
@@ -261,6 +263,10 @@ export function Dashboard() {
             : resumeCourse
               ? `Continue in ${resumeCourse.title}.`
               : "Your assigned courses and deadlines will appear here.";
+
+  if (isSystemAdmin) {
+    return <SystemAdminDashboard />;
+  }
 
   return (
     <div className="space-y-6">

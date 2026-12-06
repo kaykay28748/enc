@@ -32,5 +32,6 @@ import { SessionService } from "./session.service.js";
       useClass: PermissionsGuard,
     },
   ],
+  exports: [SessionService],
 })
 export class AuthModule {}

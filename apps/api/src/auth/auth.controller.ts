@@ -1,10 +1,12 @@
 import {
   type AuthConfig,
   type AuthUser,
+  type PasswordLoginInput,
   authConfigSchema,
   authUserSchema,
   type DevLoginInput,
   devLoginSchema,
+  passwordLoginSchema,
 } from "@enc/contracts";
 import {
   BadRequestException,
@@ -65,6 +67,19 @@ export class AuthController {
     const session = await this.authService.devLogin(input);
     this.setSessionCookie(reply, session.token);
 
+    return authUserSchema.parse(session.user);
+  }
+
+  @Public()
+  @Post("password-login")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Creates a password-authenticated session." })
+  async passwordLogin(
+    @Body(new ZodValidationPipe(passwordLoginSchema)) input: PasswordLoginInput,
+    @Res({ passthrough: true }) reply: AuthReply,
+  ): Promise<AuthUser> {
+    const session = await this.authService.passwordLogin(input);
+    this.setSessionCookie(reply, session.token);
     return authUserSchema.parse(session.user);
   }
 
