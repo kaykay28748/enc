@@ -8,9 +8,9 @@ const actor = {
   id: "11111111-1111-4111-8111-111111111111",
   email: "admin@example.edu",
   displayName: "Admin",
-  systemRole: "ADMIN" as const,
-  roles: ["ADMIN","SYSTEM_ADMIN"] as const,
-  permissions: ["user:read","user:manage","role:assign","cohort:read","cohort:manage","enrollment:manage","course:read","course:manage","content:read","content:manage","assessment:read","assessment:manage","assessment:approve","grade:read","grade:manage","grade:override","audit:read","system:configure"] as const,
+  systemRole: "ADMIN" ,
+  roles: ["ADMIN","SYSTEM_ADMIN"] ,
+  permissions: ["user:read","user:manage","role:assign","cohort:read","cohort:manage","enrollment:manage","course:read","course:manage","content:read","content:manage","assessment:read","assessment:manage","assessment:approve","grade:read","grade:manage","grade:override","audit:read","system:configure"] ,
   isActive: true,
   lastLoginAt: null,
 };
@@ -510,5 +510,6 @@ describe("ContentService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
 
 

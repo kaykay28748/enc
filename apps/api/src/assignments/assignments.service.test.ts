@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+﻿import { NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { CourseAccessService } from "../courses/course-access.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -8,9 +8,9 @@ const actor = {
   id: "11111111-1111-4111-8111-111111111111",
   email: "student@example.edu",
   displayName: "Student",
-  systemRole: "STUDENT" as const,
-  roles: ["STUDENT"] as const,
-  permissions: ["course:read", "content:read", "assessment:read", "grade:read"] as const,
+  systemRole: "STUDENT" ,
+  roles: ["STUDENT"] ,
+  permissions: ["course:read", "content:read", "assessment:read", "grade:read"] ,
   isActive: true,
   lastLoginAt: null,
 };
@@ -110,3 +110,4 @@ describe("AssignmentsService gradebook visibility", () => {
     expect(tx.gradebookItem.update).not.toHaveBeenCalled();
   });
 });
+

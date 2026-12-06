@@ -11,9 +11,9 @@ const instructor: AuthUser = {
   id: instructorId,
   email: "instructor@example.edu",
   displayName: "Instructor",
-  systemRole: "INSTRUCTOR" as const,
-  roles: ["INSTRUCTOR"] as const,
-  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage"] as const,
+  systemRole: "INSTRUCTOR" ,
+  roles: ["INSTRUCTOR"] ,
+  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage"] ,
   isActive: true,
   lastLoginAt: null,
 };
@@ -60,4 +60,5 @@ describe("CourseAccessService", () => {
     );
   });
 });
+
 
