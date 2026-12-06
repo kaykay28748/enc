@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+﻿import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { CourseAccessService } from "../courses/course-access.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
@@ -9,6 +9,8 @@ const actor = {
   email: "admin@example.edu",
   displayName: "Admin",
   systemRole: "ADMIN" as const,
+  roles: ["ADMIN","SYSTEM_ADMIN"] as const,
+  permissions: ["user:read","user:manage","role:assign","cohort:read","cohort:manage","enrollment:manage","course:read","course:manage","content:read","content:manage","assessment:read","assessment:manage","assessment:approve","grade:read","grade:manage","grade:override","audit:read","system:configure"] as const,
   isActive: true,
   lastLoginAt: null,
 };
@@ -508,3 +510,4 @@ describe("ContentService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+

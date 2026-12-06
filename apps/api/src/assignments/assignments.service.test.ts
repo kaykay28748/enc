@@ -9,6 +9,8 @@ const actor = {
   email: "student@example.edu",
   displayName: "Student",
   systemRole: "STUDENT" as const,
+  roles: ["STUDENT"] as const,
+  permissions: ["course:read", "content:read", "assessment:read", "grade:read"] as const,
   isActive: true,
   lastLoginAt: null,
 };
