@@ -1,4 +1,4 @@
-import type { AuthUser } from "@enc/contracts";
+import { auditLogQuerySchema, type AuthUser } from "@enc/contracts";
 import { BadRequestException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
@@ -82,5 +82,19 @@ describe("AdminService role security", () => {
     ).rejects.toThrow("A reason is required when assigning a System Admin role.");
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.auditEvent.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("Audit log query parsing", () => {
+  it("normalizes a single action query parameter to an array", () => {
+    expect(auditLogQuerySchema.parse({ action: "user.created" }).action).toEqual([
+      "user.created",
+    ]);
+  });
+
+  it("preserves multiple selected action query parameters", () => {
+    expect(
+      auditLogQuerySchema.parse({ action: ["user.created", "auth.login_failed"] }).action,
+    ).toEqual(["user.created", "auth.login_failed"]);
   });
 });

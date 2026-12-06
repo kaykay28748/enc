@@ -1,19 +1,35 @@
 import type { AuditLog, AuditLogQuery } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, Copy, Search, X } from "lucide-react";
+import { ArrowDownToLine, ChevronDown, Copy, Search, X } from "lucide-react";
 import { useState } from "react";
 import { exportAuditLogs, fetchAuditLogs } from "../lib/api";
 
-const actionOptions = [
-  "user.created",
-  "user.profile_updated",
-  "user.role_changed",
-  "user.status_changed",
-  "auth.credentials_reset",
-  "auth.login_failed",
-  "audit.exported",
-  "system.backup_triggered",
+const actionGroups = [
+  {
+    label: "Users & roles",
+    options: [
+      { value: "user.created", label: "User created" },
+      { value: "user.profile_updated", label: "Profile updated" },
+      { value: "user.role_changed", label: "Role changed" },
+      { value: "user.status_changed", label: "Account status changed" },
+    ],
+  },
+  {
+    label: "Authentication",
+    options: [
+      { value: "auth.credentials_reset", label: "Credentials reset" },
+      { value: "auth.login_failed", label: "Failed sign-in" },
+    ],
+  },
+  {
+    label: "Platform",
+    options: [
+      { value: "audit.exported", label: "Audit log exported" },
+      { value: "system.backup_triggered", label: "Backup triggered" },
+    ],
+  },
 ];
+const actionOptions = actionGroups.flatMap((group) => group.options);
 
 function toUtcIso(value: string) {
   return value ? new Date(value).toISOString() : undefined;
@@ -33,6 +49,11 @@ export function AdminAuditLogs() {
   const [selected, setSelected] = useState<AuditLog | null>(null);
   const [notice, setNotice] = useState("");
   const pageSize = 25;
+  const actionSummary = actions.length === 0
+    ? "All action types"
+    : actions.length === 1
+      ? actionOptions.find((option) => option.value === actions[0])?.label ?? "1 selected"
+      : `${actions.length} selected`;
 
   const query: AuditLogQuery = {
     from: toUtcIso(from),
@@ -102,11 +123,57 @@ export function AdminAuditLogs() {
               <input value={actor} onChange={(event) => { setActor(event.target.value); setPage(1); }} className="min-h-10 w-full rounded border border-slate-300 pl-8 text-sm font-normal" placeholder="Name or email" />
             </div>
           </label>
-          <label className="text-xs font-semibold text-slate-600">Action Type
-            <select multiple value={actions} onChange={(event) => { setActions(Array.from(event.target.selectedOptions, (option) => option.value)); setPage(1); }} className="mt-1 min-h-10 w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm font-normal">
-              {actionOptions.map((action) => <option key={action} value={action}>{action}</option>)}
-            </select>
-          </label>
+          <div className="text-xs font-semibold text-slate-600">
+            <span>Action Type</span>
+            <details className="group relative mt-1">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded border border-slate-300 bg-white px-3 text-left text-sm font-normal text-slate-800 hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2744]">
+                <span className="truncate">{actionSummary}</span>
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="absolute left-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto border border-slate-300 bg-white text-slate-800 shadow-lg">
+                <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2">
+                  <span className="text-xs font-medium text-slate-500">
+                    {actions.length ? `${actions.length} selected` : "Choose event types"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={actions.length === 0}
+                    onClick={() => { setActions([]); setPage(1); }}
+                    className="text-xs font-semibold text-[#0F2744] underline disabled:text-slate-400 disabled:no-underline"
+                  >
+                    Clear
+                  </button>
+                </div>
+                {actionGroups.map((group) => (
+                  <fieldset key={group.label} className="border-b border-slate-100 px-3 py-2 last:border-b-0">
+                    <legend className="pb-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                      {group.label}
+                    </legend>
+                    <div className="space-y-1">
+                      {group.options.map((option) => (
+                        <label key={option.value} className="flex cursor-pointer items-center gap-2 py-1 text-sm font-normal text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={actions.includes(option.value)}
+                            onChange={(event) => {
+                              setActions((current) =>
+                                event.target.checked
+                                  ? [...current, option.value]
+                                  : current.filter((action) => action !== option.value),
+                              );
+                              setPage(1);
+                            }}
+                            className="size-4 accent-[#0F2744]"
+                          />
+                          {option.label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            </details>
+          </div>
           <label className="text-xs font-semibold text-slate-600">Target Entity ID
             <input value={targetId} onChange={(event) => { setTargetId(event.target.value); setPage(1); }} className="mt-1 min-h-10 w-full rounded border border-slate-300 px-3 text-sm font-normal" placeholder="Target ID" />
           </label>

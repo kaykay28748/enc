@@ -287,7 +287,10 @@ export const auditLogQuerySchema = z.object({
   from: z.string().datetime({ offset: true }).optional(),
   to: z.string().datetime({ offset: true }).optional(),
   actor: z.string().trim().max(120).optional(),
-  action: z.array(z.string().trim().min(1).max(120)).optional(),
+  action: z.preprocess(
+    (value) => (typeof value === "string" ? [value] : value),
+    z.array(z.string().trim().min(1).max(120)).optional(),
+  ),
   targetId: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
