@@ -58,7 +58,7 @@ const router = createBrowserRouter([
           {
             path: "admin",
             element: (
-              <RequireRole requiredRole="ADMIN">
+              <RequireRole requiredRole={["SYSTEM_ADMIN", "ADMIN"]}>
                 <AdminUsers />
               </RequireRole>
             ),

@@ -14,7 +14,7 @@ import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
-import { roleLabels } from "../lib/roles";
+import { hasAnyRole, roleLabels } from "../lib/roles";
 
 const baseNavigation = [
   { label: "Dashboard", to: "/", icon: LayoutDashboard, adminOnly: false },
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   const navigation = baseNavigation.filter(
-    (item) => !item.adminOnly || user?.systemRole === "ADMIN",
+    (item) => !item.adminOnly || hasAnyRole(user, ["SYSTEM_ADMIN", "ADMIN"]),
   );
   const currentPage =
     navigation.find((item) =>

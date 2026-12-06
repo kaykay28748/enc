@@ -1,4 +1,4 @@
-import type { AuthUser, SystemRole, UserList, UserListQuery } from "@enc/contracts";
+import { normalizeSystemRole, type AuthUser, type SystemRole, type UserList, type UserListQuery } from "@enc/contracts";
 import {
   BadRequestException,
   ConflictException,
@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { toAuthUser } from "../auth/user.mapper.js";
+import { resolveUserRoles, toAuthUser } from "../auth/user.mapper.js";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 

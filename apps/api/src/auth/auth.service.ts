@@ -12,7 +12,7 @@ import type { User } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { OidcService, type SsoProfile } from "./oidc.service.js";
 import { SessionService } from "./session.service.js";
-import { toAuthUser } from "./user.mapper.js";
+import { resolveUserRoles, toAuthUser } from "./user.mapper.js";
 
 export interface AuthenticatedSession {
   token: string;
@@ -53,13 +53,16 @@ export class AuthService {
         displayName: input.displayName,
         systemRole: input.role,
         lastLoginAt: new Date(),
+        userRoles: { create: { role: input.role } },
       },
       update: {
         displayName: input.displayName,
         systemRole: input.role,
         isActive: true,
         lastLoginAt: new Date(),
+        userRoles: { deleteMany: {}, create: { role: input.role } },
       },
+      include: { userRoles: { select: { role: true } } },
     });
 
     const session = await this.sessions.create(user.id);
@@ -108,6 +111,7 @@ export class AuthService {
 
     const userBySubject = await this.prisma.user.findUnique({
       where: { ssoSubject: profile.subject },
+      include: { userRoles: { select: { role: true } } },
     });
 
     if (userBySubject) {
@@ -115,11 +119,13 @@ export class AuthService {
       return this.prisma.user.update({
         where: { id: userBySubject.id },
         data: { lastLoginAt: new Date() },
+        include: { userRoles: { select: { role: true } } },
       });
     }
 
     const userByEmail = await this.prisma.user.findUnique({
       where: { email: profile.email },
+      include: { userRoles: { select: { role: true } } },
     });
 
     if (userByEmail) {
@@ -135,6 +141,7 @@ export class AuthService {
           ssoSubject: profile.subject,
           lastLoginAt: new Date(),
         },
+        include: { userRoles: { select: { role: true } } },
       });
     }
 
@@ -151,7 +158,9 @@ export class AuthService {
         ssoSubject: profile.subject,
         systemRole: "STUDENT",
         lastLoginAt: new Date(),
+        userRoles: { create: { role: "STUDENT" } },
       },
+      include: { userRoles: { select: { role: true } } },
     });
   }
 
@@ -166,6 +175,7 @@ export class AuthService {
       await this.prisma.auditEvent.create({
         data: {
           actorId: userId,
+          actorRole: "STUDENT",
           action: "auth.login",
           entityType: "User",
           entityId: userId,
