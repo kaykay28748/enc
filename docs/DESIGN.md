@@ -66,7 +66,7 @@ Use white and neutral slate tones for content and supporting text. Reserve red a
 
 - The authenticated layout uses a deep-navy navigation panel and a light content canvas. On wide screens, the navigation is a 240px sidebar; on narrow screens, it becomes a horizontal, scrollable navigation row.
 - Keep page content centered and readable, with responsive widths and spacing.
-- The main navigation is independent by area: **Dashboard**, **Courses**, **Assignments**, **Tests & quizzes**, **Gradebook**, and administrator-only **Admin**.
+- The main navigation is permission-driven: **Dashboard**, academic areas the user can access, and System Admin tools when the user has the corresponding permissions.
 - The selected navigation item uses a solid navy fill. Hover uses a different solid navy shade. There is no selected-item left stripe or gradient.
 - Keep course-level tools inside their course context while preserving their independent top-level areas where provided.
 
@@ -118,8 +118,8 @@ Implemented in [`apps/web/src/pages/Login.tsx`](../apps/web/src/pages/Login.tsx)
 
 Implemented in [`apps/web/src/components/AppShell.tsx`](../apps/web/src/components/AppShell.tsx).
 
-- Provides role-aware navigation, the current user's name and role, and sign-out.
-- Admin navigation appears only for administrators.
+- Provides permission-aware navigation, the current user's name and role, and sign-out.
+- System Admin navigation items are rendered from the current user's permission array.
 - The logo and school identity are presented consistently with the login page.
 - The selected route is shown with a flat navy surface; hover is also flat.
 
@@ -137,7 +137,7 @@ Implemented in [`apps/web/src/pages/Dashboard.tsx`](../apps/web/src/pages/Dashbo
 Implemented in [`apps/web/src/pages/Courses.tsx`](../apps/web/src/pages/Courses.tsx) and [`apps/web/src/pages/CourseDetail.tsx`](../apps/web/src/pages/CourseDetail.tsx).
 
 - Lists courses with search, term filtering, pagination, and archived-course controls.
-- Administrators and permitted instructors can create and edit courses; administrators manage terms and archive/restore records.
+- Academic registrars and permitted instructors can create and edit courses; System Admin has no academic course permissions.
 - Course details show term, instructor, course code, sections, and enrollment counts.
 - Course managers can manage modules and lessons, sections, and roster access according to their permissions.
 - Course content supports draft/published lessons and ordering of modules and lessons.
@@ -179,28 +179,28 @@ Implemented in [`apps/web/src/pages/Gradebook.tsx`](../apps/web/src/pages/Gradeb
 - Students see only released grade items, with scores and instructor feedback where available.
 - This release control is distinct from hiding a column in an instructor's own view.
 
-### Admin: `/admin`
+### System administration: `/`, `/admin/users`, `/admin/audit-logs`, `/admin/system-health`
 
-Implemented in [`apps/web/src/pages/AdminUsers.tsx`](../apps/web/src/pages/AdminUsers.tsx).
+Implemented in [`apps/web/src/pages/SystemAdminDashboard.tsx`](../apps/web/src/pages/SystemAdminDashboard.tsx), [`apps/web/src/pages/AdminUsers.tsx`](../apps/web/src/pages/AdminUsers.tsx), [`apps/web/src/pages/AdminAuditLogs.tsx`](../apps/web/src/pages/AdminAuditLogs.tsx), and [`apps/web/src/pages/AdminSystemHealth.tsx`](../apps/web/src/pages/AdminSystemHealth.tsx).
 
-- Administrator-only route for searching and filtering users.
-- Administrators can change system roles and activate or deactivate accounts.
-- Administrative controls are enforced by route and API authorization, not only hidden in the interface.
+- Dashboard shows system KPIs, recent security activity, service health, and backup actions.
+- User management supports profile updates, role assignment, status changes, credential resets, and CSV import.
+- Audit logs are read-only, filterable, and exportable; database triggers prevent updating, deleting, or truncating audit events.
+- Health and backup screens report unavailable integrations as unavailable; they do not present unsupported storage or offline-sync checks as healthy.
+- Sidebar items and routes require the relevant permission, and API authorization independently enforces the same boundary.
+- `SYSTEM_ADMIN` cannot access questions, candidate answers, grades, enrollments, exam schedules, or other academic management functions.
 
 ## 4. Current functionality and permissions
 
-System roles are **ADMIN**, **INSTRUCTOR**, and **STUDENT**. Course-level permissions further restrict which instructors can manage a particular course and which users can view its roster.
+The application supports **SYSTEM_ADMIN**, **ACADEMIC_REGISTRAR**, **EXAM_OFFICER**, **COMMAND_VIEWER**, **INSTRUCTOR**, and **STUDENT** roles. The legacy **ADMIN** role remains a migration-era super-role. Course-level permissions further restrict which instructors can manage a particular course and which users can view its roster.
 
-| Area | Administrator | Instructor/course manager | Student |
-|---|---|---|---|
-| Sign-in | Institution SSO; local development sign-in only when enabled | Same | Same |
-| Dashboard | Metrics and area links | Metrics and area links | Metrics and area links |
-| Courses | Manage terms/courses and administrative records | Manage permitted courses | View courses available to them |
-| Sections and enrollment | Administrative enrollment and roster controls | Course-scoped section/content controls; roster visibility according to permissions | View enrolled course content |
-| Assignments | Course access according to permissions | Create/manage assignments, review submissions, grade and give feedback | Submit work and view returned grades/feedback |
-| Tests & quizzes | Course access according to permissions | Manage assessments/question pools and grade attempts | Take published assessments and review own attempts |
-| Gradebook | View/manage where permitted | View course grades, export, release/hide items | View released items only |
-| User administration | Search users; change roles and status | Not available | Not available |
+| Area | SYSTEM_ADMIN | Academic roles | Instructor/course manager | Student |
+|---|---|---|---|---|
+| Sign-in | Institution SSO or admin-issued password | Institution SSO or password as configured | Institution SSO or password as configured | Institution SSO or password as configured |
+| Dashboard | System health, security activity, user counts, backups | Relevant academic metrics and links | Course metrics and links | Course metrics and links |
+| Courses, exams, enrollment, and grades | No access | According to academic permissions | Course-scoped permissions | Enrolled/published records only |
+| Users, roles, credentials | Granted user/auth permissions only | Not available unless separately granted | Not available unless separately granted | Not available |
+| Audit, health, backups | Granted audit/system permissions only | Not available unless separately granted | Not available unless separately granted | Not available |
 
 The API is the authority for access checks. The browser routes and navigation provide the matching user experience.
 
@@ -211,7 +211,7 @@ Do not present these as implemented capabilities unless separately verified and 
 - Announcements, discussion boards, calendar, attendance, certificates, and training-history transcripts.
 - AI-based question extraction, OCR, QTI import/export, or downloadable question-pool exports.
 - Enforced quiz countdown timers and automatic timeout submission.
-- Rank/rate and intake/batch identity fields, milestone qualification badges, sequenced module locks, and downloadable course study packs.
+- Intake/batch identity fields, milestone qualification badges, sequenced module locks, and downloadable course study packs.
 - Command notices, module-progress recommendations, and a deadlines/exams dashboard.
 - Weighted grade categories and promotional-board outcomes such as Pass, Referred, or Pending.
 - A mobile drawer navigation pattern. The current narrow-screen navigation is horizontally scrollable.
@@ -225,8 +225,8 @@ The following are design proposals, not current functionality. Confirm requireme
 
 ### 6.1 Military identity and promotional context
 
-- The application shell currently shows the user's name and system role. A future candidate profile could also show **Rank/Rate** (for example, `AB I` or `LS`) and **Intake/Batch** (for example, `LSPC 02/2026`).
-- Confirm the authoritative source for rank and intake data, who may view or edit it, and how it is kept current before exposing it in the header.
+- The admin directory supports service number and rank fields. A future candidate-facing profile could also show **Rank/Rate** and **Intake/Batch**.
+- Confirm the authoritative source for intake data, who may view or edit it, and how it is kept current before exposing it in the header.
 - Use the `gold-100` background and `gold-700` text pairing specifically for verified qualification or cohort milestones, such as **Qualified for Board Exam**, **Distinction**, or **Active Cohort**. Avoid using that badge treatment for generic navigation or status.
 - Keep the logo on a solid white backing with a 6–8px radius.
 

@@ -31,11 +31,11 @@ The browser-facing single-page application.
 - Renders the application shell and navigation.
 - Provides development sign-in, institution SSO entry, and session-aware routing.
 - Hides navigation and routes that the signed-in user cannot access.
-- Provides role-aware term, course, section, enrollment, and course-content management.
+- Provides permission-gated academic and System Admin workspaces.
 - Uses a navy-and-white visual theme with no gradients.
 - Talks to the API through `/api/v1`.
 - Uses TanStack Query for server state and caching.
-- Shows live API health and course counts on the dashboard.
+- Shows role-appropriate metrics; the System Admin dashboard includes security and infrastructure status.
 - Is styled with Tailwind CSS.
 - Uses React Router for client-side routing.
 - Will host course content, assignments, and gradebook screens as they are built.
@@ -44,13 +44,18 @@ Current routes:
 
 | Route | Function |
 |---|---|
-| `/login` | Development sign-in and institution SSO entry |
-| `/` | Protected dashboard with metrics and API status |
+| `/login` | Password, development, and institution SSO sign-in |
+| `/` | Role-driven dashboard; System Admin sees platform/security metrics |
 | `/courses` | Role-aware term and course catalog |
 | `/courses/:courseId` | Course details, content, sections, and roster management |
-| `/assignments` | Placeholder for assignments |
-| `/gradebook` | Placeholder for the gradebook |
-| `/admin` | Administrator-only user and role management |
+| `/assignments` | Assignment and submission workspace |
+| `/quizzes` | Assessment and quiz workspace |
+| `/gradebook` | Gradebook |
+| `/admin/users` | Permission-gated user and role directory |
+| `/admin/audit-logs` | Read-only, filtered audit trail |
+| `/admin/system-health` | Infrastructure and backup diagnostics |
+| `/403` | Authenticated forbidden screen |
+| `/admin` | Redirects to the user directory |
 | `*` | Not-found page |
 
 ### 2.2 API (`apps/api`)
@@ -63,13 +68,14 @@ The authoritative application backend.
 - Generates OpenAPI documentation at `/api/docs`.
 - Owns authentication, authorization, business rules, and validation.
 - Provides Redis-backed sessions, local development sign-in, and OIDC SSO.
-- Enforces system roles globally with authentication and role guards.
+- Enforces authentication and permissions globally; role permissions are resolved by the shared contract.
 - Bootstraps an administrator from `ADMIN_EMAIL` when configured.
 - Owns terms, courses, sections, enrollment, and course content (modules/lessons), including role-aware visibility and course-scoped management rules.
-- Will own file attachments, rich-text hardening, assignments, submissions, grading, announcements, notifications, and audit logging.
+- Owns assignments, submissions, grading, notifications, and append-only audit logging.
 - Connects to PostgreSQL through Prisma and the `pg` driver adapter.
 - Connects to Redis for sessions and OIDC state; BullMQ uses the same Redis instance.
-- Will issue presigned S3 URLs for uploads and downloads.
+- System Admin endpoints are permission-gated; the role cannot access academic records or assessment content.
+- Manual PostgreSQL backups use `pg_dump`; storage and offline-sync health remain explicitly unavailable until integrations exist.
 
 Current endpoints:
 
@@ -78,6 +84,7 @@ Current endpoints:
 | `GET /api/v1/health` | Returns status, version, and timestamp |
 | `GET /api/v1/auth/config` | Returns enabled sign-in methods |
 | `POST /api/v1/auth/dev-login` | Creates a local development session |
+| `POST /api/v1/auth/password-login` | Creates a password-authenticated session |
 | `GET /api/v1/auth/me` | Returns the current user |
 | `POST /api/v1/auth/logout` | Destroys the session and clears the cookie |
 | `GET /api/v1/auth/sso/start` | Starts the OIDC authorization flow |
@@ -85,6 +92,19 @@ Current endpoints:
 | `GET /api/v1/users` | Lists and filters users; administrator only |
 | `PATCH /api/v1/users/:id/role` | Changes a system role; administrator only |
 | `PATCH /api/v1/users/:id/status` | Activates or deactivates a user; administrator only |
+| `GET /api/v1/admin/system/summary` | Returns System Admin KPIs, authorized recent events, and service health |
+| `GET /api/v1/admin/users` | Searches and paginates profile, role, and status records |
+| `POST /api/v1/admin/users` | Creates an account and returns its temporary password once |
+| `POST /api/v1/admin/users/import/validate` | Validates bulk-import rows |
+| `POST /api/v1/admin/users/import` | Atomically creates validated accounts |
+| `PATCH /api/v1/admin/users/:id` | Updates non-academic profile fields |
+| `PUT /api/v1/admin/users/:id/roles` | Replaces user roles; rejects self-role changes |
+| `PATCH /api/v1/admin/users/:id/status` | Activates, suspends, or transfers an account |
+| `POST /api/v1/admin/users/:id/reset-credentials` | Resets password, lockout state, and active sessions |
+| `GET /api/v1/admin/audit-logs` | Queries immutable audit events |
+| `POST /api/v1/admin/audit-logs/export` | Exports filtered audit events and records the export |
+| `GET /api/v1/admin/system/health` | Returns infrastructure, queue, and backup diagnostics |
+| `POST /api/v1/admin/system/backups` | Triggers a `pg_dump` backup |
 | `GET /api/v1/terms` | Lists academic terms |
 | `POST /api/v1/terms` | Creates a term; administrator only |
 | `PATCH /api/v1/terms/:id` | Updates a term; administrator only |
@@ -115,7 +135,7 @@ Current endpoints:
 
 A separate BullMQ process for work that should not block HTTP requests.
 
-- Consumes the `notifications` queue.
+- Consumes the `notifications` queue; failed queue jobs are surfaced in System Admin health diagnostics.
 - Currently validates a notification job and logs the intended delivery.
 - Will send email, process CSV imports, scan uploaded files, fan out notifications, and perform scheduled cleanup.
 - Shuts down gracefully when the process receives `SIGINT` or `SIGTERM`.
@@ -127,14 +147,14 @@ A shared package for schemas and types used across processes.
 - Defines runtime validation with Zod.
 - Exports TypeScript types inferred from those schemas.
 - Keeps the API, worker, and web app aligned on payload shapes.
-- Currently defines health, notifications, authentication, sessions, user lists, role changes, status changes, terms, courses, sections, enrollments, course content, and API errors.
+- Currently defines health, notifications, authentication, permissions, admin users, audit logs, backups, terms, courses, sections, enrollments, course content, and API errors.
 - Will define request/response schemas for all public modules.
 
 ### 2.5 PostgreSQL
 
 The system of record.
 
-- Stores users, roles, terms, courses, sections, enrollments, content, assignments, submissions, grades, announcements, notifications, and audit events.
+- Stores user profile and credential state, scoped roles, terms, courses, sections, enrollments, content, assignments, submissions, grades, announcements, notifications, backups, and append-only audit events.
 - Enforces uniqueness and relational integrity.
 - Uses Prisma migrations.
 - Uses UTC timestamps and full-text search initially.
@@ -221,16 +241,20 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/auth/auth-hooks.ts` | Current-user and auth-config queries |
 | `src/auth/RequireAuth.tsx` | Redirects unauthenticated users to sign-in |
 | `src/auth/RequireRole.tsx` | Renders the forbidden screen for missing roles |
+| `src/auth/RequirePermission.tsx` | Redirects users without required permissions to `/403` |
 | `src/components/AppShell.tsx` | Navigation shell, user header, and sign-out |
 | `src/components/courses/CourseForm.tsx` | Course create and edit form |
 | `src/components/courses/TermForm.tsx` | Term create and edit form |
 | `src/components/sections/SectionManager.tsx` | Section creation, editing, and empty-section deletion |
 | `src/components/enrollments/EnrollmentManager.tsx` | Roster viewing; administrator-only enrollment and status controls |
-| `src/pages/Login.tsx` | Development sign-in and SSO entry |
-| `src/pages/Dashboard.tsx` | Metrics, API health status, and next-milestone panel |
+| `src/pages/Login.tsx` | Password, development sign-in, and SSO entry |
+| `src/pages/Dashboard.tsx` | Role-specific dashboard dispatcher |
 | `src/pages/Courses.tsx` | Term management and course catalog |
 | `src/pages/CourseDetail.tsx` | Course overview, sections, and roster management |
-| `src/pages/AdminUsers.tsx` | User search, role changes, and activation controls |
+| `src/pages/SystemAdminDashboard.tsx` | System Admin KPIs, security activity, and infrastructure |
+| `src/pages/AdminUsers.tsx` | User search, profile edits, role/status workflows, and CSV import |
+| `src/pages/AdminAuditLogs.tsx` | Filtered audit table, CSV export, and JSON inspection |
+| `src/pages/AdminSystemHealth.tsx` | Service status and backup history |
 | `src/pages/Forbidden.tsx` | 403 screen |
 | `src/pages/Placeholder.tsx` | Shared "coming next" screen |
 | `src/pages/NotFound.tsx` | 404 screen |
@@ -247,7 +271,7 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `tsconfig.build.json` | Build configuration that excludes tests |
 | `vitest.config.ts` | API test runner configuration |
 | `prisma.config.ts` | Prisma 7 datasource, schema, and migration paths |
-| `prisma/schema.prisma` | Initial database model |
+| `prisma/schema.prisma` | Database models, including user credentials and backup history |
 | `prisma/migrations/` | Applied SQL migrations and migration lock |
 | `src/main.ts` | Application bootstrap, cookies, CORS, Helmet, prefix, Swagger, and server start |
 | `src/app.module.ts` | Root module and global configuration |
@@ -256,6 +280,7 @@ Runs on pushes and pull requests: install, lint, typecheck, test, and build.
 | `src/prisma/` | Global Prisma module and `pg` driver-adapter service |
 | `src/redis/` | Global lazy Redis module and shutdown handling |
 | `src/auth/` | Session, OIDC, auth service, and auth controller |
+| `src/admin/` | Permission-guarded user administration, audit, health, and backup endpoints |
 | `src/users/` | Administrator user listing and role/status management |
 | `src/terms/` | Term listing, creation, updates, and audit events |
 | `src/courses/` | Role-aware course listing, creation, updates, visibility, and course-manager checks |

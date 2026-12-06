@@ -34,3 +34,20 @@ ALTER TABLE "SystemBackup"
   ADD CONSTRAINT "SystemBackup_triggeredById_fkey"
   FOREIGN KEY ("triggeredById") REFERENCES "User"("id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
+
+CREATE OR REPLACE FUNCTION prevent_audit_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Audit events are append-only.';
+END;
+$$;
+
+CREATE TRIGGER "AuditEvent_immutable_rows"
+BEFORE UPDATE OR DELETE ON "AuditEvent"
+FOR EACH ROW EXECUTE FUNCTION prevent_audit_event_mutation();
+
+CREATE TRIGGER "AuditEvent_immutable_truncate"
+BEFORE TRUNCATE ON "AuditEvent"
+FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_event_mutation();
