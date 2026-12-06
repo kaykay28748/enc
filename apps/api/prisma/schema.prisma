@@ -7,7 +7,11 @@ datasource db {
 }
 
 enum SystemRole {
-  ADMIN
+  ADMIN // legacy alias for SYSTEM_ADMIN
+  SYSTEM_ADMIN
+  ACADEMIC_REGISTRAR
+  EXAM_OFFICER
+  COMMAND_VIEWER
   INSTRUCTOR
   STUDENT
 }
@@ -45,7 +49,7 @@ model User {
   id          String     @id @default(uuid()) @db.Uuid
   email       String     @unique
   displayName String
-  systemRole  SystemRole @default(STUDENT)
+  systemRole  SystemRole @default(STUDENT) // legacy primary role (kept for backward compatibility)
   ssoSubject  String?    @unique
   isActive    Boolean    @default(true)
   lastLoginAt DateTime?
@@ -54,12 +58,25 @@ model User {
 
   taughtCourses      Course[]            @relation("CourseInstructor")
   enrollments        Enrollment[]
+  userRoles          UserRole[]
   submissions        Submission[]        @relation("SubmissionStudent")
   assessmentAttempts AssessmentAttempt[] @relation("AssessmentAttemptStudent")
   grades             Grade[]             @relation("GradeStudent")
   gradedGrades       Grade[]             @relation("GradeGrader")
   announcements      Announcement[]      @relation("AnnouncementAuthor")
   auditEvents        AuditEvent[]        @relation("AuditActor")
+}
+
+model UserRole {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  role      SystemRole
+  createdAt DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
 }
 
 model Term {
@@ -355,6 +372,7 @@ model Announcement {
 model AuditEvent {
   id         String   @id @default(uuid()) @db.Uuid
   actorId    String?  @db.Uuid
+  actorRole  String?
   action     String
   entityType String
   entityId   String
@@ -362,4 +380,7 @@ model AuditEvent {
   createdAt  DateTime @default(now())
 
   actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
 }

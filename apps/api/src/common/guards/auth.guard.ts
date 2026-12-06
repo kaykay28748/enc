@@ -48,6 +48,7 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: session.userId },
+      include: { userRoles: { select: { role: true } } },
     });
 
     if (!user?.isActive) {

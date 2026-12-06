@@ -17,15 +17,121 @@ export const notificationJobSchema = z.object({
 
 export type NotificationJob = z.infer<typeof notificationJobSchema>;
 
-export const systemRoleSchema = z.enum(["ADMIN", "INSTRUCTOR", "STUDENT"]);
+export const systemRoleSchema = z.enum([
+  "ADMIN", // legacy alias for SYSTEM_ADMIN (migration compatibility)
+  "SYSTEM_ADMIN",
+  "ACADEMIC_REGISTRAR",
+  "EXAM_OFFICER",
+  "COMMAND_VIEWER",
+  "INSTRUCTOR",
+  "STUDENT",
+]);
 
 export type SystemRole = z.infer<typeof systemRoleSchema>;
+
+export const permissionSchema = z.enum([
+  "user:read",
+  "user:manage",
+  "role:assign",
+  "cohort:read",
+  "cohort:manage",
+  "enrollment:manage",
+  "course:read",
+  "course:manage",
+  "content:read",
+  "content:manage",
+  "assessment:read",
+  "assessment:manage",
+  "assessment:approve",
+  "grade:read",
+  "grade:manage",
+  "grade:override",
+  "audit:read",
+  "system:configure",
+]);
+
+export type Permission = z.infer<typeof permissionSchema>;
+
+export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
+  ADMIN: [
+    "user:read",
+    "user:manage",
+    "role:assign",
+    "cohort:read",
+    "cohort:manage",
+    "enrollment:manage",
+    "course:read",
+    "course:manage",
+    "content:read",
+    "content:manage",
+    "assessment:read",
+    "assessment:manage",
+    "assessment:approve",
+    "grade:read",
+    "grade:manage",
+    "grade:override",
+    "audit:read",
+    "system:configure",
+  ], // legacy bootstrap alias; treated as SYSTEM_ADMIN during migration
+  SYSTEM_ADMIN: [
+    "user:read",
+    "user:manage",
+    "role:assign",
+    "audit:read",
+    "system:configure",
+  ],
+  ACADEMIC_REGISTRAR: [
+    "user:read",
+    "cohort:read",
+    "cohort:manage",
+    "enrollment:manage",
+    "course:read",
+    "course:manage",
+  ],
+  EXAM_OFFICER: [
+    "course:read",
+    "content:read",
+    "assessment:read",
+    "assessment:manage",
+    "assessment:approve",
+    "grade:read",
+    "grade:manage",
+    "grade:override",
+    "audit:read",
+  ],
+  COMMAND_VIEWER: ["cohort:read", "course:read", "assessment:read", "grade:read", "audit:read"],
+  INSTRUCTOR: ["course:read", "content:read", "content:manage", "assessment:read", "assessment:manage", "grade:read", "grade:manage"],
+  STUDENT: ["course:read", "content:read", "assessment:read", "grade:read"],
+};
+
+export function normalizeSystemRole(role: SystemRole): Exclude<SystemRole, "ADMIN"> {
+  return role === "ADMIN" ? "SYSTEM_ADMIN" : role;
+}
+
+export function permissionsForRoles(roles: readonly SystemRole[]): Permission[] {
+  const set = new Set<Permission>();
+  for (const role of roles) {
+    for (const permission of rolePermissions[role] ?? []) set.add(permission);
+  }
+  return [...set];
+}
+
+export function hasPermission(
+  roles: readonly SystemRole[] | SystemRole | undefined,
+  permission: Permission,
+): boolean {
+  if (!roles) return false;
+  const list = Array.isArray(roles) ? roles : [roles];
+  return permissionsForRoles(list).includes(permission);
+}
 
 export const authUserSchema = z.object({
   id: z.string().uuid(),
   email: z.string().email(),
   displayName: z.string().min(1),
   systemRole: systemRoleSchema,
+  roles: z.array(systemRoleSchema).default([]),
+  permissions: z.array(permissionSchema).default([]),
   isActive: z.boolean(),
   lastLoginAt: z.string().nullable(),
 });

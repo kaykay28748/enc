@@ -1,4 +1,4 @@
-import type { SystemRole } from "@enc/contracts";
+import { normalizeSystemRole, type SystemRole } from "@enc/contracts";
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ROLES_KEY } from "../decorators/roles.decorator.js";
@@ -19,7 +19,8 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<AuthRequest>();
-
-    return Boolean(request.user && requiredRoles.includes(request.user.systemRole));
+    const roles = (request.user?.roles?.length ? request.user.roles : request.user?.systemRole ? [request.user.systemRole] : []).map(normalizeSystemRole);
+    const required = requiredRoles.map(normalizeSystemRole);
+    return required.some((role) => roles.includes(role));
   }
 }
