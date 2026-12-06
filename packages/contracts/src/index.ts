@@ -499,6 +499,12 @@ export type RegistrarCourseCreateInput = z.infer<typeof registrarCourseCreateSch
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   termId: z.string().uuid().optional(),
+  isPromotional: z
+    .union([
+      z.boolean(),
+      z.enum(["true", "false"]).transform((value) => value === "true"),
+    ])
+    .optional(),
   includeArchived: z.coerce.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
@@ -529,6 +535,7 @@ export const courseSchema = z.object({
   code: z.string().min(1),
   title: z.string().min(1),
   description: z.string().nullable(),
+  isPromotional: z.boolean(),
   instructorId: z.string().uuid(),
   archivedAt: z.string().datetime().nullable(),
   term: courseTermSchema,

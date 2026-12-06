@@ -1,11 +1,11 @@
 import {
-  hasPermission,
-  normalizeSystemRole,
   type AuthUser,
   type Course,
   type CourseList,
   type CourseListQuery,
   type CreateCourseInput,
+  hasPermission,
+  normalizeSystemRole,
   type UpdateCourseInput,
 } from "@enc/contracts";
 import {
@@ -31,9 +31,16 @@ export class CoursesService {
     if (query.termId) {
       where.termId = query.termId;
     }
+    if (query.isPromotional !== undefined) {
+      where.isPromotional = query.isPromotional;
+    }
 
     const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
-    const isAdminLike = hasPermission(roles, "course:manage") && roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
+    const isAdminLike =
+      hasPermission(roles, "course:manage") &&
+      roles
+        .map(normalizeSystemRole)
+        .some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
     if (!query.includeArchived || !isAdminLike) {
       where.archivedAt = null;
       where.term = { archivedAt: null };
@@ -163,7 +170,11 @@ export class CoursesService {
 
   private visibilityWhere(actor: AuthUser): Prisma.CourseWhereInput {
     const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
-    if (roles.some((r) => ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER"].includes(r))) {
+    if (
+      roles.some((r) =>
+        ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "COMMAND_VIEWER"].includes(r),
+      )
+    ) {
       return {};
     }
 

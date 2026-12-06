@@ -1,0 +1,2 @@
+ALTER TABLE "Course"
+ADD COLUMN "isPromotional" BOOLEAN NOT NULL DEFAULT false;

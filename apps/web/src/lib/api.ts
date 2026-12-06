@@ -464,6 +464,10 @@ export function fetchCourses(query: CourseListQuery): Promise<CourseList> {
     params.set("termId", query.termId);
   }
 
+  if (query.isPromotional !== undefined) {
+    params.set("isPromotional", String(query.isPromotional));
+  }
+
   if (query.includeArchived) {
     params.set("includeArchived", "true");
   }

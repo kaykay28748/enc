@@ -20,8 +20,8 @@ export function RegistrarCourses() {
   const [notice, setNotice] = useState("");
 
   const courses = useQuery({
-    queryKey: ["courses", "registrar"],
-    queryFn: () => fetchCourses({ page: 1, pageSize: 100 }),
+    queryKey: ["courses", "registrar-promotional"],
+    queryFn: () => fetchCourses({ page: 1, pageSize: 100, isPromotional: true }),
     placeholderData: keepPreviousData,
   });
   const instructors = useQuery({
@@ -80,9 +80,9 @@ export function RegistrarCourses() {
             Promotional Courses &amp; Subjects
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-            Create promotional courses such as LSPC or POPC, set each course's training duration,
-            then add its subjects, such as Maritime Law. Teaching assignments are made for each
-            subject after an intake is created.
+            Use LSPC for AB1s (Leading Seaman Promotional Course) and POPC for LSPCs (Petty Officer
+            Promotional Course). Set the course duration, then add subjects such as Maritime Law.
+            After that, create an intake to enroll candidates and assign instructors to subjects.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -130,7 +130,9 @@ export function RegistrarCourses() {
         <section className="panel-surface overflow-hidden">
           <div className="border-b border-navy-200 px-5 py-4">
             <h3 className="font-semibold">Promotional courses</h3>
-            <p className="mt-1 text-sm text-navy-600">Select a course to manage its subjects.</p>
+            <p className="mt-1 text-sm text-navy-600">
+              LSPC and POPC are promotional courses; the subjects belong to the selected course.
+            </p>
           </div>
           {courses.isLoading ? (
             <div role="status" aria-label="Loading promotional courses" className="space-y-2 p-5">
@@ -168,7 +170,7 @@ export function RegistrarCourses() {
             <div className="px-5 py-12 text-center">
               <p className="font-semibold text-navy-900">No promotional courses yet</p>
               <p className="mt-1 text-sm text-navy-600">
-                Create a course to add its subjects or programmes.
+                Create a promotional course above, then add Maritime Law and its other subjects.
               </p>
             </div>
           )}
@@ -206,7 +208,7 @@ export function RegistrarCourses() {
                 </ol>
               ) : (
                 <div className="px-5 py-8 text-sm text-navy-600">
-                  No subjects have been added to this course.
+                  No subjects have been added yet. Add Maritime Law or another study programme.
                 </div>
               )}
               <form
@@ -217,7 +219,7 @@ export function RegistrarCourses() {
                 className="flex flex-col gap-2 border-t border-navy-100 p-4 sm:flex-row"
               >
                 <label className="sr-only" htmlFor="subject-title">
-                  Subject or programme name
+                  Subject name
                 </label>
                 <input
                   id="subject-title"
@@ -225,7 +227,7 @@ export function RegistrarCourses() {
                   maxLength={160}
                   value={subjectTitle}
                   onChange={(event) => setSubjectTitle(event.target.value)}
-                  placeholder="Subject or programme name"
+                  placeholder="Subject name (e.g. Maritime Law)"
                   className="min-h-10 min-w-0 flex-1 border border-navy-300 px-3 text-sm"
                 />
                 <button
@@ -325,7 +327,7 @@ function CourseDialog({
           <div>
             <h3 className="font-semibold">Create promotional course</h3>
             <p className="mt-1 text-xs text-navy-600">
-              Examples: LSPC or Petty Officer Promotional Course.
+              LSPC is for AB1s; POPC is for Leading Seamen (LSPCs).
             </p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose}>
@@ -342,7 +344,7 @@ function CourseDialog({
               pattern="[A-Za-z0-9-]+"
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
-              placeholder="LSPC"
+              placeholder="LSPC or POPC"
               className="mt-1 min-h-10 w-full border border-navy-300 px-3 uppercase"
             />
           </label>
@@ -411,6 +413,7 @@ function CourseDialog({
               maxLength={5000}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
+              placeholder="Optional course overview or eligibility notes"
               className="mt-1 w-full border border-navy-300 p-3"
             />
           </label>

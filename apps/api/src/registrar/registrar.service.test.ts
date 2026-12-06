@@ -221,6 +221,7 @@ describe("RegistrarService", () => {
       code: "LSPC",
       title: "Leading Seaman Promotional Course",
       description: null,
+      isPromotional: true,
       instructorId,
       archivedAt: null,
       createdAt,
@@ -266,7 +267,12 @@ describe("RegistrarService", () => {
     });
     expect(transaction.course.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ termId, code: "LSPC", instructorId }),
+        data: expect.objectContaining({
+          termId,
+          code: "LSPC",
+          instructorId,
+          isPromotional: true,
+        }),
       }),
     );
     expect(transaction.auditEvent.create).toHaveBeenCalledTimes(2);

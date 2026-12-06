@@ -89,7 +89,12 @@ export function Dashboard() {
   });
   const courses = useQuery({
     queryKey: ["courses", "dashboard", user?.id],
-    queryFn: () => fetchCourses({ page: 1, pageSize: 8 }),
+    queryFn: () =>
+      fetchCourses({
+        page: 1,
+        pageSize: 8,
+        ...(isRegistrar ? { isPromotional: true } : {}),
+      }),
     enabled: !isSystemAdmin,
   });
   const enrollmentSummary = useQuery({

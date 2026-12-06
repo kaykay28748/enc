@@ -249,6 +249,7 @@ export class RegistrarService {
             code: input.code,
             title: input.title,
             description: input.description ?? null,
+            isPromotional: true,
             instructorId: instructor.id,
           },
           include: courseInclude(actor.id),

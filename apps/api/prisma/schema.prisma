@@ -138,6 +138,7 @@ model Course {
   code         String    @unique
   title        String
   description  String?   @db.Text
+  isPromotional Boolean  @default(false)
   instructorId String    @db.Uuid
   archivedAt   DateTime?
   createdAt    DateTime  @default(now())
