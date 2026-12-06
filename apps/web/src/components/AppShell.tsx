@@ -112,6 +112,7 @@ const registrarNavigation = [
     to: "/registrar/courses",
     icon: BookOpen,
     permission: "course:structure_manage" as const,
+    wrap: true,
   },
   {
     label: "Intakes",
@@ -230,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Main navigation"
           className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1 lg:px-3 lg:pb-4"
         >
-          {navigation.map(({ label, to, icon: Icon }) => (
+          {navigation.map(({ label, to, icon: Icon, ...item }) => (
             <NavLink
               key={to}
               to={to}
@@ -238,7 +239,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={label}
               className={({ isActive }) =>
                 [
-                  "flex min-h-[44px] items-center gap-3 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+                  "flex min-h-[44px] items-center gap-3 px-3 py-2 text-sm font-medium transition-colors",
+                  "wrap" in item && item.wrap ? "whitespace-normal" : "whitespace-nowrap",
                   collapsed ? "lg:justify-center lg:px-0" : "",
                   isActive
                     ? "bg-navy-800 text-white"
@@ -247,7 +249,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               }
             >
               <Icon aria-hidden="true" className="size-4 shrink-0" />
-              <span className={collapsed ? "lg:sr-only" : ""}>{label}</span>
+              <span
+                className={[
+                  "min-w-0",
+                  collapsed ? "lg:sr-only" : "",
+                  "wrap" in item && item.wrap ? "break-words" : "",
+                ].join(" ")}
+              >
+                {label}
+              </span>
             </NavLink>
           ))}
         </nav>

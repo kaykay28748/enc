@@ -487,8 +487,9 @@ export const courseInputSchema = z.object({
 
 export const createCourseSchema = courseInputSchema;
 export const updateCourseSchema = courseInputSchema;
-export const registrarCourseCreateSchema = courseInputSchema.extend({
+export const registrarCourseCreateSchema = courseInputSchema.omit({ termId: true }).extend({
   instructorId: z.string().uuid(),
+  trainingPeriod: termInputSchema,
 });
 
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;

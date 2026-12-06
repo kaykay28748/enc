@@ -2,12 +2,12 @@ import type { AuthUser } from "@enc/contracts";
 import { updateExamScheduleSchema, updateIntakeEnrollmentSchema } from "@enc/contracts";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
-import { CoursesService } from "../courses/courses.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
 const intakeId = "11111111-1111-4111-8111-111111111111";
 const courseId = "22222222-2222-4222-8222-222222222222";
+const termId = "29292929-2929-4929-8929-292929292929";
 const moduleId = "33333333-3333-4333-8333-333333333333";
 const instructorId = "44444444-4444-4444-8444-444444444444";
 const scheduleId = "55555555-5555-4555-8555-555555555555";
@@ -27,6 +27,8 @@ const registrar: AuthUser = {
 function makeService() {
   const transaction = {
     user: { create: vi.fn() },
+    term: { create: vi.fn() },
+    course: { create: vi.fn() },
     intake: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
     module: { findFirst: vi.fn(), create: vi.fn() },
     intakeModuleInstructor: {
@@ -75,13 +77,10 @@ function makeService() {
     ),
   };
 
-  const courses = new CoursesService(prisma as unknown as PrismaService);
-  vi.spyOn(courses, "create");
   return {
-    service: new RegistrarService(prisma as unknown as PrismaService, courses),
+    service: new RegistrarService(prisma as unknown as PrismaService),
     prisma,
     transaction,
-    courses,
   };
 }
 
@@ -202,6 +201,75 @@ describe("RegistrarService", () => {
         email: "candidate@example.edu",
       }),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("creates a promotional course and its training period atomically", async () => {
+    const { service, prisma, transaction } = makeService();
+    const startsAt = new Date("2026-09-01T00:00:00.000Z");
+    const endsAt = new Date("2026-12-01T00:00:00.000Z");
+    const createdAt = new Date("2026-08-01T00:00:00.000Z");
+    prisma.user.findFirst.mockResolvedValue({ id: instructorId });
+    transaction.term.create.mockResolvedValue({
+      id: termId,
+      name: "LSPC 2026-09-01 to 2026-12-01",
+      startsAt,
+      endsAt,
+    });
+    transaction.course.create.mockResolvedValue({
+      id: courseId,
+      termId,
+      code: "LSPC",
+      title: "Leading Seaman Promotional Course",
+      description: null,
+      instructorId,
+      archivedAt: null,
+      createdAt,
+      updatedAt: createdAt,
+      term: {
+        id: termId,
+        name: "LSPC 2026-09-01 to 2026-12-01",
+        startsAt,
+        endsAt,
+      },
+      instructor: {
+        id: instructorId,
+        displayName: "Instructor",
+        email: "instructor@example.edu",
+      },
+      _count: { sections: 0, enrollments: 0 },
+      enrollments: [],
+    });
+
+    await expect(
+      service.createPromotionalCourse(registrar, {
+        code: "LSPC",
+        title: "Leading Seaman Promotional Course",
+        instructorId,
+        trainingPeriod: {
+          name: "LSPC 2026-09-01 to 2026-12-01",
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+        },
+      }),
+    ).resolves.toMatchObject({
+      id: courseId,
+      code: "LSPC",
+      term: { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
+    });
+
+    expect(transaction.term.create).toHaveBeenCalledWith({
+      data: {
+        name: "LSPC 2026-09-01 to 2026-12-01",
+        startsAt,
+        endsAt,
+      },
+    });
+    expect(transaction.course.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ termId, code: "LSPC", instructorId }),
+      }),
+    );
+    expect(transaction.auditEvent.create).toHaveBeenCalledTimes(2);
   });
 
   it("adds a course subject at the next position and audits it", async () => {

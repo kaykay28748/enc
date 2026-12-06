@@ -31,20 +31,20 @@ import {
   type RegistrarCourseCreateInput,
   type RegistrarCourseSubject,
   type RegistrarCourseSubjectList,
-  registrarCourseCreateSchema,
   type RegistrarStudentCreateInput,
   type RegistrarStudentListQuery,
-  registrarStudentCreateSchema,
-  registrarStudentListQuerySchema,
   type RegistrarSummary,
   type ReplaceModuleInstructorsInput,
+  registrarCourseCreateSchema,
+  registrarStudentCreateSchema,
+  registrarStudentListQuerySchema,
   replaceModuleInstructorsSchema,
   type SchedulableExamList,
   type Term,
-  type UserList,
   type UpdateExamScheduleInput,
   type UpdateIntakeEnrollmentInput,
   type UpdateIntakeInput,
+  type UserList,
   updateExamScheduleSchema,
   updateIntakeEnrollmentSchema,
   updateIntakeSchema,
@@ -131,7 +131,6 @@ export class RegistrarController {
   @RequirePermissions("course:structure_read")
   @ApiOkResponse({ description: "Lists subjects or programmes attached to a course." })
   listCourseSubjects(
-    @CurrentUser() actor: AuthUser,
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
   ): Promise<RegistrarCourseSubjectList> {
     return this.registrarService.listCourseSubjects(courseId);

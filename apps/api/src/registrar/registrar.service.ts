@@ -1,10 +1,10 @@
 import type {
   AuthUser,
   Course,
-  CreateModuleInput,
   CreateExamScheduleInput,
   CreateIntakeEnrollmentsInput,
   CreateIntakeInput,
+  CreateModuleInput,
   EligibleCandidateList,
   EligibleCandidateQuery,
   EligibleInstructorList,
@@ -19,11 +19,11 @@ import type {
   IntakeList,
   IntakeListQuery,
   IntakeServiceNumberValidationList,
-  RegistrarStudentCreateInput,
-  RegistrarStudentListQuery,
   RegistrarCourseCreateInput,
   RegistrarCourseSubject,
   RegistrarCourseSubjectList,
+  RegistrarStudentCreateInput,
+  RegistrarStudentListQuery,
   RegistrarSummary,
   ReplaceModuleInstructorsInput,
   SchedulableExamList,
@@ -43,7 +43,7 @@ import {
 import type { Prisma } from "@prisma/client";
 import { toAuthUser } from "../auth/user.mapper.js";
 import { writeAuditEvent } from "../common/audit-event.js";
-import { CoursesService } from "../courses/courses.service.js";
+import { courseInclude, toCourse } from "../courses/course.mapper.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
@@ -110,10 +110,7 @@ function toIntakeEnrollment(record: IntakeEnrollmentRecord): IntakeEnrollment {
 
 @Injectable()
 export class RegistrarService {
-  constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(CoursesService) private readonly courses: CoursesService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async listStudents(query: RegistrarStudentListQuery): Promise<UserList> {
     const where: Prisma.UserWhereInput = {
@@ -150,10 +147,7 @@ export class RegistrarService {
     };
   }
 
-  async registerStudent(
-    actor: AuthUser,
-    input: RegistrarStudentCreateInput,
-  ): Promise<AuthUser> {
+  async registerStudent(actor: AuthUser, input: RegistrarStudentCreateInput): Promise<AuthUser> {
     try {
       return await this.prisma.$transaction(async (transaction) => {
         const user = await transaction.user.create({
@@ -240,7 +234,53 @@ export class RegistrarService {
       throw new BadRequestException("Select an active instructor as the course lead.");
     }
 
-    return this.courses.create(actor, input);
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const trainingPeriod = await transaction.term.create({
+          data: {
+            name: input.trainingPeriod.name,
+            startsAt: new Date(input.trainingPeriod.startsAt),
+            endsAt: new Date(input.trainingPeriod.endsAt),
+          },
+        });
+        const course = await transaction.course.create({
+          data: {
+            termId: trainingPeriod.id,
+            code: input.code,
+            title: input.title,
+            description: input.description ?? null,
+            instructorId: instructor.id,
+          },
+          include: courseInclude(actor.id),
+        });
+
+        await writeAuditEvent(transaction, actor, "term.created", "Term", trainingPeriod.id, {
+          name: trainingPeriod.name,
+          startsAt: trainingPeriod.startsAt.toISOString(),
+          endsAt: trainingPeriod.endsAt.toISOString(),
+        });
+        await writeAuditEvent(transaction, actor, "course.created", "Course", course.id, {
+          termId: course.termId,
+          code: course.code,
+          title: course.title,
+          instructorId: course.instructorId,
+        });
+
+        return toCourse(course, actor);
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new ConflictException(
+          "A promotional course with that code or training-period name already exists.",
+        );
+      }
+      throw error;
+    }
   }
 
   async createCourseSubject(

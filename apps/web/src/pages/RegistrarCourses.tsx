@@ -1,35 +1,24 @@
-import type {
-  CreateModuleInput,
-  CreateTermInput,
-  RegistrarCourseCreateInput,
-} from "@enc/contracts";
+import type { CreateModuleInput, RegistrarCourseCreateInput } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { TermForm } from "../components/courses/TermForm";
 import {
   createRegistrarCourse,
   createRegistrarCourseSubject,
-  createRegistrarTerm,
   fetchCourses,
   fetchEligibleInstructors,
   fetchRegistrarCourseSubjects,
-  fetchTerms,
 } from "../lib/api";
+import { formatDateRange, fromDateTimeLocal } from "../lib/dates";
 
 export function RegistrarCourses() {
   const queryClient = useQueryClient();
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [courseDialog, setCourseDialog] = useState(false);
-  const [termDialog, setTermDialog] = useState(false);
   const [subjectTitle, setSubjectTitle] = useState("");
   const [notice, setNotice] = useState("");
 
-  const terms = useQuery({
-    queryKey: ["terms", "registrar"],
-    queryFn: () => fetchTerms({ page: 1, pageSize: 100 }),
-  });
   const courses = useQuery({
     queryKey: ["courses", "registrar"],
     queryFn: () => fetchCourses({ page: 1, pageSize: 100 }),
@@ -53,14 +42,6 @@ export function RegistrarCourses() {
     enabled: Boolean(selectedCourseId),
   });
 
-  const createTerm = useMutation({
-    mutationFn: createRegistrarTerm,
-    onSuccess: async () => {
-      setTermDialog(false);
-      setNotice("Training period created.");
-      await queryClient.invalidateQueries({ queryKey: ["terms"] });
-    },
-  });
   const createCourse = useMutation({
     mutationFn: createRegistrarCourse,
     onSuccess: async (course) => {
@@ -83,9 +64,8 @@ export function RegistrarCourses() {
     },
   });
 
-  const loadError = terms.error ?? courses.error ?? instructors.error ?? subjects.error;
+  const loadError = courses.error ?? instructors.error ?? subjects.error;
   const retry = () => {
-    void terms.refetch();
     void courses.refetch();
     void instructors.refetch();
     if (selectedCourseId) void subjects.refetch();
@@ -100,24 +80,16 @@ export function RegistrarCourses() {
             Promotional Courses &amp; Subjects
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-            Set up each training period, then create promotional courses such as LSPC or POPC and
-            add their subjects, such as Maritime Law. Teaching assignments are made for each subject
-            after an intake is created.
+            Create promotional courses such as LSPC or POPC, set each course's training duration,
+            then add its subjects, such as Maritime Law. Teaching assignments are made for each
+            subject after an intake is created.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setTermDialog(true)}
-            className="min-h-10 border border-navy-300 bg-white px-3 text-sm font-semibold text-navy-800"
-          >
-            Add training period
-          </button>
-          <button
-            type="button"
-            disabled={!terms.data?.items.length || !instructors.data?.items.length}
+            disabled={!instructors.data?.items.length}
             onClick={() => setCourseDialog(true)}
-            title={!terms.data?.items.length ? "Create a training period first" : undefined}
             className="inline-flex min-h-10 items-center gap-2 bg-navy-900 px-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             <Plus aria-hidden="true" className="size-4" />
@@ -147,11 +119,6 @@ export function RegistrarCourses() {
         </div>
       ) : null}
 
-      {!terms.isLoading && terms.data?.items.length === 0 ? (
-        <div className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          Create a training period before creating a promotional course.
-        </div>
-      ) : null}
       {!instructors.isLoading && instructors.data?.items.length === 0 ? (
         <div className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           No active instructor accounts are available for the course lead. Ask System Admin to
@@ -189,7 +156,8 @@ export function RegistrarCourses() {
                       {course.code} · {course.title}
                     </span>
                     <span className="mt-1 block whitespace-normal break-words text-xs text-navy-600">
-                      Training period: {course.term.name} · Lead: {course.instructor.displayName}
+                      Duration: {formatDateRange(course.term.startsAt, course.term.endsAt)} · Lead:{" "}
+                      {course.instructor.displayName}
                     </span>
                   </span>
                   <BookOpen aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-500" />
@@ -292,34 +260,8 @@ export function RegistrarCourses() {
         </Link>
       </div>
 
-      {termDialog ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create academic term"
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white"
-          >
-            <div className="flex items-center justify-between border-b border-navy-200 px-5 py-4">
-              <h3 className="font-semibold">Create training period</h3>
-              <button type="button" aria-label="Close" onClick={() => setTermDialog(false)}>
-                <X className="size-5" />
-              </button>
-            </div>
-            <TermForm
-              isPending={createTerm.isPending}
-              error={createTerm.error instanceof Error ? createTerm.error.message : null}
-              entityLabel="training period"
-              onSubmit={(input: CreateTermInput) => createTerm.mutate(input)}
-              onCancel={() => setTermDialog(false)}
-            />
-          </section>
-        </div>
-      ) : null}
-
       {courseDialog ? (
         <CourseDialog
-          terms={terms.data?.items ?? []}
           instructors={instructors.data?.items ?? []}
           pending={createCourse.isPending}
           error={createCourse.error instanceof Error ? createCourse.error.message : null}
@@ -332,14 +274,12 @@ export function RegistrarCourses() {
 }
 
 function CourseDialog({
-  terms,
   instructors,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
-  terms: Array<{ id: string; name: string }>;
   instructors: Array<{
     id: string;
     displayName: string;
@@ -351,20 +291,25 @@ function CourseDialog({
   onClose(): void;
   onSubmit(input: RegistrarCourseCreateInput): void;
 }) {
-  const [termId, setTermId] = useState(terms[0]?.id ?? "");
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [instructorId, setInstructorId] = useState(instructors[0]?.id ?? "");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit({
-      termId,
       code,
       title,
       description: description.trim() || null,
       instructorId,
+      trainingPeriod: {
+        name: `${code.trim().toUpperCase()} ${startsAt.slice(0, 10)} to ${endsAt.slice(0, 10)}`,
+        startsAt: fromDateTimeLocal(startsAt),
+        endsAt: fromDateTimeLocal(endsAt),
+      },
     });
   }
 
@@ -389,24 +334,6 @@ function CourseDialog({
         </div>
         <form onSubmit={submit} className="space-y-4 p-5">
           <label className="block text-sm font-medium">
-            Training period
-            <select
-              required
-              value={termId}
-              onChange={(event) => setTermId(event.target.value)}
-              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-            >
-              {terms.map((term) => (
-                <option key={term.id} value={term.id}>
-                  {term.name}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs font-normal text-navy-600">
-              The calendar window in which this promotional course will run.
-            </span>
-          </label>
-          <label className="block text-sm font-medium">
             Course code
             <input
               required
@@ -430,6 +357,33 @@ function CourseDialog({
               className="mt-1 min-h-10 w-full border border-navy-300 px-3"
             />
           </label>
+          <fieldset className="space-y-3 border border-navy-200 p-4">
+            <legend className="px-1 text-sm font-semibold">Course duration</legend>
+            <p className="text-xs text-navy-600">Set the dates this promotional course will run.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium">
+                Starts
+                <input
+                  required
+                  type="datetime-local"
+                  value={startsAt}
+                  onChange={(event) => setStartsAt(event.target.value)}
+                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Ends
+                <input
+                  required
+                  type="datetime-local"
+                  min={startsAt || undefined}
+                  value={endsAt}
+                  onChange={(event) => setEndsAt(event.target.value)}
+                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                />
+              </label>
+            </div>
+          </fieldset>
           <label className="block text-sm font-medium">
             Course lead instructor
             <select
@@ -478,7 +432,7 @@ function CourseDialog({
             </button>
             <button
               type="submit"
-              disabled={pending || !instructorId || !termId}
+              disabled={pending || !instructorId}
               className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               {pending ? "Creating..." : "Create course"}
