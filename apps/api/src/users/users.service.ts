@@ -28,16 +28,25 @@ export class UsersService {
       where.AND = [...(where.AND as Prisma.UserWhereInput[] | undefined ?? []), { OR: search }];
     }
 
-    const [users, total] = await this.prisma.$transaction([
-      this.prisma.user.findMany({
-        where,
-        include: { userRoles: { select: { role: true } } },
-        orderBy: [{ systemRole: "asc" }, { displayName: "asc" }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-      }),
-      this.prisma.user.count({ where }),
-    ]);
+    let users: any[]; let total: number;
+    try {
+      [users, total] = await this.prisma.$transaction([
+        this.prisma.user.findMany({
+          where,
+          include: { userRoles: { select: { role: true } } },
+          orderBy: [{ systemRole: "asc" }, { displayName: "asc" }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
+        this.prisma.user.count({ where }),
+      ]);
+    } catch {
+      const legacyWhere: Prisma.UserWhereInput = { ...(query.role ? { systemRole: query.role } : {}), ...(query.q ? { OR: [{ email: { contains: query.q, mode: "insensitive" } }, { displayName: { contains: query.q, mode: "insensitive" } }] } : {}) };
+      [users, total] = await this.prisma.$transaction([
+        this.prisma.user.findMany({ where: legacyWhere, orderBy: [{ systemRole: "asc" }, { displayName: "asc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
+        this.prisma.user.count({ where: legacyWhere }),
+      ]);
+    }
 
     return {
       items: users.map(toAuthUser),

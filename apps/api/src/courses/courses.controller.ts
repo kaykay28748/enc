@@ -22,7 +22,7 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
-import { Roles } from "../common/decorators/roles.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { CoursesService } from "./courses.service.js";
 
@@ -50,7 +50,7 @@ export class CoursesController {
   }
 
   @Post()
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("course:manage")
   @ApiCreatedResponse({ description: "Creates a course." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -60,7 +60,7 @@ export class CoursesController {
   }
 
   @Patch(":id")
-  @Roles("ADMIN", "INSTRUCTOR")
+  @RequirePermissions("course:manage")
   @ApiOkResponse({ description: "Updates a course." })
   update(
     @CurrentUser() actor: AuthUser,
@@ -71,7 +71,7 @@ export class CoursesController {
   }
 
   @Post(":id/archive")
-  @Roles("ADMIN")
+  @RequirePermissions("course:manage")
   @ApiOkResponse({ description: "Archives a course." })
   archive(
     @CurrentUser() actor: AuthUser,
@@ -81,7 +81,7 @@ export class CoursesController {
   }
 
   @Post(":id/restore")
-  @Roles("ADMIN")
+  @RequirePermissions("course:manage")
   @ApiOkResponse({ description: "Restores an archived course." })
   restore(
     @CurrentUser() actor: AuthUser,

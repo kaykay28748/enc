@@ -22,7 +22,7 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
-import { Roles } from "../common/decorators/roles.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { TermsService } from "./terms.service.js";
 
@@ -38,7 +38,7 @@ export class TermsController {
   }
 
   @Post()
-  @Roles("ADMIN")
+  @RequirePermissions("cohort:manage")
   @ApiCreatedResponse({ description: "Creates an academic term." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -48,7 +48,7 @@ export class TermsController {
   }
 
   @Patch(":id")
-  @Roles("ADMIN")
+  @RequirePermissions("cohort:manage")
   @ApiOkResponse({ description: "Updates an academic term." })
   update(
     @CurrentUser() actor: AuthUser,
@@ -59,7 +59,7 @@ export class TermsController {
   }
 
   @Post(":id/archive")
-  @Roles("ADMIN")
+  @RequirePermissions("cohort:manage")
   @ApiOkResponse({ description: "Archives a term and its courses." })
   archive(
     @CurrentUser() actor: AuthUser,
@@ -69,7 +69,7 @@ export class TermsController {
   }
 
   @Post(":id/restore")
-  @Roles("ADMIN")
+  @RequirePermissions("cohort:manage")
   @ApiOkResponse({ description: "Restores an archived term and its courses." })
   restore(
     @CurrentUser() actor: AuthUser,

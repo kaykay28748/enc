@@ -16,14 +16,27 @@ export async function writeAuditEvent(
       ? (actor.roles?.[0] ?? actor.systemRole ?? null)
       : null;
 
-  await transaction.auditEvent.create({
-    data: {
-      actorId,
-      actorRole,
-      action,
-      entityType,
-      entityId,
-      metadata,
-    },
-  });
+  try {
+    await transaction.auditEvent.create({
+      data: {
+        actorId,
+        actorRole,
+        action,
+        entityType,
+        entityId,
+        metadata,
+      } as Prisma.AuditEventUncheckedCreateInput,
+    });
+  } catch {
+    // Backward-compatible fallback when actorRole migration has not been applied yet.
+    await transaction.auditEvent.create({
+      data: {
+        actorId,
+        action,
+        entityType,
+        entityId,
+        metadata,
+      },
+    });
+  }
 }

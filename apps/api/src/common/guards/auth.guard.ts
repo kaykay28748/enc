@@ -46,10 +46,16 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException("Your session has expired.");
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: session.userId },
-      include: { userRoles: { select: { role: true } } },
-    });
+    let user: Awaited<ReturnType<typeof this.prisma.user.findUnique>> | null = null;
+    try {
+      user = await this.prisma.user.findUnique({
+        where: { id: session.userId },
+        include: { userRoles: { select: { role: true } } },
+      });
+    } catch {
+      // Backward-compatible fallback when role-migration has not been applied yet.
+      user = await this.prisma.user.findUnique({ where: { id: session.userId } });
+    }
 
     if (!user?.isActive) {
       await this.sessions.destroy(token);

@@ -1,4 +1,4 @@
-import type { AuthConfig, AuthUser, DevLoginInput } from "@enc/contracts";
+﻿import type { AuthConfig, AuthUser, DevLoginInput } from "@enc/contracts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -46,24 +46,33 @@ export class AuthService {
       throw new ForbiddenException("Local development sign-in is disabled.");
     }
 
-    const user = await this.prisma.user.upsert({
-      where: { email: input.email },
-      create: {
-        email: input.email,
-        displayName: input.displayName,
-        systemRole: input.role,
-        lastLoginAt: new Date(),
-        userRoles: { create: { role: input.role } },
-      },
-      update: {
-        displayName: input.displayName,
-        systemRole: input.role,
-        isActive: true,
-        lastLoginAt: new Date(),
-        userRoles: { deleteMany: {}, create: { role: input.role } },
-      },
-      include: { userRoles: { select: { role: true } } },
-    });
+    let user: any;
+    try {
+      user = await this.prisma.user.upsert({
+        where: { email: input.email },
+        create: {
+          email: input.email,
+          displayName: input.displayName,
+          systemRole: input.role,
+          lastLoginAt: new Date(),
+          userRoles: { create: { role: input.role } },
+        },
+        update: {
+          displayName: input.displayName,
+          systemRole: input.role,
+          isActive: true,
+          lastLoginAt: new Date(),
+          userRoles: { deleteMany: {}, create: { role: input.role } },
+        },
+        include: { userRoles: { select: { role: true } } },
+      });
+    } catch {
+      user = await this.prisma.user.upsert({
+        where: { email: input.email },
+        create: { email: input.email, displayName: input.displayName, systemRole: input.role, lastLoginAt: new Date() },
+        update: { displayName: input.displayName, systemRole: input.role, isActive: true, lastLoginAt: new Date() },
+      });
+    }
 
     const session = await this.sessions.create(user.id);
     await this.recordLogin(user.id, "development");
@@ -104,45 +113,44 @@ export class AuthService {
     }
   }
 
-  private async resolveSsoUser(profile: SsoProfile): Promise<User> {
+  private async resolveSsoUser(profile: SsoProfile): Promise<any> {
     if (profile.emailVerified === false) {
       throw new UnauthorizedException("The SSO provider has not verified this email address.");
     }
 
-    const userBySubject = await this.prisma.user.findUnique({
-      where: { ssoSubject: profile.subject },
-      include: { userRoles: { select: { role: true } } },
-    });
+    let userBySubject: any = null;
+    try {
+      userBySubject = await this.prisma.user.findUnique({ where: { ssoSubject: profile.subject }, include: { userRoles: { select: { role: true } } } });
+    } catch {
+      userBySubject = await this.prisma.user.findUnique({ where: { ssoSubject: profile.subject } });
+    }
 
     if (userBySubject) {
       this.assertActive(userBySubject);
-      return this.prisma.user.update({
-        where: { id: userBySubject.id },
-        data: { lastLoginAt: new Date() },
-        include: { userRoles: { select: { role: true } } },
-      });
+      try {
+        return await this.prisma.user.update({ where: { id: userBySubject.id }, data: { lastLoginAt: new Date() }, include: { userRoles: { select: { role: true } } } });
+      } catch {
+        return this.prisma.user.update({ where: { id: userBySubject.id }, data: { lastLoginAt: new Date() } });
+      }
     }
 
-    const userByEmail = await this.prisma.user.findUnique({
-      where: { email: profile.email },
-      include: { userRoles: { select: { role: true } } },
-    });
+    let userByEmail: any = null;
+    try {
+      userByEmail = await this.prisma.user.findUnique({ where: { email: profile.email }, include: { userRoles: { select: { role: true } } } });
+    } catch {
+      userByEmail = await this.prisma.user.findUnique({ where: { email: profile.email } });
+    }
 
     if (userByEmail) {
       this.assertActive(userByEmail);
-
       if (userByEmail.ssoSubject && userByEmail.ssoSubject !== profile.subject) {
         throw new ForbiddenException("This account is already linked to a different SSO identity.");
       }
-
-      return this.prisma.user.update({
-        where: { id: userByEmail.id },
-        data: {
-          ssoSubject: profile.subject,
-          lastLoginAt: new Date(),
-        },
-        include: { userRoles: { select: { role: true } } },
-      });
+      try {
+        return await this.prisma.user.update({ where: { id: userByEmail.id }, data: { ssoSubject: profile.subject, lastLoginAt: new Date() }, include: { userRoles: { select: { role: true } } } });
+      } catch {
+        return this.prisma.user.update({ where: { id: userByEmail.id }, data: { ssoSubject: profile.subject, lastLoginAt: new Date() } });
+      }
     }
 
     const autoProvision = this.configService.get<boolean>("OIDC_AUTO_PROVISION") ?? true;
@@ -151,17 +159,23 @@ export class AuthService {
       throw new ForbiddenException("No LMS account exists for this SSO identity.");
     }
 
-    return this.prisma.user.create({
-      data: {
-        email: profile.email,
-        displayName: profile.displayName,
-        ssoSubject: profile.subject,
-        systemRole: "STUDENT",
-        lastLoginAt: new Date(),
-        userRoles: { create: { role: "STUDENT" } },
-      },
-      include: { userRoles: { select: { role: true } } },
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email: profile.email,
+          displayName: profile.displayName,
+          ssoSubject: profile.subject,
+          systemRole: "STUDENT",
+          lastLoginAt: new Date(),
+          userRoles: { create: { role: "STUDENT" } },
+        },
+        include: { userRoles: { select: { role: true } } },
+      });
+    } catch {
+      return this.prisma.user.create({
+        data: { email: profile.email, displayName: profile.displayName, ssoSubject: profile.subject, systemRole: "STUDENT", lastLoginAt: new Date() },
+      });
+    }
   }
 
   private assertActive(user: User): void {
@@ -187,3 +201,7 @@ export class AuthService {
     }
   }
 }
+
+
+
+

@@ -26,12 +26,11 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
-import { Roles } from "../common/decorators/roles.decorator.js";
+import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { EnrollmentsService } from "./enrollments.service.js";
 
 @ApiTags("enrollments")
-@Roles("ADMIN", "INSTRUCTOR")
 @Controller("courses/:courseId/enrollments")
 export class CourseEnrollmentsController {
   constructor(
@@ -49,7 +48,7 @@ export class CourseEnrollmentsController {
   }
 
   @Get("candidates")
-  @Roles("ADMIN")
+  @RequirePermissions("enrollment:manage")
   @ApiOkResponse({ description: "Searches active users who can be enrolled in the course." })
   candidates(
     @CurrentUser() actor: AuthUser,
@@ -61,7 +60,7 @@ export class CourseEnrollmentsController {
   }
 
   @Post()
-  @Roles("ADMIN")
+  @RequirePermissions("enrollment:manage")
   @ApiCreatedResponse({ description: "Enrolls a user in a course." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -72,7 +71,7 @@ export class CourseEnrollmentsController {
   }
 
   @Patch(":enrollmentId")
-  @Roles("ADMIN")
+  @RequirePermissions("enrollment:manage")
   @ApiOkResponse({ description: "Updates a course enrollment." })
   update(
     @CurrentUser() actor: AuthUser,
