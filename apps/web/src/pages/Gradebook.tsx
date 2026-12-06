@@ -21,14 +21,11 @@ export function Gradebook() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-semibold text-2xl text-navy-900">Gradebook</h2>
-        <p className="mt-1 text-slate-600">
-          {isStudent
-            ? "Your grades for each course, including scores and instructor feedback."
-            : "Select a course to view grades and export the gradebook."}
-        </p>
-      </div>
+      <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
+        {isStudent
+          ? "Your grades for each course, including scores and instructor feedback."
+          : "Select a course to view grades and export the gradebook."}
+      </p>
 
       {courses.isPending ? (
         <div className="panel-surface flex items-center justify-center gap-2 py-14 text-sm text-slate-500">

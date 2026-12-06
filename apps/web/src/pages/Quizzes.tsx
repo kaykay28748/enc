@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
@@ -19,22 +19,13 @@ export function Quizzes() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-sm font-medium text-navy-700">
-            <ClipboardCheck aria-hidden="true" className="size-4" />
-            Assessments
-          </p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy-900">
-            Tests &amp; quizzes
-          </h2>
-          <p className="mt-1 max-w-[70ch] text-sm leading-6 text-navy-600">
-            Select a course to take an assessment, review attempts, or manage question banks.
-          </p>
-        </div>
+        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
+          Select a course to take an assessment, review attempts, or manage question banks.
+        </p>
         {selectedCourse ? (
           <Link
             to={`/courses/${selectedCourse.id}`}
-            className="inline-flex items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
+            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
           >
             Open course workspace
           </Link>
@@ -53,7 +44,9 @@ export function Quizzes() {
           className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]"
         >
           <p>
-            {courses.error instanceof Error ? courses.error.message : "Could not load your courses."}
+            {courses.error instanceof Error
+              ? courses.error.message
+              : "Could not load your courses."}
           </p>
           <button
             type="button"

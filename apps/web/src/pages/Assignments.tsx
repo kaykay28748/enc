@@ -19,17 +19,13 @@ export function Assignments() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-navy-700">Course work</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy-900">Assignments</h2>
-          <p className="mt-1 max-w-[70ch] text-sm leading-6 text-navy-600">
-            Select a course to review instructions, submit work, or grade submissions.
-          </p>
-        </div>
+        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
+          Select a course to review instructions, submit work, or grade submissions.
+        </p>
         {selected ? (
           <Link
             to={`/courses/${selected.id}`}
-            className="inline-flex items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
+            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
           >
             Open course workspace
           </Link>
@@ -44,7 +40,9 @@ export function Assignments() {
       ) : null}
       {courses.isError ? (
         <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]">
-          <p>{courses.error instanceof Error ? courses.error.message : "Could not load courses."}</p>
+          <p>
+            {courses.error instanceof Error ? courses.error.message : "Could not load courses."}
+          </p>
           <button
             type="button"
             onClick={() => void courses.refetch()}
@@ -79,7 +77,9 @@ export function Assignments() {
                     >
                       <ClipboardList aria-hidden="true" className="size-4 shrink-0 text-navy-500" />
                       <span className="min-w-0">
-                        <span className="block truncate font-medium tabular-nums">{course.code}</span>
+                        <span className="block truncate font-medium tabular-nums">
+                          {course.code}
+                        </span>
                         <span className="block truncate text-xs text-navy-500">{course.title}</span>
                       </span>
                     </button>
@@ -94,7 +94,9 @@ export function Assignments() {
               <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase tabular-nums">
                 {selected.code}
               </p>
-              <h3 className="text-xl font-semibold tracking-tight text-navy-900">{selected.title}</h3>
+              <h3 className="text-xl font-semibold tracking-tight text-navy-900">
+                {selected.title}
+              </h3>
             </div>
             <CourseAssignmentsManager
               courseId={selected.id}

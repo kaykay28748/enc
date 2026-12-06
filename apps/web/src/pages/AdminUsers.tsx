@@ -81,9 +81,8 @@ export function AdminUsers() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-navy-700">Administration</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight">Users and roles</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="text-2xl font-semibold tracking-tight text-navy-900">Users and roles</h2>
+          <p className="mt-1 text-sm text-navy-600">
             Manage who can sign in and what they can access.
           </p>
         </div>
