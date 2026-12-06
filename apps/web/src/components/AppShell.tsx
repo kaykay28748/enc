@@ -83,7 +83,7 @@ const registrarNavigation = [
   { label: "Registrar Dashboard", to: "/registrar", icon: LayoutDashboard, permission: "intake:read" as const },
   { label: "Intakes", to: "/registrar/intakes", icon: BookMarked, permission: "intake:read" as const },
   { label: "Enrollments", to: "/registrar/enrollments", icon: UserCheck, permission: "enrollment:manage" as const },
-  { label: "Assignments", to: "/registrar/assignments", icon: ClipboardList, permission: "course:structure_read" as const },
+  { label: "Instructor Assignments", to: "/registrar/assignments", icon: ClipboardList, permission: "course:structure_read" as const },
   { label: "Exam Schedule", to: "/registrar/exam-schedule", icon: CalendarClock, permission: "exam:schedule" as const },
 ] as const;
 
@@ -118,9 +118,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? registrarNavigation.filter((item) => user?.permissions?.includes(item.permission))
       : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
-    navigation.find((item) =>
-      item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
-    )?.label ?? "Workspace";
+    navigation
+      .filter((item) =>
+        item.to === "/"
+          ? location.pathname === "/"
+          : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+      )
+      .sort((a, b) => b.to.length - a.to.length)[0]?.label ?? "Workspace";
 
   return (
     <div
@@ -178,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink
               key={to}
               to={to}
-              end={to === "/"}
+              end={to === "/" || to === "/registrar"}
               title={label}
               className={({ isActive }) =>
                 [
