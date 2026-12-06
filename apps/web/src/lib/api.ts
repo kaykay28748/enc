@@ -972,7 +972,7 @@ export function fetchEligibleCandidates(intakeId: string, q?: string) {
 }
 
 export function enrollCandidates(intakeId: string, input: CreateIntakeEnrollmentsInput) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/enrollments`, { method: "POST", body: JSON.stringify(input) }, intakeEnrollmentListSchema);
+  return requestVoid(`/api/v1/registrar/intakes/${intakeId}/enrollments`, { method: "POST", body: JSON.stringify(input) });
 }
 
 export function updateIntakeEnrollment(enrollmentId: string, input: UpdateIntakeEnrollmentInput) {
@@ -1001,9 +1001,9 @@ export function fetchSchedulableExams(intakeId: string) {
 }
 
 export function createExamSchedule(intakeId: string, input: CreateExamScheduleInput) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) }, examScheduleListSchema);
+  return requestVoid(`/api/v1/registrar/intakes/${intakeId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) });
 }
 
 export function updateExamSchedule(examId: string, input: UpdateExamScheduleInput) {
-  return request(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleListSchema);
+  return requestVoid(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) });
 }

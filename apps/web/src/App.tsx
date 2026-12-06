@@ -15,6 +15,11 @@ import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
 import { Quizzes } from "./pages/Quizzes";
+import { RegistrarDashboard } from "./pages/RegistrarDashboard";
+import { RegistrarIntakes } from "./pages/RegistrarIntakes";
+import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
+import { RegistrarAssignments } from "./pages/RegistrarAssignments";
+import { RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
 
 function AppLayout() {
   return (
@@ -81,6 +86,46 @@ const router = createBrowserRouter([
               <RequireRole requiredRole={["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}>
                 <Gradebook />
               </RequireRole>
+            ),
+          },
+          {
+            path: "registrar",
+            element: (
+              <RequirePermission requiredPermissions={["intake:read"]}>
+                <RegistrarDashboard />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/intakes",
+            element: (
+              <RequirePermission requiredPermissions={["intake:read"]}>
+                <RegistrarIntakes />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/enrollments",
+            element: (
+              <RequirePermission requiredPermissions={["enrollment:manage"]}>
+                <RegistrarEnrollments />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/assignments",
+            element: (
+              <RequirePermission requiredPermissions={["course:structure_read"]}>
+                <RegistrarAssignments />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/exam-schedule",
+            element: (
+              <RequirePermission requiredPermissions={["exam:schedule"]}>
+                <RegistrarExamSchedule />
+              </RequirePermission>
             ),
           },
           {

@@ -12,6 +12,9 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  CalendarClock,
+  BookMarked,
+  UserCheck,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -76,6 +79,14 @@ const adminNavigation = [
   },
 ] as const;
 
+const registrarNavigation = [
+  { label: "Registrar Dashboard", to: "/registrar", icon: LayoutDashboard, permission: "intake:read" as const },
+  { label: "Intakes", to: "/registrar/intakes", icon: BookMarked, permission: "intake:read" as const },
+  { label: "Enrollments", to: "/registrar/enrollments", icon: UserCheck, permission: "enrollment:manage" as const },
+  { label: "Assignments", to: "/registrar/assignments", icon: ClipboardList, permission: "course:structure_read" as const },
+  { label: "Exam Schedule", to: "/registrar/exam-schedule", icon: CalendarClock, permission: "exam:schedule" as const },
+] as const;
+
 function getInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -103,7 +114,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAdminWorkspace = user?.permissions?.includes("system:health_read") ?? false;
   const navigation = isAdminWorkspace
     ? adminNavigation.filter((item) => user?.permissions?.includes(item.permission))
-    : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
+    : hasAnyRole(user, ["ACADEMIC_REGISTRAR"])
+      ? registrarNavigation.filter((item) => user?.permissions?.includes(item.permission))
+      : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
     navigation.find((item) =>
       item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),

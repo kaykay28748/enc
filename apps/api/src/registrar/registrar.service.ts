@@ -16,12 +16,14 @@ import type {
   IntakeEnrollmentListQuery,
   IntakeList,
   IntakeListQuery,
+  IntakeServiceNumberValidationList,
   RegistrarSummary,
   ReplaceModuleInstructorsInput,
   SchedulableExamList,
   UpdateIntakeEnrollmentInput,
   UpdateIntakeInput,
   UpdateExamScheduleInput,
+  ValidateIntakeServiceNumbersInput,
 } from "@enc/contracts";
 import {
   BadRequestException,
@@ -492,6 +494,114 @@ export class RegistrarService {
       take: 50,
     });
     return { items: users };
+  }
+
+  async validateEnrollmentImport(
+    intakeId: string,
+    input: ValidateIntakeServiceNumbersInput,
+  ): Promise<IntakeServiceNumberValidationList> {
+    const intake = await this.findIntake(intakeId);
+    this.assertIntakeAcceptsEnrollments(intake.status);
+
+    const uniqueServiceNumbers = [
+      ...new Set(input.serviceNumbers.map((serviceNumber) => serviceNumber.toUpperCase())),
+    ];
+    const [users, occupied] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          serviceNumber: { in: uniqueServiceNumbers, mode: "insensitive" },
+        },
+        select: {
+          id: true,
+          displayName: true,
+          rank: true,
+          serviceNumber: true,
+          isActive: true,
+          systemRole: true,
+          userRoles: { select: { role: true } },
+          intakeEnrollments: {
+            select: {
+              intakeId: true,
+              status: true,
+              intake: {
+                select: {
+                  status: true,
+                  startsAt: true,
+                  endsAt: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.intakeEnrollment.count({
+        where: { intakeId, status: { in: [...ACTIVE_ENROLLMENT_STATUSES] } },
+      }),
+    ]);
+
+    const userEntries: Array<[string, (typeof users)[number]]> = [];
+    for (const user of users) {
+      if (user.serviceNumber) {
+        userEntries.push([user.serviceNumber.toUpperCase(), user]);
+      }
+    }
+    const usersByServiceNumber = new Map(userEntries);
+    const seen = new Set<string>();
+    let remainingCapacity = Math.max(intake.capacity - occupied, 0);
+
+    const items = input.serviceNumbers.map((serviceNumber) => {
+      const normalized = serviceNumber.toUpperCase();
+      const user = usersByServiceNumber.get(normalized);
+      let reason: string | null = null;
+      if (seen.has(normalized)) {
+        reason = "Duplicate service number in this file.";
+      } else if (!user) {
+        reason = "No candidate account matches this service number.";
+      } else if (!user.isActive) {
+        reason = "Candidate account is inactive.";
+      } else if (
+        user.systemRole !== "STUDENT" &&
+        !user.userRoles.some(({ role }) => role === "STUDENT")
+      ) {
+        reason = "This account is not a candidate.";
+      } else if (user.intakeEnrollments.some(({ intakeId: currentIntakeId }) => currentIntakeId === intakeId)) {
+        reason = "Candidate already has a record in this intake.";
+      } else if (
+        user.intakeEnrollments.some(
+          (enrollment) =>
+            enrollment.status === "ENROLLED" &&
+            overlapStatuses.some((status) => status === enrollment.intake.status) &&
+            enrollment.intake.startsAt < intake.endsAt &&
+            enrollment.intake.endsAt > intake.startsAt,
+        )
+      ) {
+        reason = "Candidate is enrolled in another overlapping intake.";
+      } else if (remainingCapacity <= 0) {
+        reason = "Intake capacity would be exceeded.";
+      } else {
+        remainingCapacity -= 1;
+      }
+      seen.add(normalized);
+
+      return {
+        serviceNumber,
+        valid: reason === null,
+        reason,
+        candidate:
+          user &&
+          (user.systemRole === "STUDENT" ||
+            user.userRoles.some(({ role }) => role === "STUDENT"))
+          ? {
+              id: user.id,
+              displayName: user.displayName,
+              rank: user.rank,
+              serviceNumber: user.serviceNumber,
+            }
+          : null,
+      };
+    });
+
+    return { items };
   }
 
   async schedulableExams(intakeId: string): Promise<SchedulableExamList> {
