@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { ChevronLeft, ChevronRight, Search, UserRoundPlus } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { fetchRegistrarStudents, registerRegistrarStudent } from "../lib/api";
+import { rankOptions } from "../lib/ranks";
 
 const pageSize = 25;
 
@@ -103,14 +104,19 @@ export function RegistrarStudents() {
             </label>
             <label className="text-sm font-medium">
               Current rank
-              <input
+              <select
                 required
-                maxLength={80}
                 value={rank}
                 onChange={(event) => setRank(event.target.value)}
-                placeholder="e.g. AB1"
-                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-              />
+                className="mt-1 min-h-10 w-full border border-navy-300 bg-white px-3"
+              >
+                <option value="">Select rank</option>
+                {rankOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="text-sm font-medium">
               Full name

@@ -19,7 +19,8 @@ import {
   updateAdminUser,
   validateAdminImport,
 } from "../lib/api";
-import { roleLabels, systemRoles } from "../lib/roles";
+import { rankOptions } from "../lib/ranks";
+import { roleLabels } from "../lib/roles";
 
 type AssignableRole = Exclude<SystemRole, "ADMIN">;
 type AdminUser = Awaited<ReturnType<typeof fetchAdminUsers>>["items"][number];
@@ -41,25 +42,6 @@ const roles: AssignableRole[] = [
   "COMMAND_VIEWER",
 ];
 const pageSizes = [25, 50, 100];
-const rankOptions = [
-  "Recruit",
-  "Ordinary Seaman",
-  "Able Seaman",
-  "Leading Seaman",
-  "Petty Officer",
-  "Chief Petty Officer",
-  "Warrant Officer",
-  "Midshipman",
-  "Sub Lieutenant",
-  "Lieutenant",
-  "Lieutenant Commander",
-  "Commander",
-  "Captain",
-  "Commodore",
-  "Rear Admiral",
-  "Vice Admiral",
-  "Admiral",
-];
 const roleColors: Record<AssignableRole, string> = {
   SYSTEM_ADMIN: "border-[#0F2744] bg-[#0F2744] text-white",
   ACADEMIC_REGISTRAR: "border-indigo-200 bg-indigo-50 text-indigo-800",
