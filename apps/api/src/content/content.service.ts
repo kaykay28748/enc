@@ -1364,16 +1364,20 @@ export class ContentService {
       select: { instructorId: true },
     });
     if (!course) throw new NotFoundException("Course not found.");
+    const graderId = gradedById ?? course.instructorId;
+    if (!graderId) {
+      throw new BadRequestException("Assign a course instructor before recording grades.");
+    }
     await transaction.grade.upsert({
       where: { itemId_studentId: { itemId: item.id, studentId } },
       create: {
         itemId: item.id,
         studentId,
-        gradedById: gradedById ?? course.instructorId,
+        gradedById: graderId,
         score,
       },
       update: {
-        gradedById: gradedById ?? course.instructorId,
+        gradedById: graderId,
         score,
         feedback: null,
       },

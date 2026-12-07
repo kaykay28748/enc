@@ -264,9 +264,9 @@ export class CoursesService {
 
   private async resolveInstructorForUpdate(
     actor: AuthUser,
-    existing: { instructorId: string },
+    existing: { instructorId: string | null },
     requestedInstructorId?: string,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
     const isAdminLike = roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
     if (!isAdminLike && roles.includes("INSTRUCTOR")) {
@@ -277,7 +277,9 @@ export class CoursesService {
     }
 
     const instructorId = requestedInstructorId ?? existing.instructorId;
-    await this.assertInstructor(instructorId);
+    if (instructorId) {
+      await this.assertInstructor(instructorId);
+    }
     return instructorId;
   }
 

@@ -175,7 +175,7 @@ export function RegistrarStudents() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-5 py-4">
           <div>
             <h3 className="font-semibold">Candidate directory</h3>
-            <p className="mt-1 text-sm text-navy-600">Profiles available for intake enrollment.</p>
+            <p className="mt-1 text-sm text-navy-600">Profiles available for course enrollment.</p>
           </div>
           <label className="relative w-full sm:max-w-sm">
             <span className="sr-only">Search candidates</span>

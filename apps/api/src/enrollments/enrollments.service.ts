@@ -113,16 +113,20 @@ export class EnrollmentsService {
     await this.courseAccess.assertCanManageEnrollments(actor, courseId);
 
     const where: Prisma.UserWhereInput = {
-      isActive: true,
+      OR: [{ isActive: true }, { accountStatus: "PENDING" }],
       enrollments: {
         none: { courseId },
       },
     };
 
     if (query.q) {
-      where.OR = [
-        { displayName: { contains: query.q, mode: "insensitive" } },
-        { email: { contains: query.q, mode: "insensitive" } },
+      where.AND = [
+        {
+          OR: [
+            { displayName: { contains: query.q, mode: "insensitive" } },
+            { email: { contains: query.q, mode: "insensitive" } },
+          ],
+        },
       ];
     }
 
@@ -153,11 +157,15 @@ export class EnrollmentsService {
         id: true,
         displayName: true,
         isActive: true,
+        accountStatus: true,
         systemRole: true,
       },
     });
 
-    if (!user?.isActive) {
+    if (!user) {
+      throw new BadRequestException("Select an active user.");
+    }
+    if (!user.isActive && !(user.accountStatus === "PENDING" && input.role === "STUDENT")) {
       throw new BadRequestException("Select an active user.");
     }
 

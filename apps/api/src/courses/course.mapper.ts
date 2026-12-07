@@ -60,11 +60,13 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
       startsAt: course.term.startsAt.toISOString(),
       endsAt: course.term.endsAt.toISOString(),
     },
-    instructor: {
-      id: course.instructor.id,
-      displayName: course.instructor.displayName,
-      email: course.instructor.email,
-    },
+    instructor: course.instructor
+      ? {
+          id: course.instructor.id,
+          displayName: course.instructor.displayName,
+          email: course.instructor.email,
+        }
+      : null,
     access: {
       canManageCourse,
       canViewRoster,

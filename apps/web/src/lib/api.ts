@@ -22,29 +22,16 @@ import {
   type SystemHealth,
   type SystemSummary,
   type UpdateAdminUserInput,
-  type CreateIntakeInput,
-  type UpdateIntakeInput,
-  type CreateIntakeEnrollmentsInput,
-  type UpdateIntakeEnrollmentInput,
+  type UpdateExamScheduleInput,
   type ReplaceModuleInstructorsInput,
   type CreateExamScheduleInput,
-  type UpdateExamScheduleInput,
-  type ValidateIntakeServiceNumbersInput,
-  type IntakeListQuery,
-  type IntakeEnrollmentListQuery,
   registrarSummarySchema,
   registrarCourseSubjectSchema,
   registrarCourseSubjectListSchema,
-  intakeListSchema,
-  intakeSchema,
-  intakeEnrollmentListSchema,
-  eligibleCandidateListSchema,
   eligibleInstructorListSchema,
-  intakeAssignmentsSchema,
+  courseAssignmentsSchema,
   examScheduleListSchema,
   schedulableExamListSchema,
-  intakeEnrollmentSchema,
-  intakeServiceNumberValidationListSchema,
   examScheduleSchema,
   addQuestionBankQuestionsSchema,
   apiErrorSchema,
@@ -1003,62 +990,24 @@ export function createRegistrarCourseSubject(courseId: string, input: CreateModu
   );
 }
 
-export function fetchIntakes(query: IntakeListQuery) {
-  const params = new URLSearchParams({
-    page: String(query.page),
-    pageSize: String(query.pageSize),
-  });
-  if (query.status) params.set("status", query.status);
-  if (query.courseTrack) params.set("courseTrack", query.courseTrack);
-  if (query.q) params.set("q", query.q);
-  return request(`/api/v1/registrar/intakes?${params.toString()}`, { method: "GET" }, intakeListSchema);
-}
-
-export function createIntake(input: CreateIntakeInput) {
-  return request("/api/v1/registrar/intakes", { method: "POST", body: JSON.stringify(input) }, intakeSchema);
-}
-
-export function updateIntake(intakeId: string, input: UpdateIntakeInput) {
-  return request(`/api/v1/registrar/intakes/${intakeId}`, { method: "PATCH", body: JSON.stringify(input) }, intakeSchema);
-}
-
-export function fetchIntakeEnrollments(intakeId: string, query: IntakeEnrollmentListQuery) {
-  const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) });
-  if (query.q) params.set("q", query.q);
-  if (query.status) params.set("status", query.status);
-  return request(`/api/v1/registrar/intakes/${intakeId}/enrollments?${params.toString()}`, { method: "GET" }, intakeEnrollmentListSchema);
-}
-
-export function fetchEligibleCandidates(intakeId: string, q?: string) {
-  const suffix = q?.trim() ? `?${new URLSearchParams({ q: q.trim() }).toString()}` : "";
-  return request(`/api/v1/registrar/intakes/${intakeId}/eligible-candidates${suffix}`, { method: "GET" }, eligibleCandidateListSchema);
-}
-
-export function enrollCandidates(intakeId: string, input: CreateIntakeEnrollmentsInput) {
-  return requestVoid(`/api/v1/registrar/intakes/${intakeId}/enrollments`, { method: "POST", body: JSON.stringify(input) });
-}
-
-export function validateIntakeServiceNumbers(
-  intakeId: string,
-  input: ValidateIntakeServiceNumbersInput,
-) {
+export function fetchCourseAssignments(courseId: string) {
   return request(
-    `/api/v1/registrar/intakes/${intakeId}/enrollments/validate`,
-    { method: "POST", body: JSON.stringify(input) },
-    intakeServiceNumberValidationListSchema,
+    `/api/v1/registrar/courses/${courseId}/assignments`,
+    { method: "GET" },
+    courseAssignmentsSchema,
   );
 }
 
-export function updateIntakeEnrollment(enrollmentId: string, input: UpdateIntakeEnrollmentInput) {
-  return request(`/api/v1/registrar/enrollments/${enrollmentId}`, { method: "PATCH", body: JSON.stringify(input) }, intakeEnrollmentSchema);
-}
-
-export function fetchIntakeAssignments(intakeId: string) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/assignments`, { method: "GET" }, intakeAssignmentsSchema);
-}
-
-export function replaceModuleInstructors(intakeId: string, moduleId: string, input: ReplaceModuleInstructorsInput) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/modules/${moduleId}/instructors`, { method: "PUT", body: JSON.stringify(input) }, intakeAssignmentsSchema);
+export function replaceModuleInstructors(
+  courseId: string,
+  moduleId: string,
+  input: ReplaceModuleInstructorsInput,
+) {
+  return request(
+    `/api/v1/registrar/courses/${courseId}/modules/${moduleId}/instructors`,
+    { method: "PUT", body: JSON.stringify(input) },
+    courseAssignmentsSchema,
+  );
 }
 
 export function fetchEligibleInstructors(q?: string) {
@@ -1070,12 +1019,12 @@ export function fetchExamSchedules() {
   return request("/api/v1/registrar/exam-schedules", { method: "GET" }, examScheduleListSchema);
 }
 
-export function fetchSchedulableExams(intakeId: string) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/schedulable-exams`, { method: "GET" }, schedulableExamListSchema);
+export function fetchSchedulableExams(courseId: string) {
+  return request(`/api/v1/registrar/courses/${courseId}/schedulable-exams`, { method: "GET" }, schedulableExamListSchema);
 }
 
-export function createExamSchedule(intakeId: string, input: CreateExamScheduleInput) {
-  return request(`/api/v1/registrar/intakes/${intakeId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) }, examScheduleSchema);
+export function createExamSchedule(courseId: string, input: CreateExamScheduleInput) {
+  return request(`/api/v1/registrar/courses/${courseId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) }, examScheduleSchema);
 }
 
 export function updateExamSchedule(examId: string, input: UpdateExamScheduleInput) {

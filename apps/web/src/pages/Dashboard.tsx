@@ -247,7 +247,7 @@ export function Dashboard() {
   const headline = isSystemAdmin
     ? "System administration"
     : isRegistrar
-      ? "Intake and enrollment coordination"
+      ? "Course and enrollment coordination"
       : isExamOfficer
         ? "Assessment oversight"
         : isCommandViewer
@@ -293,7 +293,7 @@ export function Dashboard() {
                   <span className="text-navy-300"> - </span>
                   {resumeCourse.term.name}
                   <span className="text-navy-300"> - </span>
-                  {resumeCourse.instructor.displayName}
+                  {resumeCourse.instructor?.displayName ?? "Unassigned"}
                   <span className="mt-1 block">{subhead}</span>
                 </>
               ) : (

@@ -1,66 +1,402 @@
+import type { CourseRole, Enrollment, EnrollmentStatus } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, UserPlus, X } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
-import { enrollCandidates, fetchEligibleCandidates, fetchIntakeEnrollments, fetchIntakes, updateIntakeEnrollment, validateIntakeServiceNumbers } from "../lib/api";
-import type { IntakeEnrollment, IntakeEnrollmentStatus } from "@enc/contracts";
+import { useEffect, useState } from "react";
+import {
+  createEnrollment,
+  fetchCourses,
+  fetchEnrollmentCandidates,
+  fetchEnrollments,
+  updateEnrollment,
+} from "../lib/api";
 
 export function RegistrarEnrollments() {
-  const qc=useQueryClient();
-  const intakes=useQuery({queryKey:["registrar","intakes","selector"],queryFn:()=>fetchIntakes({page:1,pageSize:100})});
-  const [intakeId,setIntakeId]=useState("");
-  useEffect(()=>{if(!intakeId&&intakes.data?.items.length)setIntakeId(intakes.data.items[0].id)},[intakeId,intakes.data]);
-  const [search,setSearch]=useState(""); const [debounced,setDebounced]=useState("");
-  const [status,setStatus]=useState<IntakeEnrollmentStatus|"">(""); const [page,setPage]=useState(1);
-  useEffect(()=>{const t=setTimeout(()=>setDebounced(search.trim()),300);return()=>clearTimeout(t)},[search]);
-  const roster=useQuery({queryKey:["registrar","roster",intakeId,debounced,status,page],queryFn:()=>fetchIntakeEnrollments(intakeId,{q:debounced||undefined,status:status||undefined,page,pageSize:25}),enabled:Boolean(intakeId),placeholderData:keepPreviousData});
-  const [add,setAdd]=useState(false); const [action,setAction]=useState<{kind:"transfer"|"defer"|"withdraw";row:IntakeEnrollment}|null>(null); const [notice,setNotice]=useState("");
-  const mutate=useMutation({mutationFn:(input:{id:string;payload:{status?:IntakeEnrollmentStatus;targetIntakeId?:string;reason?:string}})=>updateIntakeEnrollment(input.id,input.payload),onSuccess:async()=>{await qc.invalidateQueries({queryKey:["registrar","roster"]});setAction(null);setNotice("Enrollment updated.");}});
-  if(intakes.isLoading||roster.isLoading&&intakeId) return <div className="panel-surface h-64 animate-pulse bg-slate-100" aria-label="Loading enrollments"/>;
-  if(intakes.isError) return <div role="alert" className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">Unable to load intakes. <button onClick={()=>void intakes.refetch()} className="underline">Retry</button></div>;
-  if(roster.isError) return <div role="alert" className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">Unable to load roster. <button onClick={()=>void roster.refetch()} className="underline">Retry</button></div>;
-  const data=roster.data;
-  const totalPages=data?Math.max(1,Math.ceil(data.total/data.pageSize)):1;
-  return <div className="space-y-5">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-navy-600">Intake roster</p><h2 className="text-2xl font-semibold">Candidate enrollments</h2></div>{intakeId?<button onClick={()=>setAdd(true)} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-navy-900 px-4 text-sm font-semibold text-white"><UserPlus className="size-4"/>Add candidates</button>:null}</div>
-    {notice?<div role="status" className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm">{notice}</div>:null}
-    <div className="panel-surface grid gap-3 p-4 md:grid-cols-[260px_1fr_200px_auto]">
-      <label className="text-sm font-medium">Intake<select value={intakeId} onChange={e=>{setIntakeId(e.target.value);setPage(1)}} className="mt-1 min-h-10 w-full border border-navy-300 px-3"><option value="">Select intake</option>{intakes.data?.items.map(i=><option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}</select></label>
-      <label className="relative text-sm font-medium">Search<span className="sr-only"> candidates</span><Search aria-hidden="true" className="absolute left-3 top-7 size-4 text-navy-500"/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder="Name or service number" className="mt-1 min-h-10 w-full border border-navy-300 pl-9 pr-3"/></label>
-      <label className="text-sm font-medium">Status<select value={status} onChange={e=>{setStatus(e.target.value as IntakeEnrollmentStatus|"");setPage(1)}} className="mt-1 min-h-10 w-full border border-navy-300 px-3"><option value="">All</option>{["ENROLLED","DEFERRED","WITHDRAWN","COMPLETED"].map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-      <button onClick={()=>{setSearch("");setStatus("")}} className="mt-auto min-h-10 border border-navy-300 px-3 text-sm font-semibold">Reset</button>
-    </div>
-    {!intakeId?<div className="panel-surface px-5 py-12 text-center text-sm text-navy-600">Select an intake to view candidates.</div>:data?.items.length?<div className="panel-surface overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-navy-50 text-xs uppercase text-navy-600"><tr><th className="px-4 py-3">Candidate</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Progress</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-navy-100">{data.items.map(row=><tr key={row.id}><td className="px-4 py-4"><p className="font-semibold">{row.candidate.rank?`${row.candidate.rank} `:""}{row.candidate.displayName}</p><p className="text-xs text-navy-600">{row.candidate.serviceNumber??"No service number"} · {row.candidate.email}</p></td><td className="px-4 py-4"><span className="border border-navy-200 px-2 py-1 text-xs font-semibold">{row.status}</span>{row.statusReason?<p className="mt-1 max-w-52 truncate text-xs text-navy-600" title={row.statusReason}>{row.statusReason}</p>:null}</td><td className="px-4 py-4">{row.moduleProgressPct===null?"—":`${row.moduleProgressPct}%`}</td><td className="px-4 py-4 text-right"><div className="flex justify-end gap-2">{row.status==="ENROLLED"?<><button onClick={()=>setAction({kind:"transfer",row})} className="text-xs font-semibold underline">Transfer</button><button onClick={()=>setAction({kind:"defer",row})} className="text-xs font-semibold underline">Defer</button><button onClick={()=>setAction({kind:"withdraw",row})} className="text-xs font-semibold text-red-700 underline">Withdraw</button></>:row.status==="DEFERRED"?<button onClick={()=>mutate.mutate({id:row.id,payload:{status:"ENROLLED"}})} className="text-xs font-semibold underline">Re-enroll</button>:null}</div></td></tr>)}</tbody></table></div>:<div className="panel-surface px-5 py-12 text-center"><p className="font-semibold">No candidates found</p><button onClick={()=>{setSearch("");setStatus("")}} className="mt-3 text-sm font-semibold underline">Reset filters</button></div>}
-    {data&&<div className="flex items-center justify-between"><span className="text-xs text-navy-600">{data.total} candidates</span><div className="flex gap-2"><button disabled={page<=1||roster.isFetching} onClick={()=>setPage(p=>p-1)} className="min-h-9 border border-navy-300 px-3"><ChevronLeft className="size-4"/></button><span className="grid min-h-9 place-items-center px-2 text-xs">{page}/{totalPages}</span><button disabled={page>=totalPages||roster.isFetching} onClick={()=>setPage(p=>p+1)} className="min-h-9 border border-navy-300 px-3"><ChevronRight className="size-4"/></button></div></div>}
-    {add&&intakeId?<AddCandidatesModal intakeId={intakeId} onClose={()=>setAdd(false)} onSaved={async()=>{await qc.invalidateQueries({queryKey:["registrar","roster"]});setAdd(false);setNotice("Candidates added.");}}/>:null}
-    {action?<EnrollmentActionModal action={action} intakes={intakes.data?.items??[]} pending={mutate.isPending} error={mutate.isError?(mutate.error instanceof Error?mutate.error.message:"Update failed"):""} onClose={()=>setAction(null)} onSave={(payload)=>mutate.mutate({id:action.row.id,payload})}/>:null}
-  </div>;
-}
-
-function AddCandidatesModal({intakeId,onClose,onSaved}:{intakeId:string;onClose():void;onSaved():Promise<void>|void}) {
-  const [q,setQ]=useState(""); const [debounced,setDebounced]=useState(""); const [selected,setSelected]=useState<string[]>([]); const [csv,setCsv]=useState("");
-  useEffect(()=>{const t=setTimeout(()=>setDebounced(q),300);return()=>clearTimeout(t)},[q]);
-  const candidates=useQuery({queryKey:["registrar","eligible-candidates",intakeId,debounced],queryFn:()=>fetchEligibleCandidates(intakeId,debounced),enabled:Boolean(intakeId)});
-  const numbers=csv.split(/[\n,\r;]+/).map(s=>s.trim()).filter(Boolean);
-  const preview=useMutation({
-    mutationFn:(serviceNumbers:string[])=>validateIntakeServiceNumbers(intakeId,{serviceNumbers}),
+  const qc = useQueryClient();
+  const courses = useQuery({
+    queryKey: ["registrar", "courses", "enrollment-selector"],
+    queryFn: () => fetchCourses({ page: 1, pageSize: 100, isPromotional: true }),
   });
-  const enroll=useMutation({
-    mutationFn:()=>{
-      const validNumbers=preview.data?.items.filter(item=>item.valid).map(item=>item.serviceNumber) ?? numbers;
-      return enrollCandidates(intakeId,{candidateIds:selected,serviceNumbers:validNumbers});
+  const [courseId, setCourseId] = useState("");
+  useEffect(() => {
+    if (!courseId && courses.data?.items.length) setCourseId(courses.data.items[0].id);
+  }, [courseId, courses.data]);
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [status, setStatus] = useState<EnrollmentStatus | "">("");
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const roster = useQuery({
+    queryKey: ["registrar", "roster", courseId, debounced, status, page],
+    queryFn: () =>
+      fetchEnrollments(courseId, {
+        q: debounced || undefined,
+        status: status || undefined,
+        page,
+        pageSize: 25,
+      }),
+    enabled: Boolean(courseId),
+    placeholderData: keepPreviousData,
+  });
+  const [add, setAdd] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const toggle = useMutation({
+    mutationFn: (row: Enrollment) =>
+      updateEnrollment(courseId, row.id, {
+        sectionId: row.sectionId,
+        role: row.role as CourseRole,
+        status: row.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["registrar", "roster"] });
+      setNotice("Enrollment updated.");
     },
-    onSuccess:onSaved,
   });
-  const previewRows=preview.data?.items ?? [];
-  const invalidCount=previewRows.filter(row=>!row.valid).length;
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4"><div role="dialog" aria-modal="true" aria-label="Add candidates" className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"><div className="flex justify-between border-b border-navy-200 px-5 py-4"><h3 className="font-semibold">Add candidates</h3><button aria-label="Close" onClick={onClose}><X className="size-5"/></button></div><div className="space-y-4 p-5"><label className="block text-sm font-medium">Search candidates<input value={q} onChange={e=>setQ(e.target.value)} className="mt-1 min-h-10 w-full border border-navy-300 px-3"/></label><div className="max-h-52 overflow-y-auto border border-navy-200">{candidates.isLoading?<p className="p-3 text-sm">Loading...</p>:candidates.data?.items.length?candidates.data.items.map(c=><label key={c.id} className="flex cursor-pointer items-center gap-3 border-b border-navy-100 px-3 py-3"><input type="checkbox" checked={selected.includes(c.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,c.id]:v.filter(id=>id!==c.id))}/><span><b>{c.displayName}</b><small className="block text-navy-600">{c.serviceNumber??"No service number"} · {c.email}</small></span></label>):<p className="p-3 text-sm text-navy-600">No eligible candidates.</p>}</div><label className="block text-sm font-medium">CSV service numbers<textarea rows={4} value={csv} onChange={e=>setCsv(e.target.value)} placeholder={"EN-001\nEN-002"} className="mt-1 w-full border border-navy-300 p-3"/></label><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-navy-600">{selected.length} selected · {numbers.length} service numbers</p><button type="button" disabled={!numbers.length||preview.isPending} onClick={()=>preview.mutate(numbers)} className="min-h-9 border border-navy-300 px-3 text-xs font-semibold">{preview.isPending?"Validating...":"Validate CSV"}</button></div>
-    {previewRows.length?<div className="max-h-44 overflow-y-auto border border-navy-200"><div className="flex justify-between bg-navy-50 px-3 py-2 text-xs font-semibold"><span>Validation preview</span><span>{previewRows.length-invalidCount} valid · {invalidCount} invalid</span></div>{previewRows.map((row,index)=><div key={`${row.serviceNumber}-${index}`} className="flex justify-between gap-3 border-t border-navy-100 px-3 py-2 text-sm"><span><b>{row.serviceNumber}</b>{row.candidate?<small className="ml-2 text-navy-600">{row.candidate.displayName}</small>:null}</span><span className={row.valid?"text-emerald-700":"text-red-700"}>{row.valid?"Valid":row.reason}</span></div>)}</div>:null}
-    {preview.isError?<div role="alert" className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800">{preview.error instanceof Error?preview.error.message:"CSV preview failed."}</div>:null}
-    {enroll.isError?<div role="alert" className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800">{enroll.error instanceof Error?enroll.error.message:"Enrollment failed."}</div>:null}<div className="flex justify-end gap-2"><button onClick={onClose} className="min-h-10 border border-navy-300 px-4">Cancel</button><button disabled={enroll.isPending||(!selected.length&&!numbers.length)||(numbers.length>0&&previewRows.length===0)||(invalidCount>0)} onClick={()=>enroll.mutate()} className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50">{enroll.isPending?"Adding...":"Add"}</button></div></div></div></div>;
+
+  if (courses.isLoading || (roster.isLoading && courseId)) {
+    return (
+      <div
+        role="status"
+        className="panel-surface h-64 animate-pulse bg-slate-100"
+        aria-label="Loading enrollments"
+      />
+    );
+  }
+  if (courses.isError) {
+    return (
+      <div
+        role="alert"
+        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+      >
+        Unable to load courses.{" "}
+        <button type="button" onClick={() => void courses.refetch()} className="underline">
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (roster.isError) {
+    return (
+      <div
+        role="alert"
+        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+      >
+        Unable to load roster.{" "}
+        <button type="button" onClick={() => void roster.refetch()} className="underline">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const data = roster.data;
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-navy-600">Course roster</p>
+          <h2 className="text-2xl font-semibold">Candidate enrollments</h2>
+        </div>
+        {courseId ? (
+          <button
+            type="button"
+            onClick={() => setAdd(true)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-navy-900 px-4 text-sm font-semibold text-white"
+          >
+            <UserPlus className="size-4" />
+            Add candidates
+          </button>
+        ) : null}
+      </div>
+      {notice ? (
+        <div
+          role="status"
+          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm"
+        >
+          {notice}
+        </div>
+      ) : null}
+      <div className="panel-surface grid gap-3 p-4 md:grid-cols-[280px_1fr_180px_auto]">
+        <label className="text-sm font-medium">
+          Promotional course
+          <select
+            value={courseId}
+            onChange={(event) => {
+              setCourseId(event.target.value);
+              setPage(1);
+            }}
+            className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+          >
+            <option value="">Select course</option>
+            {courses.data?.items.map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.code} · {course.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="relative text-sm font-medium">
+          Search
+          <span className="sr-only"> candidates</span>
+          <Search aria-hidden="true" className="absolute left-3 top-7 size-4 text-navy-500" />
+          <input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Name or email"
+            className="mt-1 min-h-10 w-full border border-navy-300 pl-9 pr-3"
+          />
+        </label>
+        <label className="text-sm font-medium">
+          Status
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as EnrollmentStatus | "");
+              setPage(1);
+            }}
+            className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+          >
+            <option value="">All</option>
+            {["ACTIVE", "INACTIVE"].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setSearch("");
+            setStatus("");
+          }}
+          className="mt-auto min-h-10 border border-navy-300 px-3 text-sm font-semibold"
+        >
+          Reset
+        </button>
+      </div>
+      {!courseId ? (
+        <div className="panel-surface px-5 py-12 text-center text-sm text-navy-600">
+          Select a course to view candidates.
+        </div>
+      ) : data?.items.length ? (
+        <div className="panel-surface overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-navy-50 text-xs uppercase text-navy-600">
+              <tr>
+                <th className="px-4 py-3">Candidate</th>
+                <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-navy-100">
+              {data.items.map((row) => (
+                <tr key={row.id}>
+                  <td className="px-4 py-4">
+                    <p className="font-semibold">{row.user.displayName}</p>
+                    <p className="text-xs text-navy-600">{row.user.email}</p>
+                  </td>
+                  <td className="px-4 py-4">{row.role}</td>
+                  <td className="px-4 py-4">
+                    <span className="border border-navy-200 px-2 py-1 text-xs font-semibold">
+                      {row.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 text-right">
+                    <button
+                      type="button"
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate(row)}
+                      className="text-xs font-semibold underline disabled:opacity-50"
+                    >
+                      {row.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="panel-surface px-5 py-12 text-center">
+          <p className="font-semibold">No candidates found</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setStatus("");
+            }}
+            className="mt-3 text-sm font-semibold underline"
+          >
+            Reset filters
+          </button>
+        </div>
+      )}
+      {data ? (
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-navy-600">{data.total} candidates</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1 || roster.isFetching}
+              onClick={() => setPage((value) => value - 1)}
+              aria-label="Previous page"
+              className="min-h-9 border border-navy-300 px-3"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="grid min-h-9 place-items-center px-2 text-xs">
+              {page}/{totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= totalPages || roster.isFetching}
+              onClick={() => setPage((value) => value + 1)}
+              aria-label="Next page"
+              className="min-h-9 border border-navy-300 px-3"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {add && courseId ? (
+        <AddCandidatesModal
+          courseId={courseId}
+          onClose={() => setAdd(false)}
+          onSaved={async () => {
+            await qc.invalidateQueries({ queryKey: ["registrar", "roster"] });
+            setAdd(false);
+            setNotice("Candidates added.");
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }
 
-function EnrollmentActionModal({action,intakes,pending,error,onClose,onSave}:{action:{kind:"transfer"|"defer"|"withdraw";row:IntakeEnrollment};intakes:Array<{id:string;code:string;name:string}>;pending:boolean;error:string;onClose():void;onSave(payload:{status?:IntakeEnrollmentStatus;targetIntakeId?:string;reason?:string}):void}) {
-  const [reason,setReason]=useState(""); const [target,setTarget]=useState("");
-  function submit(e:FormEvent){e.preventDefault();if(action.kind==="transfer")onSave({targetIntakeId:target,reason});if(action.kind==="defer")onSave({status:"DEFERRED",reason});if(action.kind==="withdraw")onSave({status:"WITHDRAWN",reason});}
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4"><div role="dialog" aria-modal="true" aria-label={`${action.kind} enrollment`} className="w-full max-w-md bg-white"><form onSubmit={submit}><div className="flex justify-between border-b border-navy-200 px-5 py-4"><h3 className="font-semibold capitalize">{action.kind} candidate</h3><button type="button" aria-label="Close" onClick={onClose}><X className="size-5"/></button></div><div className="space-y-4 p-5">{action.kind==="transfer"?<label className="block text-sm font-medium">Target intake<select required value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 min-h-10 w-full border border-navy-300 px-3"><option value="">Select intake</option>{intakes.filter(i=>i.id!==action.row.intakeId).map(i=><option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}</select></label>:null}<label className="block text-sm font-medium">Reason<textarea required rows={4} value={reason} onChange={e=>setReason(e.target.value)} className="mt-1 w-full border border-navy-300 p-3"/></label>{error?<div role="alert" className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div>:null}<div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="min-h-10 border border-navy-300 px-4">Cancel</button><button disabled={pending} className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50">Confirm</button></div></div></form></div></div>;
+function AddCandidatesModal({
+  courseId,
+  onClose,
+  onSaved,
+}: {
+  courseId: string;
+  onClose(): void;
+  onSaved(): Promise<void> | void;
+}) {
+  const [q, setQ] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const candidates = useQuery({
+    queryKey: ["registrar", "eligible-candidates", courseId, debounced],
+    queryFn: () => fetchEnrollmentCandidates(courseId, debounced),
+    enabled: Boolean(courseId),
+  });
+  const enroll = useMutation({
+    mutationFn: () =>
+      Promise.all(
+        selected.map((userId) => createEnrollment(courseId, { userId, role: "STUDENT" })),
+      ),
+    onSuccess: onSaved,
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add candidates"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"
+      >
+        <div className="flex justify-between border-b border-navy-200 px-5 py-4">
+          <h3 className="font-semibold">Add candidates</h3>
+          <button type="button" aria-label="Close" onClick={onClose}>
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="space-y-4 p-5">
+          <label className="block text-sm font-medium">
+            Search candidates
+            <input
+              value={q}
+              onChange={(event) => setQ(event.target.value)}
+              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+            />
+          </label>
+          <div className="max-h-64 overflow-y-auto border border-navy-200">
+            {candidates.isLoading ? (
+              <p className="p-3 text-sm">Loading...</p>
+            ) : candidates.data?.items.length ? (
+              candidates.data.items.map((candidate) => (
+                <label
+                  key={candidate.id}
+                  className="flex cursor-pointer items-center gap-3 border-b border-navy-100 px-3 py-3"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(candidate.id)}
+                    onChange={(event) =>
+                      setSelected((value) =>
+                        event.target.checked
+                          ? [...value, candidate.id]
+                          : value.filter((id) => id !== candidate.id),
+                      )
+                    }
+                  />
+                  <span>
+                    <b>{candidate.displayName}</b>
+                    <small className="block text-navy-600">{candidate.email}</small>
+                  </span>
+                </label>
+              ))
+            ) : (
+              <p className="p-3 text-sm text-navy-600">No eligible candidates.</p>
+            )}
+          </div>
+          {enroll.isError ? (
+            <div
+              role="alert"
+              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
+              {enroll.error instanceof Error ? enroll.error.message : "Enrollment failed."}
+            </div>
+          ) : null}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-navy-600">{selected.length} selected</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-10 border border-navy-300 px-4"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={enroll.isPending || !selected.length}
+                onClick={() => enroll.mutate()}
+                className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {enroll.isPending ? "Adding..." : "Add"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

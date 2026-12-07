@@ -144,8 +144,12 @@ export function CourseDetail() {
             <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
               Instructor
             </dt>
-            <dd className="mt-2 font-medium text-navy-900">{item.instructor.displayName}</dd>
-            <dd className="mt-0.5 text-xs text-navy-500">{item.instructor.email}</dd>
+            <dd className="mt-2 font-medium text-navy-900">
+              {item.instructor?.displayName ?? "Unassigned"}
+            </dd>
+            {item.instructor ? (
+              <dd className="mt-0.5 text-xs text-navy-500">{item.instructor.email}</dd>
+            ) : null}
           </div>
           <div className="bg-white px-5 py-4">
             <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">

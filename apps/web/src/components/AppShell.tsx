@@ -2,7 +2,6 @@ import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
-  BookMarked,
   BookOpen,
   CalendarClock,
   ClipboardCheck,
@@ -113,12 +112,6 @@ const registrarNavigation = [
     icon: BookOpen,
     permission: "course:structure_manage" as const,
     wrap: true,
-  },
-  {
-    label: "Intakes",
-    to: "/registrar/intakes",
-    icon: BookMarked,
-    permission: "intake:read" as const,
   },
   {
     label: "Enrollments",

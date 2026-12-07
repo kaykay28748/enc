@@ -20,7 +20,6 @@ import { RegistrarCourses } from "./pages/RegistrarCourses";
 import { RegistrarDashboard } from "./pages/RegistrarDashboard";
 import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
-import { RegistrarIntakes } from "./pages/RegistrarIntakes";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
 
 function AppLayout() {
@@ -115,14 +114,6 @@ const router = createBrowserRouter([
             element: (
               <RequirePermission requiredPermissions={["intake:read"]}>
                 <RegistrarDashboard />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "registrar/intakes",
-            element: (
-              <RequirePermission requiredPermissions={["intake:read"]}>
-                <RegistrarIntakes />
               </RequirePermission>
             ),
           },

@@ -1,33 +1,17 @@
 import {
   type AuthUser,
   type Course,
+  type CourseAssignments,
   type CreateExamScheduleInput,
-  type CreateIntakeEnrollmentsInput,
-  type CreateIntakeInput,
   type CreateModuleInput,
   type CreateTermInput,
   createExamScheduleSchema,
-  createIntakeEnrollmentsSchema,
-  createIntakeSchema,
   createModuleSchema,
   createTermSchema,
-  type EligibleCandidateList,
-  type EligibleCandidateQuery,
   type EligibleInstructorList,
   type EligibleInstructorQuery,
   type ExamScheduleList,
-  eligibleCandidateQuerySchema,
   eligibleInstructorQuerySchema,
-  type Intake,
-  type IntakeAssignments,
-  type IntakeEnrollment,
-  type IntakeEnrollmentList,
-  type IntakeEnrollmentListQuery,
-  type IntakeList,
-  type IntakeListQuery,
-  type IntakeServiceNumberValidationList,
-  intakeEnrollmentListQuerySchema,
-  intakeListQuerySchema,
   type RegistrarCourseCreateInput,
   type RegistrarCourseSubject,
   type RegistrarCourseSubjectList,
@@ -42,14 +26,8 @@ import {
   type SchedulableExamList,
   type Term,
   type UpdateExamScheduleInput,
-  type UpdateIntakeEnrollmentInput,
-  type UpdateIntakeInput,
   type UserList,
   updateExamScheduleSchema,
-  updateIntakeEnrollmentSchema,
-  updateIntakeSchema,
-  type ValidateIntakeServiceNumbersInput,
-  validateIntakeServiceNumbersSchema,
 } from "@enc/contracts";
 import {
   Body,
@@ -157,134 +135,48 @@ export class RegistrarController {
     return this.registrarService.eligibleInstructors(query);
   }
 
-  @Get("intakes")
-  @RequirePermissions("intake:read")
-  @ApiOkResponse({ description: "Lists intakes with status and course-track filters." })
-  listIntakes(
-    @Query(new ZodValidationPipe(intakeListQuerySchema)) query: IntakeListQuery,
-  ): Promise<IntakeList> {
-    return this.registrarService.listIntakes(query);
-  }
-
-  @Post("intakes")
-  @RequirePermissions("intake:create")
-  @ApiCreatedResponse({ description: "Creates an intake." })
-  createIntake(
-    @CurrentUser() actor: AuthUser,
-    @Body(new ZodValidationPipe(createIntakeSchema)) input: CreateIntakeInput,
-  ): Promise<Intake> {
-    return this.registrarService.createIntake(actor, input);
-  }
-
-  @Patch("intakes/:id")
-  @RequirePermissions("intake:update")
-  @ApiOkResponse({ description: "Updates an intake or advances its status." })
-  updateIntake(
-    @CurrentUser() actor: AuthUser,
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Body(new ZodValidationPipe(updateIntakeSchema)) input: UpdateIntakeInput,
-  ): Promise<Intake> {
-    return this.registrarService.updateIntake(actor, intakeId, input);
-  }
-
-  @Get("intakes/:id/enrollments")
-  @RequirePermissions("intake:read")
-  @ApiOkResponse({ description: "Lists a paginated intake roster." })
-  listIntakeEnrollments(
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Query(new ZodValidationPipe(intakeEnrollmentListQuerySchema))
-    query: IntakeEnrollmentListQuery,
-  ): Promise<IntakeEnrollmentList> {
-    return this.registrarService.listIntakeEnrollments(intakeId, query);
-  }
-
-  @Get("intakes/:id/eligible-candidates")
-  @RequirePermissions("enrollment:manage")
-  @ApiOkResponse({ description: "Searches eligible student candidates for an intake." })
-  eligibleCandidates(
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Query(new ZodValidationPipe(eligibleCandidateQuerySchema)) query: EligibleCandidateQuery,
-  ): Promise<EligibleCandidateList> {
-    return this.registrarService.eligibleCandidates(intakeId, query);
-  }
-
-  @Post("intakes/:id/enrollments")
-  @RequirePermissions("enrollment:manage")
-  @ApiCreatedResponse({ description: "Enrolls candidates by ID or service number." })
-  enrollCandidates(
-    @CurrentUser() actor: AuthUser,
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Body(new ZodValidationPipe(createIntakeEnrollmentsSchema))
-    input: CreateIntakeEnrollmentsInput,
-  ): Promise<IntakeEnrollment[]> {
-    return this.registrarService.enrollCandidates(actor, intakeId, input);
-  }
-
-  @Post("intakes/:id/enrollments/validate")
-  @RequirePermissions("enrollment:manage")
-  @ApiOkResponse({ description: "Validates CSV service numbers without changing enrollment data." })
-  validateEnrollmentImport(
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Body(new ZodValidationPipe(validateIntakeServiceNumbersSchema))
-    input: ValidateIntakeServiceNumbersInput,
-  ): Promise<IntakeServiceNumberValidationList> {
-    return this.registrarService.validateEnrollmentImport(intakeId, input);
-  }
-
-  @Get("intakes/:id/schedulable-exams")
-  @RequirePermissions("exam:schedule")
-  @ApiOkResponse({ description: "Lists assessment metadata not yet scheduled for this intake." })
-  schedulableExams(
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-  ): Promise<SchedulableExamList> {
-    return this.registrarService.schedulableExams(intakeId);
-  }
-
-  @Post("intakes/:id/exam-schedules")
-  @RequirePermissions("exam:schedule")
-  @ApiCreatedResponse({ description: "Creates an exam schedule for an intake." })
-  createExamSchedule(
-    @CurrentUser() actor: AuthUser,
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-    @Body(new ZodValidationPipe(createExamScheduleSchema)) input: CreateExamScheduleInput,
-  ): Promise<ExamScheduleList["items"][number]> {
-    return this.registrarService.createExamSchedule(actor, intakeId, input);
-  }
-
-  @Patch("enrollments/:enrollmentId")
-  @RequirePermissions("enrollment:manage")
-  @ApiOkResponse({ description: "Transfers an enrollment or changes its status." })
-  updateIntakeEnrollment(
-    @CurrentUser() actor: AuthUser,
-    @Param("enrollmentId", new ParseUUIDPipe()) enrollmentId: string,
-    @Body(new ZodValidationPipe(updateIntakeEnrollmentSchema))
-    input: UpdateIntakeEnrollmentInput,
-  ): Promise<IntakeEnrollment> {
-    return this.registrarService.updateIntakeEnrollment(actor, enrollmentId, input);
-  }
-
-  @Get("intakes/:id/assignments")
+  @Get("courses/:courseId/assignments")
   @RequirePermissions("course:structure_read")
   @ApiOkResponse({
-    description: "Returns intake modules and assigned instructor profile metadata.",
+    description: "Returns course subjects and assigned instructor profile metadata.",
   })
-  listIntakeAssignments(
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
-  ): Promise<IntakeAssignments> {
-    return this.registrarService.listIntakeAssignments(intakeId);
+  listCourseAssignments(
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<CourseAssignments> {
+    return this.registrarService.listCourseAssignments(courseId);
   }
 
-  @Put("intakes/:id/modules/:moduleId/instructors")
+  @Put("courses/:courseId/modules/:moduleId/instructors")
   @RequirePermissions("instructor:assign")
-  @ApiOkResponse({ description: "Replaces instructors assigned to an intake module." })
+  @ApiOkResponse({ description: "Replaces instructors assigned to a course subject." })
   replaceModuleInstructors(
     @CurrentUser() actor: AuthUser,
-    @Param("id", new ParseUUIDPipe()) intakeId: string,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @Param("moduleId", new ParseUUIDPipe()) moduleId: string,
     @Body(new ZodValidationPipe(replaceModuleInstructorsSchema))
     input: ReplaceModuleInstructorsInput,
-  ): Promise<IntakeAssignments> {
-    return this.registrarService.replaceModuleInstructors(actor, intakeId, moduleId, input);
+  ): Promise<CourseAssignments> {
+    return this.registrarService.replaceModuleInstructors(actor, courseId, moduleId, input);
+  }
+
+  @Get("courses/:courseId/schedulable-exams")
+  @RequirePermissions("exam:schedule")
+  @ApiOkResponse({ description: "Lists assessment metadata not yet scheduled for this course." })
+  schedulableExams(
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ): Promise<SchedulableExamList> {
+    return this.registrarService.schedulableExams(courseId);
+  }
+
+  @Post("courses/:courseId/exam-schedules")
+  @RequirePermissions("exam:schedule")
+  @ApiCreatedResponse({ description: "Creates an exam schedule for a course." })
+  createExamSchedule(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createExamScheduleSchema)) input: CreateExamScheduleInput,
+  ): Promise<ExamScheduleList["items"][number]> {
+    return this.registrarService.createExamSchedule(actor, courseId, input);
   }
 
   @Get("exam-schedules")

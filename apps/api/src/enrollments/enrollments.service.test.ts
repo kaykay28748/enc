@@ -147,7 +147,7 @@ describe("EnrollmentsService", () => {
     expect(result.total).toBe(1);
   });
 
-  it("finds active users who are not already enrolled", async () => {
+  it("finds active and pending users who are not already enrolled", async () => {
     const { service, prisma } = createService();
 
     await service.candidates(admin, courseId, { q: "student" });
@@ -155,15 +155,39 @@ describe("EnrollmentsService", () => {
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          isActive: true,
+          OR: [{ isActive: true }, { accountStatus: "PENDING" }],
           enrollments: { none: { courseId } },
-          OR: [
-            { displayName: { contains: "student", mode: "insensitive" } },
-            { email: { contains: "student", mode: "insensitive" } },
+          AND: [
+            {
+              OR: [
+                { displayName: { contains: "student", mode: "insensitive" } },
+                { email: { contains: "student", mode: "insensitive" } },
+              ],
+            },
           ],
         },
       }),
     );
+  });
+
+  it("allows pending candidate accounts to be enrolled as students", async () => {
+    const { service, prisma } = createService();
+    prisma.user.findUnique.mockResolvedValue({
+      id: studentId,
+      displayName: "Student",
+      isActive: false,
+      accountStatus: "PENDING",
+      systemRole: "STUDENT",
+    });
+    prisma.enrollment.create.mockResolvedValue(
+      enrollmentRecord({
+        user: { displayName: "Student", email: "student@example.edu", systemRole: "STUDENT" },
+      }),
+    );
+
+    await expect(
+      service.create(admin, courseId, { userId: studentId, role: "STUDENT" }),
+    ).resolves.toMatchObject({ userId: studentId });
   });
 
   it("rejects inactive users", async () => {

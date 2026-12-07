@@ -1,11 +1,10 @@
 import type { AuthUser } from "@enc/contracts";
-import { updateExamScheduleSchema, updateIntakeEnrollmentSchema } from "@enc/contracts";
+import { updateExamScheduleSchema } from "@enc/contracts";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
-const intakeId = "11111111-1111-4111-8111-111111111111";
 const courseId = "22222222-2222-4222-8222-222222222222";
 const termId = "29292929-2929-4929-8929-292929292929";
 const moduleId = "33333333-3333-4333-8333-333333333333";
@@ -29,19 +28,11 @@ function makeService() {
     user: { create: vi.fn() },
     term: { create: vi.fn() },
     course: { create: vi.fn() },
-    intake: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
     module: { findFirst: vi.fn(), create: vi.fn() },
-    intakeModuleInstructor: {
+    moduleInstructor: {
       findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
-    },
-    intakeEnrollment: {
-      count: vi.fn().mockResolvedValue(0),
-      create: vi.fn(),
-      update: vi.fn(),
-      findUnique: vi.fn(),
     },
     examSchedule: {
       findUnique: vi.fn(),
@@ -51,24 +42,11 @@ function makeService() {
     auditEvent: { create: vi.fn().mockResolvedValue({}) },
   };
   const prisma = {
-    intake: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      count: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-    },
     module: { findMany: vi.fn(), findFirst: vi.fn() },
     user: { findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
-    course: { findUnique: vi.fn() },
+    course: { findUnique: vi.fn(), findMany: vi.fn() },
     assessment: { findMany: vi.fn(), findUnique: vi.fn() },
-    intakeEnrollment: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      findFirst: vi.fn(),
-      count: vi.fn(),
-    },
-    intakeModuleInstructor: { count: vi.fn() },
+    moduleInstructor: { count: vi.fn() },
     examSchedule: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     $transaction: vi.fn(async (arg: unknown) =>
       Array.isArray(arg)
@@ -84,37 +62,12 @@ function makeService() {
   };
 }
 
-function intakeRecord(status: "UPCOMING" | "ACTIVE" | "COMPLETED" | "ARCHIVED" = "ACTIVE") {
+function courseRecord(overrides: Record<string, unknown> = {}) {
   return {
-    id: intakeId,
-    courseId,
-    code: "LSPC-2026-B2",
-    name: "LSPC Batch 2",
-    status,
-    startsAt: new Date("2026-09-01T00:00:00.000Z"),
-    endsAt: new Date("2026-12-01T00:00:00.000Z"),
-    capacity: 50,
-    course: { id: courseId, code: "LSPC", title: "Leadership and Staff Planning" },
-    coordinator: null,
-    enrollments: [],
-    moduleInstructors: [],
-  };
-}
-
-function intakeEnrollmentRecord(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    intakeId,
-    userId: instructorId,
-    status: "ENROLLED",
-    enrolledAt: new Date("2026-09-01T00:00:00.000Z"),
-    statusReason: null,
-    user: {
-      displayName: "Candidate",
-      rank: "AB",
-      serviceNumber: "N12345",
-      email: "candidate@example.edu",
-    },
+    id: courseId,
+    code: "LSPC",
+    title: "Leadership and Staff Planning",
+    archivedAt: null,
     ...overrides,
   };
 }
@@ -122,24 +75,18 @@ function intakeEnrollmentRecord(overrides: Record<string, unknown> = {}) {
 function scheduleRecord(overrides: Record<string, unknown> = {}) {
   return {
     id: scheduleId,
-    intakeId,
+    courseId,
     assessmentId,
     startAt: new Date("2026-12-10T10:00:00.000Z"),
     endAt: new Date("2026-12-10T11:00:00.000Z"),
     durationMinutes: 60,
     venue: "CBT Lab",
     lockStatus: "DRAFT" as const,
-    intake: {
-      id: intakeId,
-      code: "LSPC-2026-B2",
-      name: "LSPC Batch 2",
-      status: "ACTIVE" as const,
-      course: { code: "LSPC", title: "Leadership and Staff Planning" },
-    },
+    course: { id: courseId, code: "LSPC", title: "Leadership and Staff Planning" },
     assessment: {
       id: assessmentId,
       title: "Staff Planning Examination",
-      course: { code: "LSPC", title: "Leadership and Staff Planning" },
+      course: { id: courseId, code: "LSPC", title: "Leadership and Staff Planning" },
     },
     ...overrides,
   };
@@ -148,45 +95,40 @@ function scheduleRecord(overrides: Record<string, unknown> = {}) {
 describe("RegistrarService", () => {
   it("registers candidate profiles as pending Students without credentials", async () => {
     const { service, transaction } = makeService();
-    const candidate = {
-      id: "88888888-8888-4888-8888-888888888888",
+    transaction.user.create.mockResolvedValue({
+      id: "candidate-id",
       email: "candidate@example.edu",
-      displayName: "Candidate",
+      displayName: "Candidate One",
+      serviceNumber: "N12345",
+      rank: "AB",
+      phone: null,
       systemRole: "STUDENT",
-      userRoles: [{ role: "STUDENT" }],
       isActive: false,
       accountStatus: "PENDING",
-      serviceNumber: "N12345",
-      rank: "AB1",
-      phone: null,
-      passwordHash: null,
-      passwordSalt: null,
-      lockedUntil: null,
       lastLoginAt: null,
-    };
-    transaction.user.create.mockResolvedValue(candidate);
+      userRoles: [{ role: "STUDENT" }],
+    });
 
-    await expect(
-      service.registerStudent(registrar, {
-        serviceNumber: "N12345",
-        rank: "AB1",
-        displayName: "Candidate",
-        email: "candidate@example.edu",
-      }),
-    ).resolves.toMatchObject({ systemRole: "STUDENT", status: "PENDING", isActive: false });
+    const result = await service.registerStudent(registrar, {
+      email: "candidate@example.edu",
+      displayName: "Candidate One",
+      serviceNumber: "N12345",
+      rank: "AB",
+    });
 
-    expect(transaction.user.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          systemRole: "STUDENT",
-          accountStatus: "PENDING",
-          isActive: false,
-          passwordHash: null,
-          passwordSalt: null,
-        }),
+    expect(result).toMatchObject({ systemRole: "STUDENT", isActive: false });
+    expect(transaction.user.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        passwordHash: null,
+        passwordSalt: null,
+        systemRole: "STUDENT",
+        accountStatus: "PENDING",
       }),
-    );
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
+      include: { userRoles: { select: { role: true } } },
+    });
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.student_registered" }),
+    });
   });
 
   it("reports duplicate candidate email or service number as a conflict", async () => {
@@ -195,372 +137,185 @@ describe("RegistrarService", () => {
 
     await expect(
       service.registerStudent(registrar, {
-        serviceNumber: "N12345",
-        rank: "AB1",
-        displayName: "Candidate",
         email: "candidate@example.edu",
+        displayName: "Candidate One",
+        serviceNumber: "N12345",
+        rank: "AB",
       }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("creates a promotional course and its training period atomically", async () => {
-    const { service, prisma, transaction } = makeService();
-    const startsAt = new Date("2026-09-01T00:00:00.000Z");
-    const endsAt = new Date("2026-12-01T00:00:00.000Z");
-    const createdAt = new Date("2026-08-01T00:00:00.000Z");
-    prisma.user.findFirst.mockResolvedValue({ id: instructorId });
+    const { service, transaction } = makeService();
     transaction.term.create.mockResolvedValue({
       id: termId,
-      name: "LSPC 2026-09-01 to 2026-12-01",
-      startsAt,
-      endsAt,
+      name: "Batch 2",
+      startsAt: new Date("2026-09-01T00:00:00.000Z"),
+      endsAt: new Date("2026-12-01T00:00:00.000Z"),
     });
     transaction.course.create.mockResolvedValue({
       id: courseId,
       termId,
       code: "LSPC",
-      title: "Leading Seaman Promotional Course",
+      title: "Leadership and Staff Planning",
       description: null,
       isPromotional: true,
-      instructorId,
+      instructorId: null,
       archivedAt: null,
-      createdAt,
-      updatedAt: createdAt,
+      createdAt: new Date("2026-08-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-08-01T00:00:00.000Z"),
       term: {
         id: termId,
-        name: "LSPC 2026-09-01 to 2026-12-01",
-        startsAt,
-        endsAt,
+        name: "Batch 2",
+        startsAt: new Date("2026-09-01T00:00:00.000Z"),
+        endsAt: new Date("2026-12-01T00:00:00.000Z"),
+        archivedAt: null,
       },
-      instructor: {
-        id: instructorId,
-        displayName: "Instructor",
-        email: "instructor@example.edu",
-      },
-      _count: { sections: 0, enrollments: 0 },
+      instructor: null,
+      sections: [],
       enrollments: [],
+      modules: [],
+      _count: { enrollments: 0 },
+      currentUserRole: null,
+      currentUserEnrollmentStatus: null,
     });
 
-    await expect(
-      service.createPromotionalCourse(registrar, {
-        code: "LSPC",
-        title: "Leading Seaman Promotional Course",
-        instructorId,
-        trainingPeriod: {
-          name: "LSPC 2026-09-01 to 2026-12-01",
-          startsAt: startsAt.toISOString(),
-          endsAt: endsAt.toISOString(),
-        },
-      }),
-    ).resolves.toMatchObject({
-      id: courseId,
+    const result = await service.createPromotionalCourse(registrar, {
       code: "LSPC",
-      term: { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
-    });
-
-    expect(transaction.term.create).toHaveBeenCalledWith({
-      data: {
-        name: "LSPC 2026-09-01 to 2026-12-01",
-        startsAt,
-        endsAt,
+      title: "Leadership and Staff Planning",
+      trainingPeriod: {
+        name: "Batch 2",
+        startsAt: "2026-09-01T00:00:00.000Z",
+        endsAt: "2026-12-01T00:00:00.000Z",
       },
     });
-    expect(transaction.course.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          termId,
-          code: "LSPC",
-          instructorId,
-          isPromotional: true,
-        }),
-      }),
-    );
+
+    expect(result).toMatchObject({ id: courseId, code: "LSPC" });
+    expect(transaction.term.create).toHaveBeenCalledOnce();
+    expect(transaction.course.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ isPromotional: true, instructorId: null }),
+      include: expect.anything(),
+    });
     expect(transaction.auditEvent.create).toHaveBeenCalledTimes(2);
   });
 
   it("adds a course subject at the next position and audits it", async () => {
     const { service, prisma, transaction } = makeService();
-    const now = new Date("2026-01-01T00:00:00.000Z");
     prisma.course.findUnique.mockResolvedValue({ id: courseId, code: "LSPC", archivedAt: null });
-    transaction.module.findFirst.mockResolvedValue({ position: 2 });
+    transaction.module.findFirst.mockResolvedValue({ position: 1 });
     transaction.module.create.mockResolvedValue({
       id: moduleId,
       courseId,
-      title: "Naval Leadership",
-      position: 3,
-      createdAt: now,
-      updatedAt: now,
+      title: "Command and Staff",
+      position: 2,
+      createdAt: new Date("2026-08-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-08-01T00:00:00.000Z"),
     });
 
-    await expect(
-      service.createCourseSubject(registrar, courseId, { title: "Naval Leadership" }),
-    ).resolves.toMatchObject({ title: "Naval Leadership", position: 3 });
-    expect(transaction.module.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { courseId, title: "Naval Leadership", position: 3 },
-      }),
-    );
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
-  });
-
-  it("filters and paginates intake listings", async () => {
-    const { service, prisma } = makeService();
-    prisma.intake.findMany.mockResolvedValue([intakeRecord()]);
-    prisma.intake.count.mockResolvedValue(1);
-
-    await expect(
-      service.listIntakes({
-        status: "ACTIVE",
-        courseTrack: "lspc",
-        q: "batch",
-        page: 2,
-        pageSize: 10,
-      }),
-    ).resolves.toMatchObject({
-      items: [{ id: intakeId, enrollmentCount: 0, assignedInstructorsCount: 0 }],
-      total: 1,
-      page: 2,
-      pageSize: 10,
+    const result = await service.createCourseSubject(registrar, courseId, {
+      title: "Command and Staff",
     });
-    expect(prisma.intake.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          status: "ACTIVE",
-          course: { code: { contains: "lspc", mode: "insensitive" } },
-          OR: expect.any(Array),
-        }),
-        skip: 10,
-        take: 10,
-      }),
-    );
+
+    expect(result).toMatchObject({ id: moduleId, position: 2 });
+    expect(transaction.module.create).toHaveBeenCalledWith({
+      data: { courseId, title: "Command and Staff", position: 2 },
+      select: expect.anything(),
+    });
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.course_subject_created" }),
+    });
   });
 
-  it("returns registrar KPIs using active intake and schedule metadata", async () => {
+  it("summarises KPIs across active promotional courses", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.count.mockResolvedValue(1);
-    prisma.intake.findMany.mockResolvedValue([intakeRecord()]);
+    prisma.course.findMany.mockResolvedValue([
+      {
+        id: courseId,
+        code: "LSPC",
+        title: "Leadership and Staff Planning",
+        _count: { enrollments: 4 },
+        modules: [
+          { id: moduleId, _count: { moduleInstructors: 0 } },
+          { id: "other", _count: { moduleInstructors: 2 } },
+        ],
+      },
+    ]);
     prisma.user.count.mockResolvedValue(3);
-    prisma.module.findMany.mockResolvedValue([{ courseId, instructorAssignments: [] }]);
-    prisma.examSchedule.findMany.mockResolvedValue([]);
+    prisma.examSchedule.findMany.mockResolvedValue([
+      scheduleRecord({
+        startAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        endAt: new Date(Date.now() + 25 * 60 * 60 * 1000),
+        lockStatus: "APPROVED_LOCKED",
+      }),
+    ]);
 
-    await expect(service.summary()).resolves.toMatchObject({
-      activeIntakeCount: 1,
-      enrolledCandidateCount: 0,
+    const result = await service.summary();
+
+    expect(result).toMatchObject({
+      activeCourseCount: 1,
+      enrolledCandidateCount: 4,
       pendingCandidateCount: 3,
       modulesMissingInstructors: 1,
-      examsNext7Days: { total: 0, approvedLocked: 0 },
-      upcomingExams: [],
+      examsNext7Days: { total: 1, approvedLocked: 1 },
+      activeCourses: [{ id: courseId, enrollmentCount: 4 }],
     });
+    expect(result.upcomingExams).toHaveLength(1);
   });
 
-  it("creates intakes with normalized codes and an audit event", async () => {
-    const { service, prisma, transaction } = makeService();
-    prisma.course.findUnique.mockResolvedValue({ id: courseId, archivedAt: null });
-    transaction.intake.create.mockResolvedValue(intakeRecord("UPCOMING"));
-
-    const result = await service.createIntake(registrar, {
-      code: "lspc-2026-b2",
-      name: "LSPC Batch 2",
-      courseId,
-      startsAt: "2026-09-01T00:00:00.000Z",
-      endsAt: "2026-12-01T00:00:00.000Z",
-      capacity: 50,
-    });
-
-    expect(result.status).toBe("UPCOMING");
-    expect(transaction.intake.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ code: "LSPC-2026-B2", capacity: 50 }),
-      }),
-    );
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
-  });
-
-  it("keeps archived intakes read-only", async () => {
+  it("returns active instructors with module workload counts", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord("ARCHIVED"));
-
-    await expect(
-      service.updateIntake(registrar, intakeId, { name: "Updated batch" }),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it("only allows intake lifecycle transitions in order", async () => {
-    const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord("UPCOMING"));
-
-    await expect(
-      service.updateIntake(registrar, intakeId, { status: "COMPLETED" }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it("returns a paginated roster without exposing unavailable progress as a false zero", async () => {
-    const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
-    prisma.intakeEnrollment.findMany.mockResolvedValue([intakeEnrollmentRecord()]);
-    prisma.intakeEnrollment.count.mockResolvedValue(1);
-
-    await expect(
-      service.listIntakeEnrollments(intakeId, {
-        q: "N123",
-        status: "ENROLLED",
-        page: 1,
-        pageSize: 25,
-      }),
-    ).resolves.toMatchObject({
-      items: [{ candidate: { serviceNumber: "N12345" }, moduleProgressPct: null }],
-      total: 1,
-    });
-  });
-
-  it("enrolls only eligible students within intake capacity and audits each enrollment", async () => {
-    const { service, prisma, transaction } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
-    prisma.user.findMany.mockResolvedValue([{ id: instructorId, serviceNumber: "N12345" }]);
-    transaction.intake.findUnique.mockResolvedValue({ status: "ACTIVE", capacity: 50 });
-    transaction.intakeEnrollment.create.mockResolvedValue(intakeEnrollmentRecord());
-
-    const result = await service.enrollCandidates(registrar, intakeId, {
-      candidateIds: [instructorId],
-      serviceNumbers: [],
-    });
-
-    expect(result).toHaveLength(1);
-    expect(prisma.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          AND: expect.arrayContaining([
-            { OR: [{ isActive: true }, { accountStatus: "PENDING" }] },
-            {
-              OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
-            },
-          ]),
-        }),
-      }),
-    );
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
-  });
-
-  it("previews CSV service numbers and does not expose non-candidate profiles", async () => {
-    const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
     prisma.user.findMany.mockResolvedValue([
       {
         id: instructorId,
-        serviceNumber: "N12345",
-        displayName: "Candidate",
-        rank: "AB",
-        isActive: true,
-        systemRole: "STUDENT",
-        userRoles: [],
-        intakeEnrollments: [],
-      },
-      {
-        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        displayName: "Major Ada",
+        rank: "MAJ",
         serviceNumber: "N54321",
-        displayName: "Not Candidate",
-        rank: "LT",
-        isActive: true,
-        systemRole: "INSTRUCTOR",
-        userRoles: [],
-        intakeEnrollments: [],
-      },
-    ]);
-    prisma.intakeEnrollment.count.mockResolvedValue(0);
-
-    const result = await service.validateEnrollmentImport(intakeId, {
-      serviceNumbers: ["N12345", "N12345", "N54321", "NO-MATCH"],
-    });
-
-    expect(result.items.map(({ valid }) => valid)).toEqual([true, false, false, false]);
-    expect(result.items[1]?.reason).toContain("Duplicate");
-    expect(result.items[2]?.candidate).toBeNull();
-    expect(result.items[3]?.reason).toContain("No candidate");
-  });
-
-  it("transfers enrollments with a reason and writes an audit event", async () => {
-    const { service, prisma, transaction } = makeService();
-    const targetIntakeId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-    const existing = {
-      ...intakeEnrollmentRecord(),
-      intake: { id: intakeId, status: "ACTIVE" },
-    };
-    const moved = intakeEnrollmentRecord({ intakeId: targetIntakeId });
-    prisma.intakeEnrollment.findUnique.mockResolvedValueOnce(existing).mockResolvedValueOnce(null);
-    prisma.intake.findUnique.mockResolvedValue({
-      ...intakeRecord("UPCOMING"),
-      id: targetIntakeId,
-    });
-    prisma.intakeEnrollment.findFirst.mockResolvedValue(null);
-    prisma.intakeEnrollment.count.mockResolvedValue(0);
-    transaction.intakeEnrollment.findUnique.mockResolvedValue({
-      ...existing,
-      intake: { id: intakeId, status: "ACTIVE" },
-    });
-    transaction.intake.findUnique.mockResolvedValue({ status: "UPCOMING", capacity: 50 });
-    transaction.intakeEnrollment.count.mockResolvedValue(0);
-    transaction.intakeEnrollment.update.mockResolvedValue(moved);
-
-    await expect(
-      service.updateIntakeEnrollment(registrar, existing.id, {
-        targetIntakeId,
-        reason: "Operational reallocation",
-      }),
-    ).resolves.toMatchObject({ intakeId: targetIntakeId, status: "ENROLLED" });
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
-  });
-
-  it("returns active instructors with workload counts", async () => {
-    const { service, prisma } = makeService();
-    prisma.user.findMany.mockResolvedValue([
-      {
-        id: instructorId,
-        displayName: "Instructor",
-        rank: "LT",
-        serviceNumber: "N12345",
-        _count: { assignedModules: 3 },
+        _count: { moduleInstructors: 3 },
       },
     ]);
 
-    await expect(service.eligibleInstructors({ q: "N123" })).resolves.toMatchObject({
-      items: [{ id: instructorId, activeModuleCount: 3 }],
-    });
+    const result = await service.eligibleInstructors({});
+
+    expect(result.items[0]).toMatchObject({ id: instructorId, activeModuleCount: 3 });
   });
 
   it("lists unscheduled assessments as metadata only", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
     prisma.assessment.findMany.mockResolvedValue([
-      { id: assessmentId, title: "Final Exam", status: "PUBLISHED", timeLimitMinutes: 90 },
+      {
+        id: assessmentId,
+        title: "Staff Planning Examination",
+        status: "PUBLISHED",
+        timeLimitMinutes: 90,
+      },
     ]);
 
-    await expect(service.schedulableExams(intakeId)).resolves.toEqual({
-      items: [{ id: assessmentId, title: "Final Exam", status: "PUBLISHED", timeLimitMinutes: 90 }],
+    const result = await service.schedulableExams(courseId);
+
+    expect(result.items).toEqual([
+      {
+        id: assessmentId,
+        title: "Staff Planning Examination",
+        status: "PUBLISHED",
+        timeLimitMinutes: 90,
+      },
+    ]);
+    expect(prisma.assessment.findMany).toHaveBeenCalledWith({
+      where: { courseId, examSchedules: { none: { courseId } } },
+      select: expect.anything(),
+      orderBy: { title: "asc" },
     });
-    expect(prisma.assessment.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: { id: true, title: true, status: true, timeLimitMinutes: true },
-      }),
-    );
   });
 
-  it("creates exam schedules only for the intake's course and audits them", async () => {
+  it("creates exam schedules only for assessments in the course", async () => {
     const { service, prisma, transaction } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
     prisma.assessment.findUnique.mockResolvedValue({ id: assessmentId, courseId });
-    transaction.intake.findUnique.mockResolvedValue({ status: "ACTIVE" });
-    transaction.examSchedule.create.mockResolvedValue({
-      id: scheduleId,
-      startAt: new Date("2026-12-10T10:00:00.000Z"),
-      endAt: new Date("2026-12-10T11:00:00.000Z"),
-      durationMinutes: 60,
-      venue: "CBT Lab",
-    });
+    transaction.examSchedule.create.mockResolvedValue(scheduleRecord());
     prisma.examSchedule.findMany.mockResolvedValue([scheduleRecord()]);
 
-    const result = await service.createExamSchedule(registrar, intakeId, {
+    const result = await service.createExamSchedule(registrar, courseId, {
       assessmentId,
       startAt: "2026-12-10T10:00:00.000Z",
       endAt: "2026-12-10T11:00:00.000Z",
@@ -568,131 +323,110 @@ describe("RegistrarService", () => {
       venue: "CBT Lab",
     });
 
-    expect(result.id).toBe(scheduleId);
-    expect(transaction.auditEvent.create).toHaveBeenCalled();
+    expect(result).toMatchObject({ id: scheduleId, assessmentId });
+    expect(transaction.examSchedule.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ courseId, assessmentId }),
+    });
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.exam_schedule_created" }),
+    });
   });
 
-  it("returns module titles and assigned instructor metadata without lesson or exam content", async () => {
+  it("rejects assessments that belong to a different course", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
+    prisma.assessment.findUnique.mockResolvedValue({ id: assessmentId, courseId: "other-course" });
+
+    await expect(
+      service.createExamSchedule(registrar, courseId, {
+        assessmentId,
+        startAt: "2026-12-10T10:00:00.000Z",
+        endAt: "2026-12-10T11:00:00.000Z",
+        durationMinutes: 60,
+        venue: "CBT Lab",
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("returns course subjects and assigned instructor metadata", async () => {
+    const { service, prisma } = makeService();
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
     prisma.module.findMany.mockResolvedValue([
       {
         id: moduleId,
-        title: "Operational Planning",
+        title: "Command and Staff",
         position: 0,
-        instructorAssignments: [
+        moduleInstructors: [
           {
             instructor: {
               id: instructorId,
-              displayName: "Instructor",
-              rank: "LT",
-              serviceNumber: "N12345",
+              displayName: "Major Ada",
+              rank: "MAJ",
+              serviceNumber: "N54321",
             },
           },
         ],
       },
     ]);
 
-    await expect(service.listIntakeAssignments(intakeId)).resolves.toMatchObject({
-      intake: { id: intakeId, status: "ACTIVE" },
-      modules: [
-        {
-          id: moduleId,
-          title: "Operational Planning",
-          instructors: [{ id: instructorId, displayName: "Instructor" }],
-        },
-      ],
+    const result = await service.listCourseAssignments(courseId);
+
+    expect(result.course).toEqual({
+      id: courseId,
+      code: "LSPC",
+      title: "Leadership and Staff Planning",
     });
-    expect(prisma.module.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: expect.objectContaining({
-          id: true,
-          title: true,
-          position: true,
-          instructorAssignments: expect.any(Object),
-        }),
-      }),
-    );
-    expect(prisma.module.findMany.mock.calls[0]?.[0]).not.toHaveProperty("include");
+    expect(result.modules[0].instructors[0]).toMatchObject({ id: instructorId });
   });
 
-  it("rejects instructor changes for archived intakes", async () => {
+  it("rejects instructor changes for archived courses", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord("ARCHIVED"));
+    prisma.course.findUnique.mockResolvedValue(courseRecord({ archivedAt: new Date() }));
 
     await expect(
-      service.replaceModuleInstructors(registrar, intakeId, moduleId, { instructorIds: [] }),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(prisma.module.findFirst).not.toHaveBeenCalled();
+      service.replaceModuleInstructors(registrar, courseId, moduleId, { instructorIds: [] }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("rejects inactive or non-instructor users", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
     prisma.module.findFirst.mockResolvedValue({ id: moduleId });
     prisma.user.findMany.mockResolvedValue([]);
 
     await expect(
-      service.replaceModuleInstructors(registrar, intakeId, moduleId, {
+      service.replaceModuleInstructors(registrar, courseId, moduleId, {
         instructorIds: [instructorId],
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it("replaces module instructors atomically and audits the change", async () => {
+  it("replaces course subject instructors atomically and audits the change", async () => {
     const { service, prisma, transaction } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(intakeRecord());
+    prisma.course.findUnique.mockResolvedValue(courseRecord());
     prisma.module.findFirst.mockResolvedValue({ id: moduleId });
     prisma.user.findMany.mockResolvedValue([{ id: instructorId }]);
-    transaction.intake.findUnique.mockResolvedValue({ status: "ACTIVE" });
-    transaction.intakeModuleInstructor.findMany.mockResolvedValue([]);
-    prisma.module.findMany.mockResolvedValue([
-      {
-        id: moduleId,
-        title: "Operational Planning",
-        position: 0,
-        instructorAssignments: [
-          {
-            instructor: {
-              id: instructorId,
-              displayName: "Instructor",
-              rank: null,
-              serviceNumber: null,
-            },
-          },
-        ],
-      },
-    ]);
+    prisma.module.findMany.mockResolvedValue([]);
 
-    await service.replaceModuleInstructors(registrar, intakeId, moduleId, {
+    await service.replaceModuleInstructors(registrar, courseId, moduleId, {
       instructorIds: [instructorId],
     });
 
-    expect(transaction.intakeModuleInstructor.deleteMany).toHaveBeenCalledWith({
-      where: { intakeId, moduleId },
+    expect(transaction.moduleInstructor.deleteMany).toHaveBeenCalledWith({ where: { moduleId } });
+    expect(transaction.moduleInstructor.createMany).toHaveBeenCalledWith({
+      data: [{ moduleId, instructorId }],
     });
-    expect(transaction.intakeModuleInstructor.createMany).toHaveBeenCalledWith({
-      data: [{ intakeId, moduleId, instructorId }],
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.module_instructors_replaced" }),
     });
-    expect(transaction.auditEvent.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          action: "registrar.module_instructors_replaced",
-          entityType: "Module",
-          entityId: moduleId,
-        }),
-      }),
-    );
   });
 
-  it("marks schedules that are less than four hours apart for the same intake", async () => {
+  it("marks schedules less than four hours apart for the same course as conflicting", async () => {
     const { service, prisma } = makeService();
     prisma.examSchedule.findMany.mockResolvedValue([
       scheduleRecord(),
       scheduleRecord({
         id: "88888888-8888-4888-8888-888888888888",
-        assessmentId: "99999999-9999-4999-8999-999999999999",
         startAt: new Date("2026-12-10T13:00:00.000Z"),
         endAt: new Date("2026-12-10T14:00:00.000Z"),
       }),
@@ -700,119 +434,107 @@ describe("RegistrarService", () => {
 
     const result = await service.listExamSchedules();
 
-    expect(result.items.map(({ hasConflict }) => hasConflict)).toEqual([true, true]);
-    expect(result.items[0]?.conflictsWith).toEqual(["88888888-8888-4888-8888-888888888888"]);
-    expect(prisma.examSchedule.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        include: {
-          intake: expect.any(Object),
-          assessment: { select: { id: true, title: true, course: expect.any(Object) } },
-        },
-      }),
-    );
+    expect(result.items.every(({ hasConflict }) => hasConflict)).toBe(true);
+    expect(result.items[0].conflictsWith).toEqual(["88888888-8888-4888-8888-888888888888"]);
   });
 
   it("requires a reason to reschedule a locked exam within two hours", async () => {
-    const { service, prisma, transaction } = makeService();
+    const { service, prisma } = makeService();
     const startAt = new Date(Date.now() + 60 * 60 * 1000);
-    prisma.examSchedule.findUnique.mockResolvedValue({
+    const existing = {
       id: scheduleId,
       startAt,
       endAt: new Date(startAt.getTime() + 60 * 60 * 1000),
       durationMinutes: 60,
       venue: "CBT Lab",
-      lockStatus: "APPROVED_LOCKED",
-      intake: { id: intakeId, status: "ACTIVE" },
+      lockStatus: "APPROVED_LOCKED" as const,
+      course: { id: courseId, archivedAt: null },
+    };
+    prisma.examSchedule.findUnique.mockResolvedValue(existing);
+    prisma.examSchedule.findMany.mockResolvedValue([scheduleRecord()]);
+    const input = updateExamScheduleSchema.parse({
+      startAt: new Date(startAt.getTime() + 30 * 60 * 1000).toISOString(),
+      endAt: new Date(startAt.getTime() + 90 * 60 * 1000).toISOString(),
+      durationMinutes: 60,
+      venue: "CBT Lab 2",
     });
-    transaction.examSchedule.findUnique.mockResolvedValue({
-      id: scheduleId,
-      startAt,
-      endAt: new Date(startAt.getTime() + 60 * 60 * 1000),
-      durationMinutes: 60,
-      venue: "CBT Lab",
-      lockStatus: "APPROVED_LOCKED",
-      intake: { id: intakeId, status: "ACTIVE" },
+    const { reason: _reason, ...withoutReason } = input;
+    prisma.$transaction.mockImplementationOnce(async (arg: unknown) => {
+      const tx = {
+        examSchedule: {
+          findUnique: vi.fn().mockResolvedValue(existing),
+          update: vi.fn(),
+        },
+        auditEvent: { create: vi.fn() },
+      };
+      return (arg as unknown as (transaction: unknown) => unknown)(tx);
     });
 
     await expect(
-      service.updateExamSchedule(registrar, scheduleId, {
-        startAt: new Date(startAt.getTime() + 60 * 60 * 1000).toISOString(),
-        endAt: new Date(startAt.getTime() + 2 * 60 * 60 * 1000).toISOString(),
-        durationMinutes: 60,
-        venue: "CBT Lab",
-      }),
+      service.updateExamSchedule(registrar, scheduleId, withoutReason),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(transaction.examSchedule.update).not.toHaveBeenCalled();
   });
 
   it("updates schedule fields and writes an audit event without changing lock status", async () => {
-    const { service, prisma, transaction } = makeService();
+    const { service, prisma } = makeService();
     const existing = {
       id: scheduleId,
       startAt: new Date("2026-12-10T10:00:00.000Z"),
       endAt: new Date("2026-12-10T11:00:00.000Z"),
       durationMinutes: 60,
       venue: "CBT Lab",
-      lockStatus: "DRAFT",
-      intake: { id: intakeId, status: "ACTIVE" },
+      lockStatus: "DRAFT" as const,
+      course: { id: courseId, archivedAt: null },
     };
     prisma.examSchedule.findUnique.mockResolvedValue(existing);
-    transaction.examSchedule.findUnique.mockResolvedValue(existing);
-    prisma.examSchedule.findMany.mockResolvedValue([
-      scheduleRecord({
-        startAt: new Date("2026-12-11T10:00:00.000Z"),
-        endAt: new Date("2026-12-11T12:00:00.000Z"),
-        durationMinutes: 90,
-        venue: "Main Hall",
-      }),
-    ]);
+    prisma.examSchedule.findMany.mockResolvedValue([scheduleRecord()]);
+    const tx = {
+      examSchedule: {
+        findUnique: vi.fn().mockResolvedValue(existing),
+        update: vi.fn().mockResolvedValue({}),
+      },
+      auditEvent: { create: vi.fn().mockResolvedValue({}) },
+    };
+    prisma.$transaction.mockImplementationOnce(async (arg: unknown) =>
+      (arg as unknown as (transaction: unknown) => unknown)(tx),
+    );
 
-    const result = await service.updateExamSchedule(registrar, scheduleId, {
-      startAt: "2026-12-11T10:00:00.000Z",
-      endAt: "2026-12-11T12:00:00.000Z",
-      durationMinutes: 90,
-      venue: "Main Hall",
+    const input = updateExamScheduleSchema.parse({
+      startAt: "2026-12-10T12:00:00.000Z",
+      endAt: "2026-12-10T13:00:00.000Z",
+      durationMinutes: 60,
+      venue: "CBT Lab 2",
     });
 
-    expect(transaction.examSchedule.update).toHaveBeenCalledWith({
+    await service.updateExamSchedule(registrar, scheduleId, input);
+
+    expect(tx.examSchedule.update).toHaveBeenCalledWith({
       where: { id: scheduleId },
       data: {
-        startAt: new Date("2026-12-11T10:00:00.000Z"),
-        endAt: new Date("2026-12-11T12:00:00.000Z"),
-        durationMinutes: 90,
-        venue: "Main Hall",
+        startAt: new Date("2026-12-10T12:00:00.000Z"),
+        endAt: new Date("2026-12-10T13:00:00.000Z"),
+        durationMinutes: 60,
+        venue: "CBT Lab 2",
       },
     });
-    expect(transaction.auditEvent.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ action: "registrar.exam_schedule_updated" }),
-      }),
-    );
-    expect(result.lockStatus).toBe("DRAFT");
+    expect(tx.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.exam_schedule_updated" }),
+    });
   });
 
   it("keeps exam lock status read-only in schedule update input", () => {
-    const result = updateExamScheduleSchema.safeParse({
-      startAt: "2026-12-10T10:00:00.000Z",
-      endAt: "2026-12-10T11:00:00.000Z",
-      durationMinutes: 60,
-      venue: "CBT Lab",
-      lockStatus: "APPROVED_LOCKED",
-    });
-
-    expect(result.success).toBe(false);
-  });
-
-  it("requires a reason for transfers, deferrals, and withdrawals", () => {
-    expect(updateIntakeEnrollmentSchema.safeParse({ status: "WITHDRAWN" }).success).toBe(false);
     expect(
-      updateIntakeEnrollmentSchema.safeParse({
-        targetIntakeId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      updateExamScheduleSchema.safeParse({
+        startAt: "2026-12-10T12:00:00.000Z",
+        endAt: "2026-12-10T13:00:00.000Z",
+        durationMinutes: 60,
+        venue: "CBT Lab",
+        lockStatus: "APPROVED_LOCKED",
       }).success,
     ).toBe(false);
   });
 
-  it("rejects schedule changes for archived intakes", async () => {
+  it("rejects schedule changes for archived courses", async () => {
     const { service, prisma } = makeService();
     prisma.examSchedule.findUnique.mockResolvedValue({
       id: scheduleId,
@@ -821,24 +543,23 @@ describe("RegistrarService", () => {
       durationMinutes: 60,
       venue: "CBT Lab",
       lockStatus: "DRAFT",
-      intake: { id: intakeId, status: "ARCHIVED" },
+      course: { id: courseId, archivedAt: new Date() },
     });
 
     await expect(
       service.updateExamSchedule(registrar, scheduleId, {
-        startAt: "2026-12-10T10:00:00.000Z",
-        endAt: "2026-12-10T11:00:00.000Z",
+        startAt: "2026-12-10T12:00:00.000Z",
+        endAt: "2026-12-10T13:00:00.000Z",
         durationMinutes: 60,
         venue: "CBT Lab",
       }),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it("returns not found when the intake does not exist", async () => {
+  it("returns not found when the course does not exist", async () => {
     const { service, prisma } = makeService();
-    prisma.intake.findUnique.mockResolvedValue(null);
+    prisma.course.findUnique.mockResolvedValue(null);
 
-    await expect(service.listIntakeAssignments(intakeId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.listCourseAssignments(courseId)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

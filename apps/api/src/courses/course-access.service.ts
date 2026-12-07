@@ -6,7 +6,7 @@ export interface ManageableCourse {
   id: string;
   code: string;
   title: string;
-  instructorId: string;
+  instructorId: string | null;
 }
 
 @Injectable()

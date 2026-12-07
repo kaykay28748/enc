@@ -7,7 +7,6 @@ import {
   createRegistrarCourse,
   createRegistrarCourseSubject,
   fetchCourses,
-  fetchEligibleInstructors,
   fetchRegistrarCourseSubjects,
 } from "../lib/api";
 import { formatDateRange, fromDateTimeLocal } from "../lib/dates";
@@ -23,10 +22,6 @@ export function RegistrarCourses() {
     queryKey: ["courses", "registrar-promotional"],
     queryFn: () => fetchCourses({ page: 1, pageSize: 100, isPromotional: true }),
     placeholderData: keepPreviousData,
-  });
-  const instructors = useQuery({
-    queryKey: ["registrar", "instructors", "course-leads"],
-    queryFn: () => fetchEligibleInstructors(),
   });
 
   useEffect(() => {
@@ -48,7 +43,7 @@ export function RegistrarCourses() {
       setCourseDialog(false);
       setSelectedCourseId(course.id);
       setNotice(
-        `${course.code} created. Add its subjects, then open an intake to enroll candidates.`,
+        `${course.code} created. Add its subjects, then enroll candidates directly in the course.`,
       );
       await queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
@@ -64,10 +59,9 @@ export function RegistrarCourses() {
     },
   });
 
-  const loadError = courses.error ?? instructors.error ?? subjects.error;
+  const loadError = courses.error ?? subjects.error;
   const retry = () => {
     void courses.refetch();
-    void instructors.refetch();
     if (selectedCourseId) void subjects.refetch();
   };
 
@@ -82,13 +76,12 @@ export function RegistrarCourses() {
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
             Use LSPC for AB1s (Leading Seaman Promotional Course) and POPC for LSPCs (Petty Officer
             Promotional Course). Set the course duration, then add subjects such as Maritime Law.
-            After that, create an intake to enroll candidates and assign instructors to subjects.
+            After that, enroll candidates in the course and assign instructors to subjects.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={!instructors.data?.items.length}
             onClick={() => setCourseDialog(true)}
             className="inline-flex min-h-10 items-center gap-2 bg-navy-900 px-3 text-sm font-semibold text-white disabled:opacity-50"
           >
@@ -116,13 +109,6 @@ export function RegistrarCourses() {
           <button type="button" onClick={retry} className="ml-3 font-semibold underline">
             Retry
           </button>
-        </div>
-      ) : null}
-
-      {!instructors.isLoading && instructors.data?.items.length === 0 ? (
-        <div className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          No active instructor accounts are available for the course lead. Ask System Admin to
-          provision instructor accounts before creating a course.
         </div>
       ) : null}
 
@@ -158,8 +144,7 @@ export function RegistrarCourses() {
                       {course.code} · {course.title}
                     </span>
                     <span className="mt-1 block whitespace-normal break-words text-xs text-navy-600">
-                      Duration: {formatDateRange(course.term.startsAt, course.term.endsAt)} · Lead:{" "}
-                      {course.instructor.displayName}
+                      Duration: {formatDateRange(course.term.startsAt, course.term.endsAt)}
                     </span>
                   </span>
                   <BookOpen aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-500" />
@@ -254,17 +239,16 @@ export function RegistrarCourses() {
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">
-        <Link to="/registrar/intakes" className="font-semibold text-navy-800 underline">
-          Continue to intake setup
+        <Link to="/registrar/enrollments" className="font-semibold text-navy-800 underline">
+          Continue to enrollments
         </Link>
         <Link to="/registrar/assignments" className="font-semibold text-navy-800 underline">
-          Assign instructors to intake subjects
+          Assign instructors to course subjects
         </Link>
       </div>
 
       {courseDialog ? (
         <CourseDialog
-          instructors={instructors.data?.items ?? []}
           pending={createCourse.isPending}
           error={createCourse.error instanceof Error ? createCourse.error.message : null}
           onClose={() => setCourseDialog(false)}
@@ -276,18 +260,11 @@ export function RegistrarCourses() {
 }
 
 function CourseDialog({
-  instructors,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
-  instructors: Array<{
-    id: string;
-    displayName: string;
-    rank: string | null;
-    serviceNumber: string | null;
-  }>;
   pending: boolean;
   error: string | null;
   onClose(): void;
@@ -296,7 +273,6 @@ function CourseDialog({
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [instructorId, setInstructorId] = useState(instructors[0]?.id ?? "");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
 
@@ -306,7 +282,6 @@ function CourseDialog({
       code,
       title,
       description: description.trim() || null,
-      instructorId,
       trainingPeriod: {
         name: `${code.trim().toUpperCase()} ${startsAt.slice(0, 10)} to ${endsAt.slice(0, 10)}`,
         startsAt: fromDateTimeLocal(startsAt),
@@ -387,26 +362,6 @@ function CourseDialog({
             </div>
           </fieldset>
           <label className="block text-sm font-medium">
-            Course lead instructor
-            <select
-              required
-              value={instructorId}
-              onChange={(event) => setInstructorId(event.target.value)}
-              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-            >
-              {instructors.map((instructor) => (
-                <option key={instructor.id} value={instructor.id}>
-                  {instructor.rank ? `${instructor.rank} ` : ""}
-                  {instructor.displayName}
-                  {instructor.serviceNumber ? ` · ${instructor.serviceNumber}` : ""}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs font-normal text-navy-600">
-              Subject instructors can be assigned separately for each intake.
-            </span>
-          </label>
-          <label className="block text-sm font-medium">
             Description <span className="font-normal text-navy-500">(optional)</span>
             <textarea
               rows={3}
@@ -435,7 +390,7 @@ function CourseDialog({
             </button>
             <button
               type="submit"
-              disabled={pending || !instructorId}
+              disabled={pending}
               className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               {pending ? "Creating..." : "Create course"}

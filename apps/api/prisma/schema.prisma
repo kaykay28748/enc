@@ -33,20 +33,6 @@ enum EnrollmentStatus {
   INACTIVE
 }
 
-enum IntakeStatus {
-  UPCOMING
-  ACTIVE
-  COMPLETED
-  ARCHIVED
-}
-
-enum IntakeEnrollmentStatus {
-  ENROLLED
-  DEFERRED
-  WITHDRAWN
-  COMPLETED
-}
-
 enum ExamLockStatus {
   DRAFT
   APPROVED_LOCKED
@@ -100,9 +86,7 @@ model User {
   announcements      Announcement[]           @relation("AnnouncementAuthor")
   auditEvents        AuditEvent[]             @relation("AuditActor")
   systemBackups      SystemBackup[]
-  assignedModules    IntakeModuleInstructor[]
-  coordinatedIntakes Intake[]                 @relation("IntakeCoordinator")
-  intakeEnrollments  IntakeEnrollment[]
+  moduleInstructors  ModuleInstructor[]
 }
 
 model UserRole {
@@ -139,13 +123,13 @@ model Course {
   title        String
   description  String?   @db.Text
   isPromotional Boolean  @default(false)
-  instructorId String    @db.Uuid
+  instructorId String?   @db.Uuid
   archivedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   term          Term            @relation(fields: [termId], references: [id])
-  instructor    User            @relation("CourseInstructor", fields: [instructorId], references: [id])
+  instructor    User?           @relation("CourseInstructor", fields: [instructorId], references: [id])
   sections      Section[]
   enrollments   Enrollment[]
   modules       Module[]
@@ -154,7 +138,7 @@ model Course {
   questionPools QuestionPool[]
   gradebook     GradebookItem[]
   announcements Announcement[]
-  intakes       Intake[]
+  examSchedules ExamSchedule[]
 
   @@index([termId])
   @@index([instructorId])
@@ -202,9 +186,9 @@ model Module {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  course                Course                   @relation(fields: [courseId], references: [id])
-  lessons               Lesson[]
-  instructorAssignments IntakeModuleInstructor[]
+  course            Course             @relation(fields: [courseId], references: [id])
+  lessons           Lesson[]
+  moduleInstructors ModuleInstructor[]
 
   @@unique([courseId, position])
 }
@@ -313,66 +297,22 @@ model Assessment {
   @@index([courseId, status])
 }
 
-model Intake {
-  id            String       @id @default(uuid()) @db.Uuid
-  courseId      String       @db.Uuid
-  coordinatorId String?      @db.Uuid
-  code          String       @unique
-  name          String
-  startsAt      DateTime
-  endsAt        DateTime
-  capacity      Int
-  status        IntakeStatus @default(UPCOMING)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  course            Course                   @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  coordinator       User?                    @relation("IntakeCoordinator", fields: [coordinatorId], references: [id], onDelete: SetNull)
-  enrollments       IntakeEnrollment[]
-  moduleInstructors IntakeModuleInstructor[]
-  examSchedules     ExamSchedule[]
-
-  @@index([courseId, status])
-  @@index([status, startsAt])
-}
-
-model IntakeEnrollment {
-  id           String                 @id @default(uuid()) @db.Uuid
-  intakeId     String                 @db.Uuid
-  userId       String                 @db.Uuid
-  status       IntakeEnrollmentStatus @default(ENROLLED)
-  enrolledAt   DateTime               @default(now())
-  statusReason String?                @db.Text
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
-
-  intake Intake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  @@unique([intakeId, userId])
-  @@index([userId, status])
-  @@index([intakeId, status])
-}
-
-model IntakeModuleInstructor {
+model ModuleInstructor {
   id           String   @id @default(uuid()) @db.Uuid
-  intakeId     String   @db.Uuid
   moduleId     String   @db.Uuid
   instructorId String   @db.Uuid
   createdAt    DateTime @default(now())
 
-  intake     Intake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
   module     Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   instructor User   @relation(fields: [instructorId], references: [id], onDelete: Restrict)
 
-  @@unique([intakeId, moduleId, instructorId])
-  @@index([moduleId, intakeId])
-  @@index([instructorId, intakeId])
+  @@unique([moduleId, instructorId])
+  @@index([instructorId])
 }
 
 model ExamSchedule {
   id              String         @id @default(uuid()) @db.Uuid
-  intakeId        String         @db.Uuid
+  courseId        String         @db.Uuid
   assessmentId    String         @db.Uuid
   startAt         DateTime
   endAt           DateTime
@@ -382,11 +322,11 @@ model ExamSchedule {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  intake     Intake     @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
   assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
 
-  @@unique([intakeId, assessmentId])
-  @@index([intakeId, startAt, endAt])
+  @@unique([courseId, assessmentId])
+  @@index([courseId, startAt, endAt])
 }
 
 model AssessmentQuestion {

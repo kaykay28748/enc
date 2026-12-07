@@ -488,7 +488,7 @@ export const courseInputSchema = z.object({
 export const createCourseSchema = courseInputSchema;
 export const updateCourseSchema = courseInputSchema;
 export const registrarCourseCreateSchema = courseInputSchema.omit({ termId: true }).extend({
-  instructorId: z.string().uuid(),
+  instructorId: z.string().uuid().optional(),
   trainingPeriod: termInputSchema,
 });
 
@@ -536,10 +536,10 @@ export const courseSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable(),
   isPromotional: z.boolean(),
-  instructorId: z.string().uuid(),
+  instructorId: z.string().uuid().nullable(),
   archivedAt: z.string().datetime().nullable(),
   term: courseTermSchema,
-  instructor: courseInstructorSchema,
+  instructor: courseInstructorSchema.nullable(),
   access: z.object({
     canManageCourse: z.boolean(),
     canViewRoster: z.boolean(),
@@ -743,221 +743,6 @@ export const registrarCourseSubjectListSchema = z.object({
 });
 export type RegistrarCourseSubjectList = z.infer<typeof registrarCourseSubjectListSchema>;
 
-export const intakeStatusSchema = z.enum(["UPCOMING", "ACTIVE", "COMPLETED", "ARCHIVED"]);
-export type IntakeStatus = z.infer<typeof intakeStatusSchema>;
-
-export const intakeSchema = z.object({
-  id: z.string().uuid(),
-  code: z.string().min(1),
-  name: z.string().min(1),
-  status: intakeStatusSchema,
-  startsAt: z.string().datetime(),
-  endsAt: z.string().datetime(),
-  capacity: z.number().int().positive(),
-  enrollmentCount: z.number().int().nonnegative(),
-  assignedInstructorsCount: z.number().int().nonnegative(),
-  course: z.object({
-    id: z.string().uuid(),
-    code: z.string().min(1),
-    title: z.string().min(1),
-  }),
-  coordinator: z
-    .object({ id: z.string().uuid(), displayName: z.string().min(1) })
-    .nullable(),
-});
-export type Intake = z.infer<typeof intakeSchema>;
-
-export const intakeListQuerySchema = z.object({
-  status: intakeStatusSchema.optional(),
-  courseTrack: z.string().trim().max(80).optional(),
-  q: z.string().trim().max(120).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
-});
-export type IntakeListQuery = z.infer<typeof intakeListQuerySchema>;
-
-export const intakeListSchema = z.object({
-  items: z.array(intakeSchema),
-  total: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-  pageSize: z.number().int().positive(),
-});
-export type IntakeList = z.infer<typeof intakeListSchema>;
-
-const intakeInputFields = {
-  code: z.string().trim().min(1).max(40),
-  name: z.string().trim().min(1).max(120),
-  courseId: z.string().uuid(),
-  startsAt: isoDateTimeSchema,
-  endsAt: isoDateTimeSchema,
-  capacity: z.coerce.number().int().min(1).max(10000),
-  coordinatorId: z.string().uuid().nullable().optional(),
-};
-
-export const createIntakeSchema = z
-  .object(intakeInputFields)
-  .refine((value) => new Date(value.endsAt) > new Date(value.startsAt), {
-    message: "End date must be after start date.",
-    path: ["endsAt"],
-  });
-export type CreateIntakeInput = z.infer<typeof createIntakeSchema>;
-
-export const updateIntakeSchema = z
-  .object({
-    code: intakeInputFields.code.optional(),
-    name: intakeInputFields.name.optional(),
-    courseId: intakeInputFields.courseId.optional(),
-    startsAt: intakeInputFields.startsAt.optional(),
-    endsAt: intakeInputFields.endsAt.optional(),
-    capacity: intakeInputFields.capacity.optional(),
-    coordinatorId: intakeInputFields.coordinatorId,
-    status: z.enum(["UPCOMING", "ACTIVE", "COMPLETED"]).optional(),
-  })
-  .strict()
-  .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
-    message: "Provide at least one intake field to update.",
-  })
-  .refine(
-    (value) =>
-      !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt),
-    { message: "End date must be after start date.", path: ["endsAt"] },
-  );
-export type UpdateIntakeInput = z.infer<typeof updateIntakeSchema>;
-
-export const intakeEnrollmentStatusSchema = z.enum([
-  "ENROLLED",
-  "DEFERRED",
-  "WITHDRAWN",
-  "COMPLETED",
-]);
-export type IntakeEnrollmentStatus = z.infer<typeof intakeEnrollmentStatusSchema>;
-
-export const intakeEnrollmentSchema = z.object({
-  id: z.string().uuid(),
-  intakeId: z.string().uuid(),
-  userId: z.string().uuid(),
-  status: intakeEnrollmentStatusSchema,
-  enrolledAt: z.string().datetime(),
-  statusReason: z.string().nullable(),
-  candidate: z.object({
-    displayName: z.string().min(1),
-    rank: z.string().nullable(),
-    serviceNumber: z.string().nullable(),
-    email: z.string().email(),
-  }),
-  moduleProgressPct: z.number().min(0).max(100).nullable(),
-});
-export type IntakeEnrollment = z.infer<typeof intakeEnrollmentSchema>;
-
-export const intakeEnrollmentListQuerySchema = z.object({
-  q: z.string().trim().max(120).optional(),
-  status: intakeEnrollmentStatusSchema.optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
-});
-export type IntakeEnrollmentListQuery = z.infer<typeof intakeEnrollmentListQuerySchema>;
-
-export const intakeEnrollmentListSchema = z.object({
-  items: z.array(intakeEnrollmentSchema),
-  total: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-  pageSize: z.number().int().positive(),
-});
-export type IntakeEnrollmentList = z.infer<typeof intakeEnrollmentListSchema>;
-
-export const createIntakeEnrollmentsSchema = z
-  .object({
-    candidateIds: z.array(z.string().uuid()).max(200).default([]),
-    serviceNumbers: z.array(z.string().trim().min(1).max(40)).max(200).default([]),
-  })
-  .strict()
-  .refine(
-    (value) => value.candidateIds.length > 0 || value.serviceNumbers.length > 0,
-    { message: "Provide candidate IDs or service numbers." },
-  )
-  .refine(
-    (value) =>
-      new Set(value.candidateIds).size === value.candidateIds.length &&
-      new Set(value.serviceNumbers.map((number) => number.toUpperCase())).size ===
-        value.serviceNumbers.length,
-    { message: "Candidate references must be unique." },
-  );
-export type CreateIntakeEnrollmentsInput = z.infer<typeof createIntakeEnrollmentsSchema>;
-
-export const validateIntakeServiceNumbersSchema = z.object({
-  serviceNumbers: z.array(z.string().trim().min(1).max(40)).min(1).max(200),
-});
-export type ValidateIntakeServiceNumbersInput = z.infer<
-  typeof validateIntakeServiceNumbersSchema
->;
-
-export const intakeServiceNumberValidationSchema = z.object({
-  serviceNumber: z.string().min(1),
-  valid: z.boolean(),
-  reason: z.string().nullable(),
-  candidate: z
-    .object({
-      id: z.string().uuid(),
-      displayName: z.string().min(1),
-      rank: z.string().nullable(),
-      serviceNumber: z.string().nullable(),
-    })
-    .nullable(),
-});
-export type IntakeServiceNumberValidation = z.infer<
-  typeof intakeServiceNumberValidationSchema
->;
-
-export const intakeServiceNumberValidationListSchema = z.object({
-  items: z.array(intakeServiceNumberValidationSchema),
-});
-export type IntakeServiceNumberValidationList = z.infer<
-  typeof intakeServiceNumberValidationListSchema
->;
-
-export const updateIntakeEnrollmentSchema = z
-  .object({
-    targetIntakeId: z.string().uuid().optional(),
-    status: intakeEnrollmentStatusSchema.optional(),
-    reason: z.string().trim().min(1).max(1000).optional(),
-  })
-  .strict()
-  .refine((value) => value.targetIntakeId !== undefined || value.status !== undefined, {
-    message: "Provide a new intake or enrollment status.",
-  })
-  .refine((value) => !(value.targetIntakeId && value.status), {
-    message: "Transfer an enrollment or change its status, not both at once.",
-  })
-  .refine(
-    (value) =>
-      !(value.targetIntakeId || value.status === "DEFERRED" || value.status === "WITHDRAWN") ||
-      Boolean(value.reason),
-    {
-      message: "A reason is required for transfers, deferrals, and withdrawals.",
-      path: ["reason"],
-    },
-  );
-export type UpdateIntakeEnrollmentInput = z.infer<typeof updateIntakeEnrollmentSchema>;
-
-export const eligibleCandidateSchema = z.object({
-  id: z.string().uuid(),
-  displayName: z.string().min(1),
-  rank: z.string().nullable(),
-  serviceNumber: z.string().nullable(),
-  email: z.string().email(),
-});
-export type EligibleCandidate = z.infer<typeof eligibleCandidateSchema>;
-
-export const eligibleCandidateListSchema = z.object({
-  items: z.array(eligibleCandidateSchema),
-});
-export type EligibleCandidateList = z.infer<typeof eligibleCandidateListSchema>;
-
-export const eligibleCandidateQuerySchema = z.object({
-  q: z.string().trim().max(120).optional(),
-});
-export type EligibleCandidateQuery = z.infer<typeof eligibleCandidateQuerySchema>;
-
 export const eligibleInstructorQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
 });
@@ -976,17 +761,11 @@ export const eligibleInstructorListSchema = z.object({
 });
 export type EligibleInstructorList = z.infer<typeof eligibleInstructorListSchema>;
 
-export const intakeAssignmentsSchema = z.object({
-  intake: z.object({
+export const courseAssignmentsSchema = z.object({
+  course: z.object({
     id: z.string().uuid(),
     code: z.string().min(1),
-    name: z.string().min(1),
-    status: intakeStatusSchema,
-    course: z.object({
-      id: z.string().uuid(),
-      code: z.string().min(1),
-      title: z.string().min(1),
-    }),
+    title: z.string().min(1),
   }),
   modules: z.array(
     z.object({
@@ -1004,7 +783,7 @@ export const intakeAssignmentsSchema = z.object({
     }),
   ),
 });
-export type IntakeAssignments = z.infer<typeof intakeAssignmentsSchema>;
+export type CourseAssignments = z.infer<typeof courseAssignmentsSchema>;
 
 export const replaceModuleInstructorsSchema = z
   .object({
@@ -1024,13 +803,8 @@ export const examScheduleSchema = z.object({
   id: z.string().uuid(),
   assessmentId: z.string().uuid(),
   examTitle: z.string().min(1),
-  intake: z.object({
-    id: z.string().uuid(),
-    code: z.string().min(1),
-    name: z.string().min(1),
-    status: intakeStatusSchema,
-  }),
   course: z.object({
+    id: z.string().uuid(),
     code: z.string().min(1),
     title: z.string().min(1),
   }),
@@ -1060,7 +834,7 @@ export const schedulableExamListSchema = z.object({
 export type SchedulableExamList = z.infer<typeof schedulableExamListSchema>;
 
 export const registrarSummarySchema = z.object({
-  activeIntakeCount: z.number().int().nonnegative(),
+  activeCourseCount: z.number().int().nonnegative(),
   enrolledCandidateCount: z.number().int().nonnegative(),
   pendingCandidateCount: z.number().int().nonnegative(),
   modulesMissingInstructors: z.number().int().nonnegative(),
@@ -1068,7 +842,14 @@ export const registrarSummarySchema = z.object({
     total: z.number().int().nonnegative(),
     approvedLocked: z.number().int().nonnegative(),
   }),
-  activeIntakes: z.array(intakeSchema),
+  activeCourses: z.array(
+    z.object({
+      id: z.string().uuid(),
+      code: z.string().min(1),
+      title: z.string().min(1),
+      enrollmentCount: z.number().int().nonnegative(),
+    }),
+  ),
   upcomingExams: z.array(examScheduleSchema).max(6),
 });
 export type RegistrarSummary = z.infer<typeof registrarSummarySchema>;

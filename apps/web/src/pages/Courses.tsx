@@ -512,8 +512,12 @@ export function Courses() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{course.term.name}</td>
                     <td className="px-4 py-3">
-                      <p className="text-slate-700">{course.instructor.displayName}</p>
-                      <p className="text-xs text-slate-500">{course.instructor.email}</p>
+                      <p className="text-slate-700">
+                        {course.instructor?.displayName ?? "Unassigned"}
+                      </p>
+                      {course.instructor ? (
+                        <p className="text-xs text-slate-500">{course.instructor.email}</p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-slate-600 tabular-nums">{course.sectionCount}</td>
                     <td className="px-4 py-3 text-slate-600 tabular-nums">
