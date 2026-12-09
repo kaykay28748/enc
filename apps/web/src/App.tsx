@@ -28,6 +28,7 @@ import { RegistrarCourses } from "./pages/RegistrarCourses";
 import { RegistrarDashboard } from "./pages/RegistrarDashboard";
 import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { ExamOfficerExamSchedule, RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
+import { RegistrarResults } from "./pages/RegistrarResults";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
 
 function AppLayout() {
@@ -198,6 +199,14 @@ const router = createBrowserRouter([
             element: (
               <RequirePermission requiredPermissions={["exam:schedule"]}>
                 <RegistrarExamSchedule />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "registrar/results",
+            element: (
+              <RequirePermission requiredPermissions={["results:read"]}>
+                <RegistrarResults />
               </RequirePermission>
             ),
           },

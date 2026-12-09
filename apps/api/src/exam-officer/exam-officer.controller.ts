@@ -1,12 +1,16 @@
-﻿import type { AuthUser, ExamOfficerAssessmentList, ExamOfficerSummary } from "@enc/contracts";
+﻿import { adjustFinalGradeSchema, reopenResultsSchema, returnResultsSchema, reviewCorrectionRequestSchema, verifyResultsSchema, type AdjustFinalGradeInput, type AuthUser, type ExamOfficerAssessmentList, type ExamOfficerSummary, type ReopenResultsInput, type ReturnResultsInput, type ReviewCorrectionRequestInput, type VerifyResultsInput } from "@enc/contracts";
 import { BadRequestException, Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { z } from "zod";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
 import { ExamOfficerService } from "./exam-officer.service.js";
 
 const STATUSES = ["DRAFT", "PENDING_APPROVAL", "PUBLISHED", "ALL"] as const;
 type Status = (typeof STATUSES)[number];
+const prepareSchema = z.object({ courseId: z.string().uuid(), termId: z.string().uuid() }).strict();
+const noteSchema = z.object({ note: z.string().trim().max(2000).optional() }).strict();
 
 @ApiTags("exam officer")
 @Controller("exam-officer")
@@ -43,51 +47,49 @@ export class ExamOfficerController {
 
   @Post("result-submissions/prepare")
   @RequirePermissions("results:verify")
-  prepare(@CurrentUser() actor: AuthUser, @Body() body: { courseId: string; termId: string }) {
-    if (!body?.courseId || !body?.termId) throw new BadRequestException("courseId and termId are required.");
+  prepare(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(prepareSchema)) body: { courseId: string; termId: string }) {
     return this.examOfficerService.createOrRefreshSubmission(actor.id, body.courseId, body.termId);
   }
 
   @Put("result-submissions/:id/verify")
   @RequirePermissions("results:verify")
-  verify(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
+  verify(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(verifyResultsSchema)) body: VerifyResultsInput) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "VERIFY", body?.note);
   }
 
   @Put("result-submissions/:id/return")
   @RequirePermissions("results:verify")
-  returnForCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
-    return this.examOfficerService.reviewSubmission(actor.id, id, "RETURN", body?.note);
+  returnForCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(returnResultsSchema)) body: ReturnResultsInput) {
+    return this.examOfficerService.reviewSubmission(actor.id, id, "RETURN", body.note);
   }
 
   @Put("result-submissions/:id/approve")
   @RequirePermissions("results:approve")
-  approve(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
+  approve(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "APPROVE", body?.note);
   }
 
   @Put("result-submissions/:id/lock")
   @RequirePermissions("results:lock")
-  lock(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
+  lock(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "LOCK", body?.note);
   }
 
   @Put("result-submissions/:id/publish")
   @RequirePermissions("results:publish")
-  publish(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
+  publish(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "PUBLISH", body?.note);
   }
 
   @Put("result-submissions/:id/reopen")
   @RequirePermissions("results:lock")
-  reopen(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { note?: string }) {
-    return this.examOfficerService.reviewSubmission(actor.id, id, "REOPEN", body?.note);
+  reopen(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(reopenResultsSchema)) body: ReopenResultsInput) {
+    return this.examOfficerService.reviewSubmission(actor.id, id, "REOPEN", body.reason);
   }
 
   @Put("result-submissions/:id/records/:recordId/adjust")
   @RequirePermissions("grade:override")
-  adjust(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Param("recordId", new ParseUUIDPipe()) recordId: string, @Body() body: { totalScore?: number | null; finalGrade?: string | null; reason: string }) {
-    if (!body?.reason?.trim()) throw new BadRequestException("A reason is required.");
+  adjust(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Param("recordId", new ParseUUIDPipe()) recordId: string, @Body(new ZodValidationPipe(adjustFinalGradeSchema)) body: AdjustFinalGradeInput) {
     return this.examOfficerService.adjustResultRecord(actor.id, id, recordId, body);
   }
 
@@ -99,7 +101,7 @@ export class ExamOfficerController {
 
   @Put("corrections/:id/review")
   @RequirePermissions("results:correct")
-  reviewCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body() body: { decision: "APPROVE" | "REJECT"; note?: string }) {
+  reviewCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(reviewCorrectionRequestSchema)) body: ReviewCorrectionRequestInput) {
     return this.examOfficerService.reviewCorrection(actor.id, id, body.decision, body.note);
   }
 

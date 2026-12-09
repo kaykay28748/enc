@@ -129,4 +129,5 @@ export function Gradebook() {
       ) : null}
     </div>
   );
-}
+}      {s?.status === "PUBLISHED" && s?.myRecord ? <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><p className="font-medium">Official published result</p><p>Final grade: <span className="font-semibold">{s.myRecord.finalGrade ?? "-"}</span> ({s.myRecord.totalScore ?? "-"}%) {s.myRecord.remark ? ` - ${s.myRecord.remark}` : ""}</p></div> : null}
+      {s?.status !== "PUBLISHED" && !canSubmit ? <p className="text-sm text-slate-500">Final results are visible only after official publication.</p> : null}

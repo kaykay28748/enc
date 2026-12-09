@@ -1,4 +1,4 @@
-﻿import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, CheckCircle2, ClipboardCheck, ClipboardList, FileWarning, Lock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fetchExamOfficerSummary } from "../lib/api";
@@ -39,5 +39,8 @@ export function ExamOfficerDashboard() {
         {data.upcomingExams.length ? <div className="divide-y divide-navy-100">{data.upcomingExams.map((exam)=>(<div key={exam.id} className="flex gap-3 px-5 py-4"><CalendarClock aria-hidden="true" className="mt-0.5 size-4 text-navy-500" /><div><p className="font-semibold">{exam.examTitle}</p><p className="mt-1 text-sm text-navy-600">{exam.course.code} · {formatGMT(exam.startAt)} · {exam.venue}</p><p className="mt-1 text-xs font-semibold">{exam.lockStatus === "APPROVED_LOCKED" ? "Locked" : "Draft"}{exam.hasConflict ? " · Conflict" : ""}</p></div></div>))}</div> : <p className="px-5 py-8 text-sm text-navy-600"><FileWarning aria-hidden="true" className="mr-1 inline size-4" />No exams scheduled.</p>}
       </section>
     </div>
+    <section className="panel-surface"><div className="flex items-center justify-between border-b border-navy-200 px-5 py-4"><h3 className="font-semibold">Outstanding grade corrections</h3><Link to="/exam-officer/corrections" className="text-sm font-semibold underline">Review corrections</Link></div>
+      {data.outstandingCorrections.length ? <div className="divide-y divide-navy-100">{data.outstandingCorrections.map((c:any)=>(<div key={c.id} className="px-5 py-4 text-sm"><p className="font-semibold text-navy-900">{c.studentName} · {c.course.code}</p><p className="mt-1 text-navy-600">{c.reason ?? c.status}</p></div>))}</div> : <p className="px-5 py-8 text-sm text-navy-600">No outstanding correction requests.</p>}
+    </section>
   </div>;
 }

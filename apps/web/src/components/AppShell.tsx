@@ -1,4 +1,4 @@
-﻿import type { SystemRole } from "@enc/contracts";
+import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -132,6 +132,12 @@ const registrarNavigation = [
     to: "/registrar/exam-schedule",
     icon: CalendarClock,
     permission: "exam:schedule" as const,
+  },
+  {
+    label: "Course Results",
+    to: "/registrar/results",
+    icon: GraduationCap,
+    permission: "results:read" as const,
   },
 ] as const;
 

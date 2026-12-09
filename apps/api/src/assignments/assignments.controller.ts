@@ -15,6 +15,8 @@ import {
   type SubmissionList,
   type UpdateAssignmentInput,
   type UpsertSubmissionInput,
+  type CreateCorrectionRequestInput,
+  createCorrectionRequestSchema,
   updateAssignmentSchema,
   upsertSubmissionSchema,
 } from "@enc/contracts";
@@ -174,7 +176,7 @@ export class AssignmentsController {
 
   @Post("results/corrections")
   @RequirePermissions("results:submit")
-  requestCorrection(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string, @Body() body: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string }) {
+  requestCorrection(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string, @Body(new ZodValidationPipe(createCorrectionRequestSchema)) body: CreateCorrectionRequestInput) {
     return this.assignmentsService.requestGradeCorrection(actor, courseId, body);
   }
 

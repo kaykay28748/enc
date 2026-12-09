@@ -112,10 +112,10 @@ export class ExamOfficerService {
     const where = status && status !== "ALL" ? { status } : {};
     const items = await (this.prisma as any).courseResultSubmission.findMany({
       where,
-      include: { course: { select: { id: true, code: true, title: true } }, term: { select: { id: true, name: true } }, submittedBy: { select: { id: true, displayName: true } }, _count: { select: { records: true, corrections: true } } },
+      include: { course: { select: { id: true, code: true, title: true } }, term: { select: { id: true, name: true } }, submittedBy: { select: { id: true, displayName: true } }, records: { select: { isComplete: true } }, _count: { select: { records: true, corrections: true } } },
       orderBy: { updatedAt: "desc" },
     });
-    return { items: items.map((s: any) => ({ id: s.id, courseId: s.courseId, termId: s.termId, course: s.course, term: s.term, submittedBy: s.submittedBy, status: s.status, version: s.version, submittedAt: s.submittedAt?.toISOString() ?? null, reviewedAt: s.reviewedAt?.toISOString() ?? null, approvedAt: s.approvedAt?.toISOString() ?? null, lockedAt: s.lockedAt?.toISOString() ?? null, publishedAt: s.publishedAt?.toISOString() ?? null, reviewNote: s.reviewNote, approvalNote: s.approvalNote, totalStudents: s._count.records, missingCount: 0, createdAt: s.createdAt.toISOString(), updatedAt: s.updatedAt.toISOString() })) };
+    return { items: items.map((s: any) => ({ id: s.id, courseId: s.courseId, termId: s.termId, course: s.course, term: s.term, submittedBy: s.submittedBy, status: s.status, version: s.version, submittedAt: s.submittedAt?.toISOString() ?? null, reviewedAt: s.reviewedAt?.toISOString() ?? null, approvedAt: s.approvedAt?.toISOString() ?? null, lockedAt: s.lockedAt?.toISOString() ?? null, publishedAt: s.publishedAt?.toISOString() ?? null, reviewNote: s.reviewNote, approvalNote: s.approvalNote, totalStudents: s._count.records, missingCount: (s.records?.filter((r:any)=>!r.isComplete).length) ?? 0, createdAt: s.createdAt.toISOString(), updatedAt: s.updatedAt.toISOString() })) };
   }
 
   async getResultSubmission(id: string) {
