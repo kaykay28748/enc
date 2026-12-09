@@ -34,6 +34,12 @@ function makeService() {
     assertCanManage: vi
       .fn()
       .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
+    assertCanManageGrades: vi
+      .fn()
+      .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
+    assertCanReadGrades: vi
+      .fn()
+      .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
   };
   const service = new AssignmentsService(
     prisma as unknown as PrismaService,

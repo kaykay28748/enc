@@ -6,6 +6,7 @@ import type {
   AssessmentList,
   AttemptList,
   AuthUser,
+  ContentStatus,
   CreateAssessmentInput,
   CreateLessonInput,
   CreateModuleInput,
@@ -18,13 +19,20 @@ import type {
   QuestionPoolList,
   ReorderLessonsInput,
   ReorderModulesInput,
+  ReviewAssessmentInput,
   SubmitAttemptInput,
   UpdateAssessmentInput,
   UpdateLessonInput,
   UpdateModuleInput,
 } from "@enc/contracts";
-import { countFillInBlankMarkers } from "@enc/contracts";
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { countFillInBlankMarkers, hasPermission } from "@enc/contracts";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { CourseAccessService } from "../courses/course-access.service.js";
@@ -328,14 +336,16 @@ export class ContentService {
 
   async listAssessments(actor: AuthUser, courseId: string): Promise<AssessmentList> {
     await this.courseAccess.assertCanAccess(actor, courseId);
-    const canManage = await this.canManageCourse(actor, courseId);
+    const manageView =
+      (await this.canManageCourse(actor, courseId)) || this.canOverseeAssessments(actor);
     const assessments = await this.prisma.assessment.findMany({
-      where: { courseId, ...(canManage ? {} : { status: "PUBLISHED" }) },
+      where: { courseId, ...(manageView ? {} : { status: "PUBLISHED" }) },
       include: {
+        approvedBy: { select: { id: true, displayName: true } },
         _count: {
           select: {
             questions: true,
-            attempts: canManage ? true : { where: { studentId: actor.id } },
+            attempts: manageView ? true : { where: { studentId: actor.id } },
           },
         },
       },
@@ -345,7 +355,7 @@ export class ContentService {
     return {
       items: await Promise.all(
         assessments.map(async (assessment) => {
-          const myBestScore = canManage
+          const myBestScore = manageView
             ? undefined
             : await this.getBestScore(assessment.id, actor.id);
           return this.toAssessment(assessment, {
@@ -359,7 +369,7 @@ export class ContentService {
   }
 
   async listQuestionPools(actor: AuthUser, courseId: string): Promise<QuestionPoolList> {
-    await this.courseAccess.assertCanManage(actor, courseId);
+    await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const pools = await this.prisma.questionPool.findMany({
       where: { courseId },
       include: { _count: { select: { questions: true } } },
@@ -382,7 +392,7 @@ export class ContentService {
     courseId: string,
     input: CreateQuestionPoolInput,
   ): Promise<QuestionPoolList["items"][number]> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const existing = await this.prisma.questionPool.findFirst({
       where: { courseId, name: input.name },
       select: { id: true },
@@ -420,7 +430,7 @@ export class ContentService {
   }
 
   async removeQuestionPool(actor: AuthUser, courseId: string, poolId: string): Promise<void> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const pool = await this.prisma.questionPool.findFirst({
       where: { id: poolId, courseId },
       select: {
@@ -455,7 +465,7 @@ export class ContentService {
     courseId: string,
     poolId: string,
   ): Promise<QuestionBankQuestionList> {
-    await this.courseAccess.assertCanManage(actor, courseId);
+    await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const pool = await this.prisma.questionPool.findFirst({
       where: { id: poolId, courseId },
       select: { id: true },
@@ -487,7 +497,7 @@ export class ContentService {
     poolId: string,
     input: AddQuestionBankQuestionsInput,
   ): Promise<QuestionBankQuestionList> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const pool = await this.prisma.questionPool.findFirst({
       where: { id: poolId, courseId },
       select: { id: true },
@@ -545,7 +555,8 @@ export class ContentService {
     assessmentId: string,
   ): Promise<AssessmentDetail> {
     await this.courseAccess.assertCanAccess(actor, courseId);
-    const canManage = await this.canManageCourse(actor, courseId);
+    const canManage =
+      (await this.canManageCourse(actor, courseId)) || this.canOverseeAssessments(actor);
     const assessment = await this.findAssessment(courseId, assessmentId);
     if (!canManage && assessment.status !== "PUBLISHED") {
       throw new NotFoundException("Assessment not found.");
@@ -575,10 +586,11 @@ export class ContentService {
     courseId: string,
     input: CreateAssessmentInput,
   ): Promise<AssessmentDetail> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     this.assertAssessmentDates(input.availableAt, input.dueAt);
     this.assertAssessmentQuestions(input.status, input.questions);
     const points = input.questions.reduce((total, question) => total + question.points, 0);
+    const approving = input.status === "PUBLISHED" && this.canApproveAssessments(actor);
 
     return this.prisma.$transaction(async (transaction) => {
       const assessment = await transaction.assessment.create({
@@ -592,6 +604,8 @@ export class ContentService {
           timeLimitMinutes: input.timeLimitMinutes ?? null,
           attemptsAllowed: input.attemptsAllowed,
           points,
+          approvedById: approving ? actor.id : null,
+          approvedAt: approving ? new Date() : null,
           questions: {
             create: input.questions.map((question, position) => ({
               type: question.type,
@@ -632,7 +646,7 @@ export class ContentService {
     assessmentId: string,
     input: UpdateAssessmentInput,
   ): Promise<AssessmentDetail> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const existing = await this.findAssessment(courseId, assessmentId);
     if (existing._count.attempts > 0) {
       throw new BadRequestException(
@@ -642,6 +656,14 @@ export class ContentService {
     this.assertAssessmentDates(input.availableAt, input.dueAt);
     this.assertAssessmentQuestions(input.status, input.questions);
     const points = input.questions.reduce((total, question) => total + question.points, 0);
+    const approving = input.status === "PUBLISHED" && this.canApproveAssessments(actor);
+    const approval =
+      input.status === "PUBLISHED"
+        ? {
+            approvedById: existing.approvedById ?? (approving ? actor.id : null),
+            approvedAt: existing.approvedAt ?? (approving ? new Date() : null),
+          }
+        : { approvedById: null, approvedAt: null, approvalNote: null };
 
     return this.prisma.$transaction(async (transaction) => {
       await transaction.assessmentQuestion.deleteMany({ where: { assessmentId } });
@@ -656,6 +678,7 @@ export class ContentService {
           timeLimitMinutes: input.timeLimitMinutes ?? null,
           attemptsAllowed: input.attemptsAllowed,
           points,
+          ...approval,
           questions: {
             create: input.questions.map((question, position) => ({
               type: question.type,
@@ -702,7 +725,7 @@ export class ContentService {
   }
 
   async removeAssessment(actor: AuthUser, courseId: string, assessmentId: string): Promise<void> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
     const assessment = await this.findAssessment(courseId, assessmentId);
 
     await this.prisma.$transaction(async (transaction) => {
@@ -749,6 +772,100 @@ export class ContentService {
           title: assessment.title,
         },
       );
+    });
+  }
+
+  async submitForApproval(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+  ): Promise<AssessmentDetail> {
+    const course = await this.courseAccess.assertCanOverseeAssessments(actor, courseId);
+    const existing = await this.findAssessment(courseId, assessmentId);
+    if (existing._count.attempts > 0) {
+      throw new BadRequestException(
+        "An assessment cannot be changed after an attempt has started.",
+      );
+    }
+    if (existing.status === "PUBLISHED") {
+      throw new BadRequestException("This assessment is already published.");
+    }
+    if (existing.status === "PENDING_APPROVAL") {
+      return this.toAssessmentDetail(existing);
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const assessment = await transaction.assessment.update({
+        where: { id: assessmentId },
+        data: {
+          status: "PENDING_APPROVAL",
+          approvedById: null,
+          approvedAt: null,
+          approvalNote: null,
+        },
+        include: this.assessmentInclude,
+      });
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        "assessment.submitted_for_approval",
+        "Assessment",
+        assessmentId,
+        { courseId, courseCode: course.code, title: assessment.title },
+      );
+      return this.toAssessmentDetail(assessment);
+    });
+  }
+
+  async reviewAssessment(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+    input: ReviewAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    const course = await this.courseAccess.assertCanApproveAssessment(actor, courseId);
+    const existing = await this.findAssessment(courseId, assessmentId);
+    if (existing._count.attempts > 0) {
+      throw new BadRequestException(
+        "An assessment cannot be reviewed after an attempt has started.",
+      );
+    }
+    const approve = input.decision === "APPROVE";
+
+    return this.prisma.$transaction(async (transaction) => {
+      const assessment = await transaction.assessment.update({
+        where: { id: assessmentId },
+        data: approve
+          ? {
+              status: "PUBLISHED",
+              approvedById: actor.id,
+              approvedAt: new Date(),
+              approvalNote: input.note ?? null,
+            }
+          : {
+              status: "DRAFT",
+              approvedById: null,
+              approvedAt: null,
+              approvalNote: input.note ?? null,
+            },
+        include: this.assessmentInclude,
+      });
+      await writeAuditEvent(
+        transaction,
+        actor.id,
+        approve ? "assessment.approved" : "assessment.rejected",
+        "Assessment",
+        assessmentId,
+        {
+          courseId,
+          courseCode: course.code,
+          title: assessment.title,
+          before: existing.status,
+          after: assessment.status,
+          note: input.note ?? null,
+        },
+      );
+      return this.toAssessmentDetail(assessment);
     });
   }
 
@@ -1033,6 +1150,22 @@ export class ContentService {
     return Boolean(course);
   }
 
+  private canOverseeAssessments(actor: AuthUser): boolean {
+    if (actor.systemRole === "STUDENT") return false;
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    return (
+      hasPermission(roles, "assessment:manage") &&
+      (roles.includes("EXAM_OFFICER") ||
+        roles.includes("ADMIN") ||
+        roles.includes("SYSTEM_ADMIN"))
+    );
+  }
+
+  private canApproveAssessments(actor: AuthUser): boolean {
+    const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
+    return hasPermission(roles, "assessment:approve");
+  }
+
   private async findModule(courseId: string, moduleId: string) {
     const module = await this.prisma.module.findUnique({
       where: { id: moduleId },
@@ -1060,6 +1193,7 @@ export class ContentService {
 
   private readonly assessmentInclude = {
     questions: { orderBy: { position: "asc" as const } },
+    approvedBy: { select: { id: true, displayName: true } },
     _count: { select: { questions: true, attempts: true } },
   };
 
@@ -1080,12 +1214,15 @@ export class ContentService {
       courseId: string;
       title: string;
       instructions: string | null;
-      status: "DRAFT" | "PUBLISHED";
+      status: ContentStatus;
       availableAt: Date | null;
       dueAt: Date | null;
       timeLimitMinutes: number | null;
       attemptsAllowed: number;
       points: number;
+      approvedAt?: Date | null;
+      approvalNote?: string | null;
+      approvedBy?: { id: string; displayName: string } | null;
       createdAt: Date;
       updatedAt: Date;
     },
@@ -1102,6 +1239,9 @@ export class ContentService {
       timeLimitMinutes: assessment.timeLimitMinutes,
       attemptsAllowed: assessment.attemptsAllowed,
       points: assessment.points,
+      approvedAt: assessment.approvedAt?.toISOString() ?? null,
+      approvalNote: assessment.approvalNote ?? null,
+      approvedBy: assessment.approvedBy ?? null,
       questionCount: counts.questionCount,
       attemptCount: counts.attemptCount,
       ...(counts.myBestScore !== undefined ? { myBestScore: counts.myBestScore } : {}),

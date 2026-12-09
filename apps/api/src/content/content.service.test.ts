@@ -102,6 +102,15 @@ function makeService(overrides: Record<string, unknown> = {}) {
       .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
     assertCanAccess: vi.fn().mockResolvedValue({ id: courseId }),
     assertCanSubmit: vi.fn().mockResolvedValue(undefined),
+    assertCanOverseeAssessments: vi
+      .fn()
+      .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
+    assertCanReadGrades: vi
+      .fn()
+      .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
+    assertCanManageGrades: vi
+      .fn()
+      .mockResolvedValue({ id: courseId, code: "CS-101", title: "CS", instructorId: "x" }),
   };
   return {
     service: new ContentService(

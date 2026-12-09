@@ -50,6 +50,7 @@ export const permissionSchema = z.enum([
   "course:structure_read",
   "instructor:assign",
   "exam:schedule",
+  "exam:read",
   "attendance:read",
   "course:read",
   "course:manage",
@@ -118,7 +119,7 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "enrollment:manage",
     "course:structure_read",
     "instructor:assign",
-    "exam:schedule",
+    "exam:read",
     "attendance:read",
   ],
   EXAM_OFFICER: [
@@ -130,9 +131,18 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "grade:read",
     "grade:manage",
     "grade:override",
+    "exam:read",
+    "exam:schedule",
     "audit:read",
   ],
-  COMMAND_VIEWER: ["cohort:read", "course:read", "assessment:read", "grade:read", "audit:read"],
+  COMMAND_VIEWER: [
+    "cohort:read",
+    "course:read",
+    "assessment:read",
+    "grade:read",
+    "exam:read",
+    "audit:read",
+  ],
   INSTRUCTOR: ["course:read", "content:read", "content:manage", "assessment:read", "assessment:manage", "grade:read", "grade:manage"],
   STUDENT: ["course:read", "content:read", "assessment:read", "grade:read"],
 };
@@ -545,6 +555,8 @@ export const courseSchema = z.object({
     canViewRoster: z.boolean(),
     canManageEnrollments: z.boolean(),
     canArchiveCourse: z.boolean(),
+    canOverseeAssessments: z.boolean(),
+    canReadGrades: z.boolean(),
   }),
   sectionCount: z.number().int().nonnegative(),
   enrollmentCount: z.number().int().nonnegative(),
@@ -691,7 +703,7 @@ export const enrollmentSummarySchema = z.object({
 
 export type EnrollmentSummary = z.infer<typeof enrollmentSummarySchema>;
 
-export const contentStatusSchema = z.enum(["DRAFT", "PUBLISHED"]);
+export const contentStatusSchema = z.enum(["DRAFT", "PENDING_APPROVAL", "PUBLISHED"]);
 
 export type ContentStatus = z.infer<typeof contentStatusSchema>;
 
@@ -826,7 +838,7 @@ export const schedulableExamListSchema = z.object({
     z.object({
       id: z.string().uuid(),
       title: z.string().min(1),
-      status: z.enum(["DRAFT", "PUBLISHED"]),
+      status: contentStatusSchema,
       timeLimitMinutes: z.number().int().positive().nullable(),
     }),
   ),
@@ -853,6 +865,29 @@ export const registrarSummarySchema = z.object({
   upcomingExams: z.array(examScheduleSchema).max(6),
 });
 export type RegistrarSummary = z.infer<typeof registrarSummarySchema>;
+
+export const examOfficerSummarySchema = z.object({
+  courseCount: z.number().int().nonnegative(),
+  pendingApprovalCount: z.number().int().nonnegative(),
+  draftAssessmentCount: z.number().int().nonnegative(),
+  publishedAssessmentCount: z.number().int().nonnegative(),
+  unscheduledAssessmentCount: z.number().int().nonnegative(),
+  upcomingExamCount: z.number().int().nonnegative(),
+  lockedExamCount: z.number().int().nonnegative(),
+  conflictExamCount: z.number().int().nonnegative(),
+  pendingAssessments: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string().min(1),
+        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        updatedAt: z.string().datetime(),
+      }),
+    )
+    .max(6),
+  upcomingExams: z.array(examScheduleSchema).max(6),
+});
+export type ExamOfficerSummary = z.infer<typeof examOfficerSummarySchema>;
 
 export const createExamScheduleSchema = z
   .object({
@@ -883,6 +918,18 @@ export const updateExamScheduleSchema = z
     path: ["endAt"],
   });
 export type UpdateExamScheduleInput = z.infer<typeof updateExamScheduleSchema>;
+
+export const updateExamLockSchema = z
+  .object({
+    lockStatus: examLockStatusSchema,
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .strict()
+  .refine((value) => value.lockStatus !== "DRAFT" || Boolean(value.reason?.trim()), {
+    message: "A reason is required to unlock an exam schedule.",
+    path: ["reason"],
+  });
+export type UpdateExamLockInput = z.infer<typeof updateExamLockSchema>;
 
 export const createModuleSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -1068,6 +1115,12 @@ export const assessmentSchema = z.object({
   timeLimitMinutes: z.number().int().positive().nullable(),
   attemptsAllowed: z.number().int().positive(),
   points: z.number().int().nonnegative(),
+  approvedAt: z.string().datetime().nullable().optional(),
+  approvalNote: z.string().nullable().optional(),
+  approvedBy: z
+    .object({ id: z.string().uuid(), displayName: z.string().min(1) })
+    .nullable()
+    .optional(),
   questionCount: z.number().int().nonnegative().optional(),
   attemptCount: z.number().int().nonnegative().optional(),
   myBestScore: z.number().nullable().optional(),
@@ -1085,6 +1138,20 @@ export type AssessmentDetail = z.infer<typeof assessmentDetailSchema>;
 
 export const assessmentListSchema = z.object({ items: z.array(assessmentSchema) });
 export type AssessmentList = z.infer<typeof assessmentListSchema>;
+
+export const examOfficerAssessmentSchema = assessmentSchema.extend({
+  course: z.object({
+    id: z.string().uuid(),
+    code: z.string().min(1),
+    title: z.string().min(1),
+  }),
+});
+export type ExamOfficerAssessment = z.infer<typeof examOfficerAssessmentSchema>;
+
+export const examOfficerAssessmentListSchema = z.object({
+  items: z.array(examOfficerAssessmentSchema),
+});
+export type ExamOfficerAssessmentList = z.infer<typeof examOfficerAssessmentListSchema>;
 
 const questionInputSchema = z.object({
   type: questionTypeSchema,
@@ -1162,6 +1229,18 @@ export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;
 export const updateAssessmentSchema = createAssessmentSchema;
 export type UpdateAssessmentInput = z.infer<typeof updateAssessmentSchema>;
 
+export const reviewAssessmentSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .strict()
+  .refine((value) => value.decision !== "REJECT" || Boolean(value.note?.trim()), {
+    message: "A note is required when rejecting an assessment.",
+    path: ["note"],
+  });
+export type ReviewAssessmentInput = z.infer<typeof reviewAssessmentSchema>;
+
 export const attemptAnswerInputSchema = z.object({
   questionId: z.string().uuid(),
   answer: z.unknown(),
@@ -1222,6 +1301,12 @@ export const gradebookGradeSchema = z.object({
   score: z.number(),
   feedback: z.string().nullable(),
   gradedAt: z.string().datetime(),
+  overrideReason: z.string().nullable().optional(),
+  overriddenAt: z.string().datetime().nullable().optional(),
+  overriddenBy: z
+    .object({ id: z.string().uuid(), displayName: z.string().min(1) })
+    .nullable()
+    .optional(),
 });
 
 export type GradebookGrade = z.infer<typeof gradebookGradeSchema>;
@@ -1244,6 +1329,16 @@ export const gradebookVisibilityInputSchema = z.object({
   releasedToStudents: z.boolean(),
 });
 export type GradebookVisibilityInput = z.infer<typeof gradebookVisibilityInputSchema>;
+
+export const overrideGradeSchema = z.object({
+  score: z.coerce.number().min(0),
+  feedback: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.string().trim().max(10000).nullable().optional(),
+  ),
+  reason: z.string().trim().min(3).max(2000),
+});
+export type OverrideGradeInput = z.infer<typeof overrideGradeSchema>;
 
 export const studentGradebookItemSchema = z.object({
   id: z.string().uuid(),

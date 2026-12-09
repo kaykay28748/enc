@@ -7,6 +7,7 @@ import type {
   StudentGradebook,
   GradebookVisibilityInput,
   GradeSubmissionInput,
+  OverrideGradeInput,
   SubmissionList,
   UpdateAssignmentInput,
   UpsertSubmissionInput,
@@ -255,12 +256,16 @@ export class AssignmentsService {
   }
 
   async gradebook(actor: AuthUser, courseId: string): Promise<Gradebook> {
-    await this.courseAccess.assertCanManage(actor, courseId);
+    await this.courseAccess.assertCanReadGrades(actor, courseId);
     const [items, enrollments] = await Promise.all([
       this.prisma.gradebookItem.findMany({
         where: { courseId },
         orderBy: { position: "asc" },
-        include: { grades: true },
+        include: {
+          grades: {
+            include: { overriddenBy: { select: { id: true, displayName: true } } },
+          },
+        },
       }),
       this.prisma.enrollment.findMany({
         where: { courseId, status: "ACTIVE", role: "STUDENT" },
@@ -271,6 +276,70 @@ export class AssignmentsService {
     return toGradebook({
       items: items as never,
       students: enrollments.map((e) => e.user),
+    });
+  }
+
+  async overrideGrade(
+    actor: AuthUser,
+    courseId: string,
+    itemId: string,
+    studentId: string,
+    input: OverrideGradeInput,
+  ): Promise<void> {
+    const course = await this.courseAccess.assertCanOverrideGrades(actor, courseId);
+    const item = await this.prisma.gradebookItem.findFirst({
+      where: { id: itemId, courseId },
+      select: { id: true, title: true, points: true },
+    });
+    if (!item) {
+      throw new NotFoundException("Gradebook item not found.");
+    }
+    if (input.score > item.points) {
+      throw new BadRequestException(`Score cannot exceed ${item.points} points.`);
+    }
+    const enrolled = await this.prisma.enrollment.findFirst({
+      where: { courseId, studentId, status: "ACTIVE", role: "STUDENT" },
+      select: { id: true },
+    });
+    if (!enrolled) {
+      throw new NotFoundException("Student is not enrolled in this course.");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.grade.findUnique({
+        where: { itemId_studentId: { itemId, studentId } },
+        select: { score: true },
+      });
+      await tx.grade.upsert({
+        where: { itemId_studentId: { itemId, studentId } },
+        create: {
+          itemId,
+          studentId,
+          gradedById: actor.id,
+          score: input.score,
+          feedback: input.feedback ?? null,
+          overrideReason: input.reason,
+          overriddenById: actor.id,
+          overriddenAt: new Date(),
+        },
+        update: {
+          score: input.score,
+          feedback: input.feedback ?? null,
+          overrideReason: input.reason,
+          overriddenById: actor.id,
+          overriddenAt: new Date(),
+        },
+      });
+      await writeAuditEvent(tx, actor.id, "grade.overridden", "Grade", `${itemId}:${studentId}`, {
+        courseId,
+        courseCode: course.code,
+        itemId,
+        itemTitle: item.title,
+        studentId,
+        before: existing?.score ?? null,
+        after: input.score,
+        reason: input.reason,
+      });
     });
   }
 
@@ -310,7 +379,7 @@ export class AssignmentsService {
     itemId: string,
     input: GradebookVisibilityInput,
   ): Promise<void> {
-    const course = await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.courseAccess.assertCanManageGrades(actor, courseId);
     const item = await this.prisma.gradebookItem.findFirst({
       where: { id: itemId, courseId },
       select: { id: true, title: true },

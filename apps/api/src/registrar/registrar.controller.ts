@@ -25,8 +25,10 @@ import {
   replaceModuleInstructorsSchema,
   type SchedulableExamList,
   type Term,
+  type UpdateExamLockInput,
   type UpdateExamScheduleInput,
   type UserList,
+  updateExamLockSchema,
   updateExamScheduleSchema,
 } from "@enc/contracts";
 import {
@@ -195,5 +197,16 @@ export class RegistrarController {
     @Body(new ZodValidationPipe(updateExamScheduleSchema)) input: UpdateExamScheduleInput,
   ): Promise<ExamScheduleList["items"][number]> {
     return this.registrarService.updateExamSchedule(actor, examId, input);
+  }
+
+  @Patch("exams/:examId/lock")
+  @RequirePermissions("exam:schedule")
+  @ApiOkResponse({ description: "Approves and locks or unlocks an exam schedule." })
+  updateExamLock(
+    @CurrentUser() actor: AuthUser,
+    @Param("examId", new ParseUUIDPipe()) examId: string,
+    @Body(new ZodValidationPipe(updateExamLockSchema)) input: UpdateExamLockInput,
+  ): Promise<ExamScheduleList["items"][number]> {
+    return this.registrarService.updateExamLock(actor, examId, input);
   }
 }

@@ -16,6 +16,7 @@ import type {
   RegistrarSummary,
   ReplaceModuleInstructorsInput,
   SchedulableExamList,
+  UpdateExamLockInput,
   UpdateExamScheduleInput,
   UserList,
 } from "@enc/contracts";
@@ -679,6 +680,58 @@ export class RegistrarService {
               durationMinutes: input.durationMinutes,
               venue: input.venue,
             },
+            reason: input.reason ?? null,
+          },
+        );
+      });
+    }
+
+    const result = await this.listExamSchedules();
+    const updated = result.items.find(({ id }) => id === examId);
+    if (!updated) {
+      throw new NotFoundException("Exam schedule not found.");
+    }
+    return updated;
+  }
+
+  async updateExamLock(
+    actor: AuthUser,
+    examId: string,
+    input: UpdateExamLockInput,
+  ): Promise<ExamSchedule> {
+    const existing = await this.prisma.examSchedule.findUnique({
+      where: { id: examId },
+      select: {
+        id: true,
+        lockStatus: true,
+        course: { select: { id: true, archivedAt: true } },
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException("Exam schedule not found.");
+    }
+    if (existing.course.archivedAt) {
+      throw new BadRequestException("Archived courses cannot be changed.");
+    }
+
+    if (existing.lockStatus !== input.lockStatus) {
+      await this.prisma.$transaction(async (transaction) => {
+        await transaction.examSchedule.update({
+          where: { id: examId },
+          data: { lockStatus: input.lockStatus },
+        });
+        await writeAuditEvent(
+          transaction,
+          actor,
+          input.lockStatus === "APPROVED_LOCKED"
+            ? "registrar.exam_locked"
+            : "registrar.exam_unlocked",
+          "ExamSchedule",
+          examId,
+          {
+            courseId: existing.course.id,
+            before: existing.lockStatus,
+            after: input.lockStatus,
             reason: input.reason ?? null,
           },
         );

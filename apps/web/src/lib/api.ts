@@ -23,9 +23,19 @@ import {
   type SystemSummary,
   type UpdateAdminUserInput,
   type UpdateExamScheduleInput,
+  type UpdateExamLockInput,
   type ReplaceModuleInstructorsInput,
   type CreateExamScheduleInput,
+  type ExamOfficerSummary,
+  type ExamOfficerAssessmentList,
+  type ReviewAssessmentInput,
+  type OverrideGradeInput,
   registrarSummarySchema,
+  examOfficerSummarySchema,
+  examOfficerAssessmentListSchema,
+  reviewAssessmentSchema,
+  overrideGradeSchema,
+  updateExamLockSchema,
   registrarCourseSubjectSchema,
   registrarCourseSubjectListSchema,
   eligibleInstructorListSchema,
@@ -1029,4 +1039,57 @@ export function createExamSchedule(courseId: string, input: CreateExamScheduleIn
 
 export function updateExamSchedule(examId: string, input: UpdateExamScheduleInput) {
   return request(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleSchema);
+}
+
+export function updateExamLock(examId: string, input: UpdateExamLockInput) {
+  return request(`/api/v1/registrar/exams/${examId}/lock`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleSchema);
+}
+
+export function fetchExamOfficerSummary(): Promise<ExamOfficerSummary> {
+  return request("/api/v1/exam-officer/summary", { method: "GET" }, examOfficerSummarySchema);
+}
+
+export function fetchExamOfficerAssessments(
+  status: "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED" | "ALL" = "PENDING_APPROVAL",
+): Promise<ExamOfficerAssessmentList> {
+  return request(
+    `/api/v1/exam-officer/assessments?status=${status}`,
+    { method: "GET" },
+    examOfficerAssessmentListSchema,
+  );
+}
+
+export function submitAssessmentForApproval(
+  courseId: string,
+  assessmentId: string,
+): Promise<AssessmentDetail> {
+  return request(
+    `/api/v1/courses/${courseId}/assessments/${assessmentId}/submit`,
+    { method: "PUT" },
+    assessmentDetailSchema,
+  );
+}
+
+export function reviewAssessment(
+  courseId: string,
+  assessmentId: string,
+  input: ReviewAssessmentInput,
+): Promise<AssessmentDetail> {
+  return request(
+    `/api/v1/courses/${courseId}/assessments/${assessmentId}/review`,
+    { method: "PUT", body: JSON.stringify(input) },
+    assessmentDetailSchema,
+  );
+}
+
+export function overrideGrade(
+  courseId: string,
+  itemId: string,
+  studentId: string,
+  input: OverrideGradeInput,
+): Promise<void> {
+  return requestVoid(
+    `/api/v1/courses/${courseId}/gradebook/items/${itemId}/students/${studentId}/override`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
 }

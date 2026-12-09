@@ -82,7 +82,10 @@ export function Quizzes() {
           </label>
           <CourseAssessmentsManager
             courseId={selectedCourse.id}
-            canManage={selectedCourse.access.canManageCourse}
+            canManage={
+              selectedCourse.access.canManageCourse ||
+              selectedCourse.access.canOverseeAssessments
+            }
             isStudent={user?.systemRole === "STUDENT"}
           />
         </>

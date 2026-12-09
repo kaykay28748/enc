@@ -25,6 +25,8 @@
   type ReorderModulesInput,
   reorderLessonsSchema,
   reorderModulesSchema,
+  type ReviewAssessmentInput,
+  reviewAssessmentSchema,
   type SubmitAttemptInput,
   submitAttemptSchema,
   type UpdateAssessmentInput,
@@ -180,7 +182,7 @@ export class AssessmentController {
   }
 
   @Post()
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiCreatedResponse({ description: "Creates an assessment." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -203,7 +205,7 @@ export class AssessmentController {
   }
 
   @Patch(":assessmentId")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiOkResponse({ description: "Updates an assessment before attempts have started." })
   update(
     @CurrentUser() actor: AuthUser,
@@ -215,7 +217,7 @@ export class AssessmentController {
   }
 
   @Delete(":assessmentId")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes an assessment and its attempts." })
   async remove(
@@ -224,6 +226,29 @@ export class AssessmentController {
     @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
   ): Promise<void> {
     await this.contentService.removeAssessment(actor, courseId, assessmentId);
+  }
+
+  @Put(":assessmentId/submit")
+  @RequirePermissions("assessment:manage")
+  @ApiOkResponse({ description: "Submits an assessment for exam-officer approval." })
+  submitForApproval(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+  ): Promise<AssessmentDetail> {
+    return this.contentService.submitForApproval(actor, courseId, assessmentId);
+  }
+
+  @Put(":assessmentId/review")
+  @RequirePermissions("assessment:approve")
+  @ApiOkResponse({ description: "Approves or rejects a submitted assessment." })
+  review(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Body(new ZodValidationPipe(reviewAssessmentSchema)) input: ReviewAssessmentInput,
+  ): Promise<AssessmentDetail> {
+    return this.contentService.reviewAssessment(actor, courseId, assessmentId, input);
   }
 
   @Post(":assessmentId/attempts")
@@ -263,7 +288,7 @@ export class AssessmentController {
   }
 
   @Put(":assessmentId/attempts/:attemptId/grade")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiOkResponse({ description: "Grades short-answer responses for an attempt." })
   gradeAttempt(
     @CurrentUser() actor: AuthUser,
@@ -282,7 +307,7 @@ export class QuestionBankController {
   constructor(@Inject(ContentService) private readonly contentService: ContentService) {}
 
   @Get()
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiOkResponse({ description: "Lists question pools in a course." })
   list(
     @CurrentUser() actor: AuthUser,
@@ -292,7 +317,7 @@ export class QuestionBankController {
   }
 
   @Post()
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiCreatedResponse({ description: "Creates a question pool in a course." })
   create(
     @CurrentUser() actor: AuthUser,
@@ -303,7 +328,7 @@ export class QuestionBankController {
   }
 
   @Delete(":poolId")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @HttpCode(204)
   @ApiNoContentResponse({ description: "Deletes a course question pool and its questions." })
   async removePool(
@@ -315,7 +340,7 @@ export class QuestionBankController {
   }
 
   @Get(":poolId/questions")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiOkResponse({ description: "Lists questions in a course question pool." })
   listQuestions(
     @CurrentUser() actor: AuthUser,
@@ -326,7 +351,7 @@ export class QuestionBankController {
   }
 
   @Post(":poolId/questions")
-  @RequirePermissions("content:manage")
+  @RequirePermissions("assessment:manage")
   @ApiCreatedResponse({ description: "Adds questions to a course question pool." })
   addQuestions(
     @CurrentUser() actor: AuthUser,

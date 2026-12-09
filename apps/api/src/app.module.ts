@@ -8,6 +8,7 @@ import { validateEnv } from "./config/env.js";
 import { ContentModule } from "./content/content.module.js";
 import { CoursesModule } from "./courses/courses.module.js";
 import { EnrollmentsModule } from "./enrollments/enrollments.module.js";
+import { ExamOfficerModule } from "./exam-officer/exam-officer.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { RedisModule } from "./redis/redis.module.js";
@@ -36,6 +37,7 @@ import { UsersModule } from "./users/users.module.js";
     EnrollmentsModule,
     ContentModule,
     AssignmentsModule,
+    ExamOfficerModule,
     HealthModule,
   ],
   providers: [AdminBootstrapService],

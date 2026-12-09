@@ -31,6 +31,7 @@ import {
   gradeAssessmentAttempt,
   startAssessmentAttempt,
   submitAssessmentAttempt,
+  submitAssessmentForApproval,
   updateAssessment,
 } from "../../lib/api";
 import { QuestionBankManager } from "./QuestionBankManager.js";
@@ -103,6 +104,15 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       await refreshAssessmentData(queryClient, courseId);
     },
   });
+  const submitForApproval = useMutation({
+    mutationFn: (assessmentId: string) => submitAssessmentForApproval(courseId, assessmentId),
+    onSuccess: async () => {
+      await Promise.all([
+        refreshAssessmentData(queryClient, courseId),
+        queryClient.invalidateQueries({ queryKey: ["exam-officer"] }),
+      ]);
+    },
+  });
 
   async function refreshAssessmentData(client = queryClient, id = courseId) {
     await Promise.all([
@@ -112,7 +122,9 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   }
 
   const items = assessments.data?.items ?? [];
-  const error = [start.error, remove.error].find((value): value is Error => value instanceof Error);
+  const error = [start.error, remove.error, submitForApproval.error].find(
+    (value): value is Error => value instanceof Error,
+  );
 
   return (
     <section className="panel-surface overflow-hidden">
@@ -222,10 +234,16 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                         "rounded-full px-2 py-0.5 text-xs font-medium",
                         assessment.status === "PUBLISHED"
                           ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-800",
+                          : assessment.status === "PENDING_APPROVAL"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-slate-100 text-slate-600",
                       ].join(" ")}
                     >
-                      {assessment.status === "PUBLISHED" ? "Published" : "Draft"}
+                      {assessment.status === "PUBLISHED"
+                        ? "Published"
+                        : assessment.status === "PENDING_APPROVAL"
+                          ? "Pending approval"
+                          : "Draft"}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                       {assessment.points} pts
@@ -286,6 +304,16 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                   </button>
                   {canManage ? (
                     <>
+                      {assessment.status === "DRAFT" ? (
+                        <button
+                          type="button"
+                          disabled={submitForApproval.isPending}
+                          onClick={() => submitForApproval.mutate(assessment.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:opacity-40"
+                        >
+                          Submit for approval
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         disabled={(assessment.attemptCount ?? 0) > 0}
@@ -444,7 +472,9 @@ function AssessmentEditor({
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
-  const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">(initial?.status ?? "DRAFT");
+  const [status, setStatus] = useState<"DRAFT" | "PENDING_APPROVAL" | "PUBLISHED">(
+    initial?.status ?? "DRAFT",
+  );
   const [availableAt, setAvailableAt] = useState(toLocalDateTime(initial?.availableAt));
   const [dueAt, setDueAt] = useState(toLocalDateTime(initial?.dueAt));
   const [timeLimit, setTimeLimit] = useState(
@@ -571,10 +601,13 @@ function AssessmentEditor({
           <span className="font-medium text-slate-700">Status</span>
           <select
             value={status}
-            onChange={(event) => setStatus(event.target.value as "DRAFT" | "PUBLISHED")}
+            onChange={(event) =>
+              setStatus(event.target.value as "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED")
+            }
             className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
           >
             <option value="DRAFT">Draft</option>
+            <option value="PENDING_APPROVAL">Pending approval</option>
             <option value="PUBLISHED">Published</option>
           </select>
         </label>

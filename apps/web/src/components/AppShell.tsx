@@ -133,6 +133,41 @@ const registrarNavigation = [
   },
 ] as const;
 
+const examOfficerNavigation = [
+  {
+    label: "Exam Officer Dashboard",
+    to: "/exam-officer",
+    icon: LayoutDashboard,
+    permission: "assessment:approve" as const,
+    wrap: true,
+  },
+  {
+    label: "Assessment Approvals",
+    to: "/exam-officer/approvals",
+    icon: ClipboardCheck,
+    permission: "assessment:approve" as const,
+    wrap: true,
+  },
+  {
+    label: "Exam Schedule",
+    to: "/exam-officer/exam-schedule",
+    icon: CalendarClock,
+    permission: "exam:schedule" as const,
+  },
+  {
+    label: "Gradebook",
+    to: "/gradebook",
+    icon: GraduationCap,
+    permission: "grade:read" as const,
+  },
+  {
+    label: "Courses",
+    to: "/courses",
+    icon: BookOpen,
+    permission: "course:read" as const,
+  },
+] as const;
+
 function getInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -162,7 +197,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? adminNavigation.filter((item) => user?.permissions?.includes(item.permission))
     : hasAnyRole(user, ["ACADEMIC_REGISTRAR"])
       ? registrarNavigation.filter((item) => user?.permissions?.includes(item.permission))
-      : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
+      : hasAnyRole(user, ["EXAM_OFFICER"])
+        ? examOfficerNavigation.filter((item) => user?.permissions?.includes(item.permission))
+        : baseNavigation.filter((item) => hasAnyRole(user, item.roles));
   const currentPage =
     navigation
       .filter((item) =>
@@ -228,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink
               key={to}
               to={to}
-              end={to === "/" || to === "/registrar"}
+              end={to === "/" || to === "/registrar" || to === "/exam-officer"}
               title={label}
               className={({ isActive }) =>
                 [

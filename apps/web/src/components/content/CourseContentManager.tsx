@@ -159,7 +159,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
     setLessonEditor({ moduleId, lesson });
     setLessonTitle(lesson.title);
     setLessonContent(lesson.content);
-    setLessonStatus(lesson.status);
+    setLessonStatus(lesson.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT");
   }
 
   function moveModule(index: number, direction: -1 | 1) {

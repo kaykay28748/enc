@@ -61,7 +61,7 @@ describe("ACADEMIC_REGISTRAR permissions", () => {
         "course:structure_manage",
         "enrollment:manage",
         "instructor:assign",
-        "exam:schedule",
+        "exam:read",
         "attendance:read",
       ].sort(),
     );

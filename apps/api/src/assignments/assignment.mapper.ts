@@ -108,6 +108,9 @@ export function toGradebook(data: {
       score: number;
       feedback: string | null;
       updatedAt: Date;
+      overrideReason?: string | null;
+      overriddenAt?: Date | null;
+      overriddenBy?: { id: string; displayName: string } | null;
     }>;
   }>;
   students: Array<{ id: string; displayName: string; email: string }>;
@@ -129,6 +132,9 @@ export function toGradebook(data: {
         score: g.score,
         feedback: g.feedback,
         gradedAt: g.updatedAt.toISOString(),
+        overrideReason: g.overrideReason ?? null,
+        overriddenAt: g.overriddenAt?.toISOString() ?? null,
+        overriddenBy: g.overriddenBy ?? null,
       })),
     })),
     students: data.students,

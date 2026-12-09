@@ -14,7 +14,7 @@ export function Gradebook() {
   });
   const isStudent = user?.systemRole === "STUDENT";
   const items = (courses.data?.items ?? []).filter((c) =>
-    isStudent ? true : c.access.canManageCourse,
+    isStudent ? true : c.access.canManageCourse || c.access.canReadGrades,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = items.find((c) => c.id === selectedId) ?? items[0] ?? null;
@@ -95,14 +95,17 @@ export function Gradebook() {
               </p>
               <h3 className="text-xl font-semibold text-navy-900">{selected.title}</h3>
             </div>
-            <CourseGradebook courseId={selected.id} />
+            <CourseGradebook
+              courseId={selected.id}
+              canOverride={user?.permissions?.includes("grade:override") ?? false}
+            />
           </div>
         </div>
       ) : null}
 
       {courses.data && items.length === 0 ? (
         <div className="panel-surface px-4 py-10 text-center text-sm text-slate-500">
-          {isStudent ? "No courses available yet." : "No courses you can manage."}
+          {isStudent ? "No courses available yet." : "No courses with grades you can access."}
         </div>
       ) : null}
     </div>

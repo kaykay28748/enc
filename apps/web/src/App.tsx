@@ -10,6 +10,8 @@ import { Assignments } from "./pages/Assignments";
 import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
+import { ExamOfficerApprovals } from "./pages/ExamOfficerApprovals";
+import { ExamOfficerDashboard } from "./pages/ExamOfficerDashboard";
 import { Forbidden } from "./pages/Forbidden";
 import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
@@ -19,7 +21,7 @@ import { RegistrarAssignments } from "./pages/RegistrarAssignments";
 import { RegistrarCourses } from "./pages/RegistrarCourses";
 import { RegistrarDashboard } from "./pages/RegistrarDashboard";
 import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
-import { RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
+import { ExamOfficerExamSchedule, RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
 
 function AppLayout() {
@@ -107,6 +109,30 @@ const router = createBrowserRouter([
               >
                 <Gradebook />
               </RequireRole>
+            ),
+          },
+          {
+            path: "exam-officer",
+            element: (
+              <RequirePermission requiredPermissions={["assessment:approve"]}>
+                <ExamOfficerDashboard />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/approvals",
+            element: (
+              <RequirePermission requiredPermissions={["assessment:approve"]}>
+                <ExamOfficerApprovals />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/exam-schedule",
+            element: (
+              <RequirePermission requiredPermissions={["exam:schedule"]}>
+                <ExamOfficerExamSchedule />
+              </RequirePermission>
             ),
           },
           {

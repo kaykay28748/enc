@@ -44,6 +44,16 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
   const canViewRoster =
     isAdminLike ||
     ((roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") && isCourseInstructor);
+  const canOverseeAssessments =
+    !course.archivedAt &&
+    hasPermission(roles, "assessment:manage") &&
+    (isAdminLike ||
+      isCourseInstructor ||
+      roles.map(normalizeSystemRole).includes("EXAM_OFFICER"));
+  const canReadGrades =
+    !course.archivedAt &&
+    hasPermission(roles, "grade:read") &&
+    (isAdminLike || isCourseInstructor || hasPermission(roles, "grade:override"));
 
   return {
     id: course.id,
@@ -81,6 +91,8 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
         roles
           .map(normalizeSystemRole)
           .some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR"),
+      canOverseeAssessments,
+      canReadGrades,
     },
     sectionCount: course._count.sections,
     enrollmentCount: course._count.enrollments,

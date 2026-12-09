@@ -10,6 +10,8 @@ import {
   gradebookVisibilityInputSchema,
   type GradeSubmissionInput,
   gradeSubmissionSchema,
+  type OverrideGradeInput,
+  overrideGradeSchema,
   type SubmissionList,
   type UpdateAssignmentInput,
   type UpsertSubmissionInput,
@@ -132,6 +134,20 @@ export class AssignmentsController {
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
   ): Promise<Gradebook> {
     return this.assignmentsService.gradebook(actor, courseId);
+  }
+
+  @Put("gradebook/items/:itemId/students/:studentId/override")
+  @RequirePermissions("grade:override")
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: "Overrides a student's grade with a recorded reason." })
+  async overrideGrade(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("itemId", new ParseUUIDPipe()) itemId: string,
+    @Param("studentId", new ParseUUIDPipe()) studentId: string,
+    @Body(new ZodValidationPipe(overrideGradeSchema)) input: OverrideGradeInput,
+  ): Promise<void> {
+    await this.assignmentsService.overrideGrade(actor, courseId, itemId, studentId, input);
   }
 
   @Get("gradebook/student")

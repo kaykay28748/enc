@@ -1,8 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { fetchGradebook, updateGradebookItemVisibility } from "../../lib/api";
+import { Download, Eye, EyeOff, LoaderCircle, PencilLine, X } from "lucide-react";
+import { useState } from "react";
+import { fetchGradebook, overrideGrade, updateGradebookItemVisibility } from "../../lib/api";
 
-export function CourseGradebook({ courseId }: { courseId: string }) {
+type OverrideTarget = {
+  itemId: string;
+  itemTitle: string;
+  points: number;
+  studentId: string;
+  studentName: string;
+  currentScore: number | null;
+};
+
+export function CourseGradebook({
+  courseId,
+  canOverride = false,
+}: {
+  courseId: string;
+  canOverride?: boolean;
+}) {
   const queryClient = useQueryClient();
   const gradebook = useQuery({
     queryKey: ["gradebook", courseId],
@@ -15,6 +31,39 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
       await queryClient.invalidateQueries({ queryKey: ["gradebook", courseId] });
     },
   });
+  const [target, setTarget] = useState<OverrideTarget | null>(null);
+  const [score, setScore] = useState("");
+  const [reason, setReason] = useState("");
+  const override = useMutation({
+    mutationFn: (input: OverrideTarget & { score: number; reason: string }) =>
+      overrideGrade(courseId, input.itemId, input.studentId, {
+        score: input.score,
+        reason: input.reason,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["gradebook", courseId] });
+      setTarget(null);
+    },
+  });
+
+  function openOverride(t: OverrideTarget) {
+    setTarget(t);
+    setScore(t.currentScore === null ? "" : String(t.currentScore));
+    setReason("");
+    override.reset();
+  }
+
+  function submitOverride() {
+    if (!target) return;
+    const parsed = Number(score);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > target.points) {
+      return;
+    }
+    if (reason.trim().length < 3) {
+      return;
+    }
+    override.mutate({ ...target, score: parsed, reason: reason.trim() });
+  }
 
   function exportCsv() {
     const data = gradebook.data;
@@ -150,11 +199,46 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
                         const grade = item.grades.find((g) => g.studentId === student.id);
                         return (
                           <td key={item.id} className="px-4 py-3 text-slate-700 tabular-nums">
-                            {grade ? (
-                              `${grade.score} / ${item.points}`
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
+                            <div className="flex flex-col gap-1">
+                              <span>
+                                {grade ? (
+                                  `${grade.score} / ${item.points}`
+                                ) : (
+                                  <span className="text-slate-400">-</span>
+                                )}
+                              </span>
+                              {grade?.overrideReason ? (
+                                <span
+                                  className="w-fit rounded bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-gold-800"
+                                  title={`${grade.overrideReason}${
+                                    grade.overriddenBy
+                                      ? ` \u2014 ${grade.overriddenBy.displayName}`
+                                      : ""
+                                  }`}
+                                >
+                                  Overridden
+                                </span>
+                              ) : null}
+                              {canOverride ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openOverride({
+                                      itemId: item.id,
+                                      itemTitle: item.title,
+                                      points: item.points,
+                                      studentId: student.id,
+                                      studentName: student.displayName,
+                                      currentScore: grade?.score ?? null,
+                                    })
+                                  }
+                                  className="inline-flex w-fit items-center gap-1 rounded border border-slate-300 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                >
+                                  <PencilLine aria-hidden="true" className="size-3" />
+                                  Override
+                                </button>
+                              ) : null}
+                            </div>
                           </td>
                         );
                       })}
@@ -165,6 +249,80 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
             </table>
           </div>
         )
+      ) : null}
+
+      {target ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/50 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h4 className="font-semibold text-navy-900">Override grade</h4>
+                <p className="text-sm text-slate-500">
+                  {target.studentName} &middot; {target.itemTitle} ({target.points} pts)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTarget(null)}
+                aria-label="Close"
+                className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-slate-700">
+                Score
+                <input
+                  type="number"
+                  min={0}
+                  max={target.points}
+                  step="0.5"
+                  value={score}
+                  onChange={(event) => setScore(event.target.value)}
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Reason
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={3}
+                  placeholder="Explain why this grade is being overridden"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </label>
+              {override.isError ? (
+                <p role="alert" className="text-sm text-red-700">
+                  {override.error instanceof Error
+                    ? override.error.message
+                    : "Could not override the grade."}
+                </p>
+              ) : null}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTarget(null)}
+                  className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={submitOverride}
+                  disabled={override.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                >
+                  {override.isPending ? (
+                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                  ) : null}
+                  Save override
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </section>
   );

@@ -70,6 +70,58 @@ export class CourseAccessService {
     return this.assertCanManage(actor, courseId);
   }
 
+  async assertCanOverseeAssessments(
+    actor: AuthUser,
+    courseId: string,
+  ): Promise<ManageableCourse> {
+    const roles = this.actorRoles(actor);
+    if (!hasPermission(roles, "assessment:manage")) {
+      throw new ForbiddenException("You cannot manage assessments for this course.");
+    }
+    if (this.hasGlobalExamOversight(roles)) {
+      return this.loadCourse(courseId, true);
+    }
+    return this.assertCanManage(actor, courseId);
+  }
+
+  async assertCanApproveAssessment(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
+    const roles = this.actorRoles(actor);
+    if (!hasPermission(roles, "assessment:approve")) {
+      throw new ForbiddenException("You cannot approve assessments.");
+    }
+    return this.loadCourse(courseId, true);
+  }
+
+  async assertCanReadGrades(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
+    const roles = this.actorRoles(actor);
+    if (!hasPermission(roles, "grade:read")) {
+      throw new ForbiddenException("You cannot read grades for this course.");
+    }
+    if (this.hasGlobalGradeOversight(roles)) {
+      return this.loadCourse(courseId, false);
+    }
+    return this.assertCanManage(actor, courseId);
+  }
+
+  async assertCanManageGrades(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
+    const roles = this.actorRoles(actor);
+    if (!hasPermission(roles, "grade:manage")) {
+      throw new ForbiddenException("You cannot manage grades for this course.");
+    }
+    if (this.hasGlobalGradeOversight(roles)) {
+      return this.loadCourse(courseId, true);
+    }
+    return this.assertCanManage(actor, courseId);
+  }
+
+  async assertCanOverrideGrades(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
+    const roles = this.actorRoles(actor);
+    if (!hasPermission(roles, "grade:override")) {
+      throw new ForbiddenException("You cannot override grades for this course.");
+    }
+    return this.loadCourse(courseId, true);
+  }
+
   async assertCanAccess(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
@@ -105,6 +157,41 @@ export class CourseAccessService {
     }
 
     throw new NotFoundException("Course not found.");
+  }
+
+  private actorRoles(actor: AuthUser) {
+    return actor.roles?.length ? actor.roles : [actor.systemRole];
+  }
+
+  private hasGlobalExamOversight(roles: AuthUser["roles"]): boolean {
+    return (
+      roles.includes("EXAM_OFFICER") ||
+      roles.includes("ADMIN") ||
+      roles.includes("SYSTEM_ADMIN")
+    );
+  }
+
+  private hasGlobalGradeOversight(roles: AuthUser["roles"]): boolean {
+    return this.hasGlobalExamOversight(roles) || roles.includes("COMMAND_VIEWER");
+  }
+
+  private async loadCourse(courseId: string, activeOnly: boolean): Promise<ManageableCourse> {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, code: true, title: true, instructorId: true, archivedAt: true },
+    });
+    if (!course) {
+      throw new NotFoundException("Course not found.");
+    }
+    if (activeOnly && course.archivedAt) {
+      throw new ForbiddenException("This course is archived and read-only.");
+    }
+    return {
+      id: course.id,
+      code: course.code,
+      title: course.title,
+      instructorId: course.instructorId,
+    };
   }
 
   async assertCanSubmit(actor: AuthUser, courseId: string): Promise<void> {

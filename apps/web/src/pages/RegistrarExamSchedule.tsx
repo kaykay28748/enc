@@ -11,6 +11,7 @@ import {
   fetchCourses,
   fetchExamSchedules,
   fetchSchedulableExams,
+  updateExamLock,
   updateExamSchedule,
 } from "../lib/api";
 
@@ -31,19 +32,33 @@ function utcISOString(value: string) {
 }
 
 export function RegistrarExamSchedule() {
+  return <ExamScheduleWorkspace mode="registrar" />;
+}
+
+export function ExamOfficerExamSchedule() {
+  return <ExamScheduleWorkspace mode="examOfficer" />;
+}
+
+function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) {
+  const isExamOfficer = mode === "examOfficer";
   const qc = useQueryClient();
   const schedules = useQuery({
     queryKey: ["registrar", "exam-schedules"],
     queryFn: fetchExamSchedules,
   });
   const courses = useQuery({
-    queryKey: ["registrar", "courses", "exam-selector"],
-    queryFn: () => fetchCourses({ page: 1, pageSize: 100, isPromotional: true }),
+    queryKey: ["exam-courses", isExamOfficer ? "all" : "promotional"],
+    queryFn: () =>
+      fetchCourses(
+        isExamOfficer ? { page: 1, pageSize: 100 } : { page: 1, pageSize: 100, isPromotional: true },
+      ),
   });
   const [courseId, setCourseId] = useState("");
   const [modal, setModal] = useState<
     { kind: "create" } | { kind: "edit"; exam: ExamSchedule } | null
   >(null);
+  const [unlockTarget, setUnlockTarget] = useState<ExamSchedule | null>(null);
+  const [unlockReason, setUnlockReason] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!courseId && courses.data?.items.length) setCourseId(courses.data.items[0].id);
@@ -62,9 +77,35 @@ export function RegistrarExamSchedule() {
         qc.invalidateQueries({ queryKey: ["registrar", "exam-schedules"] }),
         qc.invalidateQueries({ queryKey: ["registrar", "schedulable"] }),
         qc.invalidateQueries({ queryKey: ["registrar", "summary"] }),
+        qc.invalidateQueries({ queryKey: ["exam-officer", "summary"] }),
       ]);
       setModal(null);
       setNotice("Exam schedule saved.");
+    },
+  });
+  const lock = useMutation({
+    mutationFn: ({
+      examId,
+      lockStatus,
+      reason,
+    }: {
+      examId: string;
+      lockStatus: "DRAFT" | "APPROVED_LOCKED";
+      reason?: string;
+    }) => updateExamLock(examId, { lockStatus, reason }),
+    onSuccess: async (_data, variables) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["registrar", "exam-schedules"] }),
+        qc.invalidateQueries({ queryKey: ["registrar", "summary"] }),
+        qc.invalidateQueries({ queryKey: ["exam-officer", "summary"] }),
+      ]);
+      setUnlockTarget(null);
+      setUnlockReason("");
+      setNotice(
+        variables.lockStatus === "APPROVED_LOCKED"
+          ? "Exam approved and locked."
+          : "Exam unlocked for editing.",
+      );
     },
   });
 
@@ -190,13 +231,42 @@ export function RegistrarExamSchedule() {
                     ) : null}
                   </td>
                   <td className="px-4 py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setModal({ kind: "edit", exam })}
-                      className="font-semibold underline"
-                    >
-                      Edit
-                    </button>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setModal({ kind: "edit", exam })}
+                        className="font-semibold underline"
+                      >
+                        Edit
+                      </button>
+                      {isExamOfficer ? (
+                        exam.lockStatus === "APPROVED_LOCKED" ? (
+                          <button
+                            type="button"
+                            disabled={lock.isPending}
+                            onClick={() => {
+                              setUnlockTarget(exam);
+                              setUnlockReason("");
+                            }}
+                            className="font-semibold underline disabled:opacity-50"
+                          >
+                            Unlock
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={lock.isPending}
+                            onClick={() =>
+                              lock.mutate({ examId: exam.id, lockStatus: "APPROVED_LOCKED" })
+                            }
+                            className="inline-flex items-center gap-1 font-semibold underline disabled:opacity-50"
+                          >
+                            <Lock className="size-3" />
+                            Approve &amp; lock
+                          </button>
+                        )
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -232,6 +302,62 @@ export function RegistrarExamSchedule() {
               : ""
           }
         />
+      ) : null}
+      {lock.isError ? (
+        <div
+          role="alert"
+          className="border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {lock.error instanceof Error ? lock.error.message : "Could not update the lock."}
+        </div>
+      ) : null}
+      {unlockTarget ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md bg-white">
+            <div className="border-b border-navy-200 px-5 py-4">
+              <h3 className="font-semibold">Unlock exam schedule</h3>
+              <p className="mt-1 text-sm text-navy-600">
+                {unlockTarget.course.code} &middot; {unlockTarget.examTitle}
+              </p>
+            </div>
+            <div className="space-y-4 p-5">
+              <label className="block text-sm font-medium">
+                Reason
+                <textarea
+                  required
+                  rows={3}
+                  value={unlockReason}
+                  onChange={(event) => setUnlockReason(event.target.value)}
+                  placeholder="Explain why this approved exam must be reopened"
+                  className="mt-1 w-full border border-navy-300 p-3"
+                />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setUnlockTarget(null)}
+                  className="min-h-10 border border-navy-300 px-4"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={lock.isPending || unlockReason.trim().length < 1}
+                  onClick={() =>
+                    lock.mutate({
+                      examId: unlockTarget.id,
+                      lockStatus: "DRAFT",
+                      reason: unlockReason.trim(),
+                    })
+                  }
+                  className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  {lock.isPending ? "Unlocking..." : "Unlock exam"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
