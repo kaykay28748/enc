@@ -90,6 +90,15 @@ model User {
   moduleInstructors  ModuleInstructor[]
   approvedAssessments Assessment[]            @relation("AssessmentApprover")
   overriddenGrades   Grade[]                   @relation("GradeOverrider")
+  submittedResultSubmissions CourseResultSubmission[] @relation("ResultSubmissionSubmittedBy")
+  reviewedResultSubmissions  CourseResultSubmission[] @relation("ResultSubmissionReviewedBy")
+  approvedResultSubmissions  CourseResultSubmission[] @relation("ResultSubmissionApprovedBy")
+  studentResultRecords       StudentResultRecord[]    @relation("StudentResultRecordStudent")
+  verifiedResultRecords      StudentResultRecord[]    @relation("StudentResultRecordVerifier")
+  gradeAdjustments           GradeAdjustment[]        @relation("GradeAdjustmentActor")
+  correctionRequests         ResultCorrectionRequest[] @relation("ResultCorrectionStudent")
+  requestedCorrections       ResultCorrectionRequest[] @relation("ResultCorrectionRequester")
+  reviewedCorrections        ResultCorrectionRequest[] @relation("ResultCorrectionReviewer")
 }
 
 model UserRole {
@@ -114,6 +123,7 @@ model Term {
   updatedAt  DateTime  @updatedAt
 
   courses Course[]
+  resultSubmissions CourseResultSubmission[]
 
   @@index([startsAt])
   @@index([archivedAt])
@@ -142,6 +152,7 @@ model Course {
   gradebook     GradebookItem[]
   announcements Announcement[]
   examSchedules ExamSchedule[]
+  resultSubmissions CourseResultSubmission[]
 
   @@index([termId])
   @@index([instructorId])
@@ -469,4 +480,120 @@ model SystemBackup {
   triggeredBy User @relation(fields: [triggeredById], references: [id])
 
   @@index([createdAt])
+}
+
+enum ResultSubmissionStatus {
+  NOT_SUBMITTED
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CORRECTION_REQUIRED
+  RESUBMITTED
+  APPROVED
+  LOCKED
+  PUBLISHED
+}
+
+enum CorrectionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CourseResultSubmission {
+  id               String                 @id @default(uuid()) @db.Uuid
+  courseId         String                 @db.Uuid
+  termId           String                 @db.Uuid
+  submittedById    String?                @db.Uuid
+  reviewedById     String?                @db.Uuid
+  approvedById     String?                @db.Uuid
+  status           ResultSubmissionStatus @default(NOT_SUBMITTED)
+  version          Int                    @default(1)
+  submittedAt      DateTime?
+  reviewedAt       DateTime?
+  approvedAt       DateTime?
+  lockedAt         DateTime?
+  publishedAt      DateTime?
+  reviewNote       String?                @db.Text
+  approvalNote     String?                @db.Text
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  term        Term                   @relation(fields: [termId], references: [id], onDelete: Restrict)
+  submittedBy User?                  @relation("ResultSubmissionSubmittedBy", fields: [submittedById], references: [id])
+  reviewedBy  User?                  @relation("ResultSubmissionReviewedBy", fields: [reviewedById], references: [id])
+  approvedBy  User?                  @relation("ResultSubmissionApprovedBy", fields: [approvedById], references: [id])
+  records     StudentResultRecord[]
+  corrections ResultCorrectionRequest[]
+
+  @@unique([courseId, termId])
+  @@index([termId, status])
+  @@index([status])
+}
+
+model StudentResultRecord {
+  id                 String   @id @default(uuid()) @db.Uuid
+  submissionId       String   @db.Uuid
+  studentId          String   @db.Uuid
+  totalScore         Float?
+  finalGrade         String?
+  gradePoints        Float?
+  remark             String?
+  componentSnapshot  Json?
+  isComplete         Boolean  @default(false)
+  verifiedAt         DateTime?
+  verifiedById       String?  @db.Uuid
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  submission CourseResultSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student    User                   @relation("StudentResultRecordStudent", fields: [studentId], references: [id])
+  verifiedBy User?                  @relation("StudentResultRecordVerifier", fields: [verifiedById], references: [id])
+  adjustments GradeAdjustment[]
+
+  @@unique([submissionId, studentId])
+  @@index([studentId])
+}
+
+model GradeAdjustment {
+  id               String   @id @default(uuid()) @db.Uuid
+  resultRecordId   String   @db.Uuid
+  adjustedById     String   @db.Uuid
+  previousScore    Float?
+  previousGrade    String?
+  newScore         Float?
+  newGrade         String?
+  reason           String   @db.Text
+  createdAt        DateTime @default(now())
+
+  resultRecord StudentResultRecord @relation(fields: [resultRecordId], references: [id], onDelete: Cascade)
+  adjustedBy   User                @relation("GradeAdjustmentActor", fields: [adjustedById], references: [id])
+
+  @@index([resultRecordId, createdAt])
+}
+
+model ResultCorrectionRequest {
+  id              String                  @id @default(uuid()) @db.Uuid
+  submissionId    String                  @db.Uuid
+  studentId       String                  @db.Uuid
+  requestedById   String                  @db.Uuid
+  reviewedById    String?                 @db.Uuid
+  status          CorrectionRequestStatus @default(PENDING)
+  currentScore    Float?
+  currentGrade    String?
+  requestedScore  Float?
+  requestedGrade  String?
+  reason          String                  @db.Text
+  reviewNote      String?                 @db.Text
+  requestedAt     DateTime                @default(now())
+  reviewedAt      DateTime?
+
+  submission  CourseResultSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student     User                   @relation("ResultCorrectionStudent", fields: [studentId], references: [id])
+  requestedBy User                   @relation("ResultCorrectionRequester", fields: [requestedById], references: [id])
+  reviewedBy  User?                  @relation("ResultCorrectionReviewer", fields: [reviewedById], references: [id])
+
+  @@index([submissionId, status])
+  @@index([studentId])
 }

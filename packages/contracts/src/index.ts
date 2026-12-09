@@ -62,6 +62,13 @@ export const permissionSchema = z.enum([
   "grade:read",
   "grade:manage",
   "grade:override",
+  "results:read",
+  "results:submit",
+  "results:verify",
+  "results:approve",
+  "results:publish",
+  "results:lock",
+  "results:correct",
   "audit:read",
   "system:health_read",
   "system:backup_trigger",
@@ -93,6 +100,12 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "grade:read",
     "grade:manage",
     "grade:override",
+    "results:read",
+    "results:verify",
+    "results:approve",
+    "results:publish",
+    "results:lock",
+    "results:correct",
     "audit:read",
     "system:health_read",
     "system:backup_trigger",
@@ -121,6 +134,7 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "instructor:assign",
     "exam:read",
     "attendance:read",
+    "results:read",
   ],
   EXAM_OFFICER: [
     "course:read",
@@ -133,6 +147,12 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "grade:override",
     "exam:read",
     "exam:schedule",
+    "results:read",
+    "results:verify",
+    "results:approve",
+    "results:publish",
+    "results:lock",
+    "results:correct",
     "audit:read",
   ],
   COMMAND_VIEWER: [
@@ -141,10 +161,22 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "assessment:read",
     "grade:read",
     "exam:read",
+    "results:read",
     "audit:read",
   ],
-  INSTRUCTOR: ["course:read", "content:read", "content:manage", "assessment:read", "assessment:manage", "grade:read", "grade:manage"],
-  STUDENT: ["course:read", "content:read", "assessment:read", "grade:read"],
+  INSTRUCTOR: [
+    "course:read",
+    "content:read",
+    "content:manage",
+    "assessment:read",
+    "assessment:manage",
+    "grade:read",
+    "grade:manage",
+    "results:read",
+    "results:submit",
+    "results:correct",
+  ],
+  STUDENT: ["course:read", "content:read", "assessment:read", "grade:read", "results:read"],
 };
 
 export function normalizeSystemRole(role: SystemRole): Exclude<SystemRole, "ADMIN"> {
@@ -875,6 +907,15 @@ export const examOfficerSummarySchema = z.object({
   upcomingExamCount: z.number().int().nonnegative(),
   lockedExamCount: z.number().int().nonnegative(),
   conflictExamCount: z.number().int().nonnegative(),
+  pendingResultsSubmissionCount: z.number().int().nonnegative().default(0),
+  resultsAwaitingVerificationCount: z.number().int().nonnegative().default(0),
+  resultsAwaitingApprovalCount: z.number().int().nonnegative().default(0),
+  publishedResultsCount: z.number().int().nonnegative().default(0),
+  correctionsPendingCount: z.number().int().nonnegative().default(0),
+  totalRegisteredStudentsCount: z.number().int().nonnegative().default(0),
+  incompleteGradeSubmissionCount: z.number().int().nonnegative().default(0),
+  outstandingCorrectionCount: z.number().int().nonnegative().default(0),
+  resultsAwaitingPublicationCount: z.number().int().nonnegative().default(0),
   pendingAssessments: z
     .array(
       z.object({
@@ -886,6 +927,51 @@ export const examOfficerSummarySchema = z.object({
     )
     .max(6),
   upcomingExams: z.array(examScheduleSchema).max(6),
+  pendingResultSubmissions: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
+        submittedAt: z.string().datetime().nullable(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+  resultsAwaitingVerification: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
+        submittedAt: z.string().datetime().nullable(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+  recentlyApprovedResults: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
+        approvedAt: z.string().datetime().nullable(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+  outstandingCorrections: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
+        studentName: z.string(),
+        requestedAt: z.string().datetime(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
 });
 export type ExamOfficerSummary = z.infer<typeof examOfficerSummarySchema>;
 
@@ -1231,12 +1317,12 @@ export type UpdateAssessmentInput = z.infer<typeof updateAssessmentSchema>;
 
 export const reviewAssessmentSchema = z
   .object({
-    decision: z.enum(["APPROVE", "REJECT"]),
+    decision: z.enum(["APPROVE", "REJECT", "UNPUBLISH"]),
     note: z.string().trim().max(2000).optional(),
   })
   .strict()
-  .refine((value) => value.decision !== "REJECT" || Boolean(value.note?.trim()), {
-    message: "A note is required when rejecting an assessment.",
+  .refine((value) => value.decision === "APPROVE" || Boolean(value.note?.trim()), {
+    message: "A note is required when rejecting or unpublishing an assessment.",
     path: ["note"],
   });
 export type ReviewAssessmentInput = z.infer<typeof reviewAssessmentSchema>;
@@ -1378,3 +1464,133 @@ export const apiErrorSchema = z.object({
 });
 
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
+export const resultSubmissionStatusSchema = z.enum([
+  "NOT_SUBMITTED",
+  "DRAFT",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "CORRECTION_REQUIRED",
+  "RESUBMITTED",
+  "APPROVED",
+  "LOCKED",
+  "PUBLISHED",
+]);
+export type ResultSubmissionStatus = z.infer<typeof resultSubmissionStatusSchema>;
+
+export const courseResultSubmissionSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  termId: z.string().uuid(),
+  course: z.object({ id: z.string().uuid(), code: z.string(), title: z.string() }).optional(),
+  term: z.object({ id: z.string().uuid(), name: z.string() }).optional(),
+  submittedBy: z.object({ id: z.string().uuid(), displayName: z.string() }).nullable().optional(),
+  reviewedBy: z.object({ id: z.string().uuid(), displayName: z.string() }).nullable().optional(),
+  approvedBy: z.object({ id: z.string().uuid(), displayName: z.string() }).nullable().optional(),
+  status: resultSubmissionStatusSchema,
+  version: z.number().int().positive(),
+  submittedAt: z.string().datetime().nullable(),
+  reviewedAt: z.string().datetime().nullable(),
+  approvedAt: z.string().datetime().nullable(),
+  lockedAt: z.string().datetime().nullable(),
+  publishedAt: z.string().datetime().nullable(),
+  reviewNote: z.string().nullable().optional(),
+  approvalNote: z.string().nullable().optional(),
+  totalStudents: z.number().int().nonnegative().optional(),
+  completeCount: z.number().int().nonnegative().optional(),
+  missingCount: z.number().int().nonnegative().optional(),
+  createdAt: z.string().datetime().optional(),
+  updatedAt: z.string().datetime().optional(),
+});
+export type CourseResultSubmission = z.infer<typeof courseResultSubmissionSchema>;
+
+export const courseResultSubmissionListSchema = z.object({ items: z.array(courseResultSubmissionSchema) });
+export type CourseResultSubmissionList = z.infer<typeof courseResultSubmissionListSchema>;
+
+export const studentResultRecordSchema = z.object({
+  id: z.string().uuid(),
+  studentId: z.string().uuid(),
+  student: z.object({ id: z.string().uuid(), displayName: z.string(), email: z.string().email().optional() }),
+  totalScore: z.number().nullable(),
+  finalGrade: z.string().nullable(),
+  gradePoints: z.number().nullable(),
+  remark: z.string().nullable().optional(),
+  isComplete: z.boolean(),
+  componentSnapshot: z.unknown().optional(),
+});
+export type StudentResultRecord = z.infer<typeof studentResultRecordSchema>;
+
+export const courseResultDetailSchema = courseResultSubmissionSchema.extend({
+  records: z.array(studentResultRecordSchema),
+});
+export type CourseResultDetail = z.infer<typeof courseResultDetailSchema>;
+
+export const resultActionSchema = z.object({
+  note: z.string().trim().max(2000).optional(),
+  reason: z.string().trim().max(2000).optional(),
+});
+export type ResultActionInput = z.infer<typeof resultActionSchema>;
+
+export const correctionRequestStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
+export type CorrectionRequestStatus = z.infer<typeof correctionRequestStatusSchema>;
+
+export const resultCorrectionRequestSchema = z.object({
+  id: z.string().uuid(),
+  submissionId: z.string().uuid(),
+  studentId: z.string().uuid(),
+  student: z.object({ id: z.string().uuid(), displayName: z.string() }).optional(),
+  course: z.object({ id: z.string().uuid(), code: z.string(), title: z.string() }).optional(),
+  term: z.object({ id: z.string().uuid(), name: z.string() }).optional(),
+  requestedBy: z.object({ id: z.string().uuid(), displayName: z.string() }).optional(),
+  status: correctionRequestStatusSchema,
+  currentScore: z.number().nullable(),
+  currentGrade: z.string().nullable(),
+  requestedScore: z.number().nullable().optional(),
+  requestedGrade: z.string().nullable().optional(),
+  reason: z.string(),
+  reviewNote: z.string().nullable().optional(),
+  requestedAt: z.string().datetime(),
+  reviewedAt: z.string().datetime().nullable().optional(),
+});
+export type ResultCorrectionRequest = z.infer<typeof resultCorrectionRequestSchema>;
+export const resultCorrectionRequestListSchema = z.object({ items: z.array(resultCorrectionRequestSchema) });
+export type ResultCorrectionRequestList = z.infer<typeof resultCorrectionRequestListSchema>;
+
+export const createCorrectionRequestSchema = z.object({
+  studentId: z.string().uuid(),
+  requestedScore: z.coerce.number().min(0).max(100).optional(),
+  requestedGrade: z.string().trim().max(10).optional(),
+  reason: z.string().trim().min(3).max(2000),
+});
+export type CreateCorrectionRequestInput = z.infer<typeof createCorrectionRequestSchema>;
+
+export const reviewCorrectionRequestSchema = z.object({
+  decision: z.enum(["APPROVE", "REJECT"]),
+  note: z.string().trim().max(2000).optional(),
+}).refine((v) => v.decision === "APPROVE" || Boolean(v.note?.trim()), { message: "A note is required when rejecting a correction.", path: ["note"] });
+export type ReviewCorrectionRequestInput = z.infer<typeof reviewCorrectionRequestSchema>;
+export const submitCourseResultsSchema = z.object({
+  note: z.string().trim().max(2000).optional(),
+});
+export type SubmitCourseResultsInput = z.infer<typeof submitCourseResultsSchema>;
+
+export const verifyResultsSchema = z.object({ note: z.string().trim().max(2000).optional() });
+export type VerifyResultsInput = z.infer<typeof verifyResultsSchema>;
+
+export const returnResultsSchema = z.object({ note: z.string().trim().min(3).max(2000) });
+export type ReturnResultsInput = z.infer<typeof returnResultsSchema>;
+
+export const approveResultsSchema = z.object({ note: z.string().trim().max(2000).optional() });
+export type ApproveResultsInput = z.infer<typeof approveResultsSchema>;
+
+export const publishResultsSchema = z.object({ note: z.string().trim().max(2000).optional() });
+export type PublishResultsInput = z.infer<typeof publishResultsSchema>;
+
+export const reopenResultsSchema = z.object({ reason: z.string().trim().min(3).max(2000) });
+export type ReopenResultsInput = z.infer<typeof reopenResultsSchema>;
+
+export const adjustFinalGradeSchema = z.object({
+  totalScore: z.coerce.number().min(0).max(100).nullable().optional(),
+  finalGrade: z.string().trim().max(10).nullable().optional(),
+  reason: z.string().trim().min(3).max(2000),
+});
+export type AdjustFinalGradeInput = z.infer<typeof adjustFinalGradeSchema>;

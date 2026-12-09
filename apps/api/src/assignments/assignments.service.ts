@@ -32,6 +32,15 @@ export class AssignmentsService {
     @Inject(CourseAccessService) private readonly courseAccess: CourseAccessService,
   ) {}
 
+  private async assertResultsNotLocked(courseId: string) {
+    const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { termId: true } });
+    if (!course) return;
+    const sub = await (this.prisma as any).courseResultSubmission.findUnique({ where: { courseId_termId: { courseId, termId: course.termId } }, select: { status: true } }).catch(() => null);
+    if (sub && ["APPROVED", "LOCKED", "PUBLISHED"].includes(sub.status)) {
+      throw new BadRequestException("Results are approved/locked/published for this course term. Request a controlled reopen before making changes.");
+    }
+  }
+
   async list(actor: AuthUser, courseId: string): Promise<AssignmentList> {
     await this.courseAccess.assertCanAccess(actor, courseId);
     const canManage = await this.canManage(actor, courseId);
@@ -69,6 +78,7 @@ export class AssignmentsService {
     input: CreateAssignmentInput,
   ): Promise<Assignment> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
+    await this.assertResultsNotLocked(courseId);
     return this.prisma.$transaction(async (tx) => {
       const last = await tx.gradebookItem.findFirst({
         where: { courseId },
@@ -111,6 +121,7 @@ export class AssignmentsService {
   ): Promise<Assignment> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
     const existing = await this.findAssignment(courseId, assignmentId);
+    await this.assertResultsNotLocked(courseId);
     return this.prisma.$transaction(async (tx) => {
       const assignment = await tx.assignment.update({
         where: { id: assignmentId },
@@ -141,6 +152,7 @@ export class AssignmentsService {
   async remove(actor: AuthUser, courseId: string, assignmentId: string): Promise<void> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
     const existing = await this.findAssignment(courseId, assignmentId);
+    await this.assertResultsNotLocked(courseId);
     await this.prisma.$transaction(async (tx) => {
       if (existing.gradebookItem) {
         await tx.grade.deleteMany({ where: { itemId: existing.gradebookItem.id } });
@@ -220,6 +232,7 @@ export class AssignmentsService {
   ): Promise<void> {
     const course = await this.courseAccess.assertCanManage(actor, courseId);
     const assignment = await this.findAssignment(courseId, assignmentId);
+    await this.assertResultsNotLocked(courseId);
     if (input.score > assignment.points) {
       throw new BadRequestException(`Score cannot exceed ${assignment.points} points.`);
     }
@@ -287,6 +300,7 @@ export class AssignmentsService {
     input: OverrideGradeInput,
   ): Promise<void> {
     const course = await this.courseAccess.assertCanOverrideGrades(actor, courseId);
+    await this.assertResultsNotLocked(courseId);
     const item = await this.prisma.gradebookItem.findFirst({
       where: { id: itemId, courseId },
       select: { id: true, title: true, points: true },
@@ -451,5 +465,60 @@ export class AssignmentsService {
     for (const [index, row] of items.entries()) {
       await tx.gradebookItem.update({ where: { id: row.id }, data: { position: index } });
     }
+  }
+
+
+  async getCourseResultSubmission(actor: AuthUser, courseId: string) {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true, code: true, title: true, termId: true, term: { select: { id: true, name: true } } } });
+    if (!course) throw new NotFoundException("Course not found.");
+    const sub = await (this.prisma as any).courseResultSubmission.findUnique({ where: { courseId_termId: { courseId, termId: course.termId } }, include: { records: { include: { student: { select: { id: true, displayName: true, email: true } } }, orderBy: { student: { displayName: "asc" } } }, submittedBy: { select: { id: true, displayName: true } } } }).catch(() => null);
+    return { course: { id: course.id, code: course.code, title: course.title }, term: course.term, submission: sub ? { id: sub.id, status: sub.status, version: sub.version, submittedAt: sub.submittedAt?.toISOString() ?? null, reviewNote: sub.reviewNote ?? null, approvalNote: sub.approvalNote ?? null, records: sub.records.map((r: any) => ({ id: r.id, studentId: r.studentId, student: r.student, totalScore: r.totalScore, finalGrade: r.finalGrade, isComplete: r.isComplete, remark: r.remark ?? null })) } : null };
+  }
+
+  async submitCourseResults(actor: AuthUser, courseId: string) {
+    await this.courseAccess.assertCanManage(actor, courseId);
+    const full = await this.prisma.course.findUnique({ where: { id: courseId }, select: { termId: true, code: true } });
+    if (!full) throw new NotFoundException("Course not found.");
+    const enrollments = await this.prisma.enrollment.findMany({ where: { courseId, status: "ACTIVE", role: "STUDENT" }, select: { userId: true } });
+    const items = await this.prisma.gradebookItem.findMany({ where: { courseId }, include: { grades: true }, orderBy: { position: "asc" } });
+    return this.prisma.$transaction(async (tx: any) => {
+      let submission = await tx.courseResultSubmission.findUnique({ where: { courseId_termId: { courseId, termId: full.termId } } });
+      if (submission && ["LOCKED", "PUBLISHED", "APPROVED", "UNDER_REVIEW"].includes(submission.status)) throw new BadRequestException("Results cannot be submitted in current status.");
+      if (!submission) submission = await tx.courseResultSubmission.create({ data: { courseId, termId: full.termId, status: "DRAFT", submittedById: actor.id } });
+      const ug = (score: number | null) => score === null ? { finalGrade: null, gradePoints: null, remark: "Incomplete" } : score >= 80 ? { finalGrade: "A", gradePoints: 4, remark: "Excellent" } : score >= 75 ? { finalGrade: "B+", gradePoints: 3.5, remark: "Very Good" } : score >= 70 ? { finalGrade: "B", gradePoints: 3.0, remark: "Good" } : score >= 65 ? { finalGrade: "C+", gradePoints: 2.5, remark: "Fairly Good" } : score >= 60 ? { finalGrade: "C", gradePoints: 2.0, remark: "Average" } : score >= 55 ? { finalGrade: "D+", gradePoints: 1.5, remark: "Below Average" } : score >= 50 ? { finalGrade: "D", gradePoints: 1.0, remark: "Marginal Pass" } : { finalGrade: "F", gradePoints: 0, remark: "Fail" };
+      for (const e of enrollments) {
+        const componentSnapshot = items.map((it: any) => { const g = it.grades.find((x: any) => x.studentId === e.userId); return { itemId: it.id, title: it.title, points: it.points, score: g?.score ?? null }; });
+        const scored = componentSnapshot.filter((c: any) => c.score !== null && c.score !== undefined);
+        const max = componentSnapshot.reduce((n: number, c: any) => n + c.points, 0);
+        const got = scored.reduce((n: number, c: any) => n + Number(c.score), 0);
+        const totalScore = max > 0 && scored.length === componentSnapshot.length ? Number(((got / max) * 100).toFixed(2)) : null;
+        const g = ug(totalScore);
+        const isComplete = componentSnapshot.length > 0 && scored.length === componentSnapshot.length;
+        await tx.studentResultRecord.upsert({ where: { submissionId_studentId: { submissionId: submission.id, studentId: e.userId } }, create: { submissionId: submission.id, studentId: e.userId, totalScore, finalGrade: g.finalGrade, gradePoints: g.gradePoints, remark: g.remark, componentSnapshot, isComplete }, update: { totalScore, finalGrade: g.finalGrade, gradePoints: g.gradePoints, remark: g.remark, componentSnapshot, isComplete } });
+      }
+      const refreshed = await tx.courseResultSubmission.findUnique({ where: { id: submission.id }, include: { records: true } });
+      const missing = refreshed.records.filter((r: any) => !r.isComplete).length;
+      if (missing > 0) throw new BadRequestException("Cannot submit: " + missing + " student record(s) have missing marks.");
+      const nextStatus = submission.status === "CORRECTION_REQUIRED" ? "RESUBMITTED" : "SUBMITTED";
+      const updated = await tx.courseResultSubmission.update({ where: { id: submission.id }, data: { status: nextStatus, submittedById: actor.id, submittedAt: new Date(), version: submission.status === "CORRECTION_REQUIRED" ? submission.version + 1 : submission.version } });
+      await writeAuditEvent(tx, actor.id, "results.submitted", "CourseResultSubmission", updated.id, { courseId, courseCode: full.code, termId: full.termId, status: nextStatus });
+      return { id: updated.id, status: updated.status };
+    });
+  }
+
+  async requestGradeCorrection(actor: AuthUser, courseId: string, input: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string }) {
+    await this.courseAccess.assertCanManage(actor, courseId);
+    const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { termId: true, code: true } });
+    if (!course) throw new NotFoundException("Course not found.");
+    const sub = await (this.prisma as any).courseResultSubmission.findUnique({ where: { courseId_termId: { courseId, termId: course.termId } } });
+    if (!sub) throw new BadRequestException("No result submission exists for this course term.");
+    const record = await (this.prisma as any).studentResultRecord.findFirst({ where: { submissionId: sub.id, studentId: input.studentId } });
+    if (!record) throw new NotFoundException("Student result record not found.");
+    return this.prisma.$transaction(async (tx: any) => {
+      const req = await tx.resultCorrectionRequest.create({ data: { submissionId: sub.id, studentId: input.studentId, requestedById: actor.id, currentScore: record.totalScore, currentGrade: record.finalGrade, requestedScore: input.requestedScore ?? null, requestedGrade: input.requestedGrade ?? null, reason: input.reason } });
+      await writeAuditEvent(tx, actor.id, "results.correction_requested", "ResultCorrectionRequest", req.id, { courseId, courseCode: course.code, studentId: input.studentId, reason: input.reason });
+      return { id: req.id, status: req.status };
+    });
   }
 }

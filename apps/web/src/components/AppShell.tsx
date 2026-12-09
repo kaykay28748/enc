@@ -1,4 +1,4 @@
-import type { SystemRole } from "@enc/contracts";
+﻿import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
+  FileWarning,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -21,6 +22,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { hasAnyRole } from "../lib/roles";
+
 
 const baseNavigation: Array<{
   label: string;
@@ -134,38 +136,15 @@ const registrarNavigation = [
 ] as const;
 
 const examOfficerNavigation = [
-  {
-    label: "Exam Officer Dashboard",
-    to: "/exam-officer",
-    icon: LayoutDashboard,
-    permission: "assessment:approve" as const,
-    wrap: true,
-  },
-  {
-    label: "Assessment Approvals",
-    to: "/exam-officer/approvals",
-    icon: ClipboardCheck,
-    permission: "assessment:approve" as const,
-    wrap: true,
-  },
-  {
-    label: "Exam Schedule",
-    to: "/exam-officer/exam-schedule",
-    icon: CalendarClock,
-    permission: "exam:schedule" as const,
-  },
-  {
-    label: "Gradebook",
-    to: "/gradebook",
-    icon: GraduationCap,
-    permission: "grade:read" as const,
-  },
-  {
-    label: "Courses",
-    to: "/courses",
-    icon: BookOpen,
-    permission: "course:read" as const,
-  },
+  { label: "Exam Officer Dashboard", to: "/exam-officer", icon: LayoutDashboard, permission: "assessment:approve" as const, wrap: true },
+  { label: "Assessment Approvals", to: "/exam-officer/approvals", icon: ClipboardCheck, permission: "assessment:approve" as const, wrap: true },
+  { label: "Exam Schedule", to: "/exam-officer/exam-schedule", icon: CalendarClock, permission: "exam:schedule" as const },
+  { label: "Course Results Submissions", to: "/exam-officer/results-submissions", icon: ClipboardList, permission: "results:read" as const, wrap: true },
+  { label: "Final Grade Management", to: "/exam-officer/final-grades", icon: GraduationCap, permission: "results:verify" as const, wrap: true },
+  { label: "Correction Requests", to: "/exam-officer/corrections", icon: FileWarning, permission: "results:verify" as const, wrap: true },
+  { label: "Results Verification & Approval", to: "/exam-officer/results-approval", icon: ShieldCheck, permission: "results:approve" as const, wrap: true },
+  { label: "Examination Reports", to: "/exam-officer/reports", icon: BookOpen, permission: "results:read" as const },
+  { label: "Audit Trail", to: "/exam-officer/audit", icon: Activity, permission: "audit:read" as const },
 ] as const;
 
 function getInitials(name: string): string {
@@ -338,3 +317,4 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+

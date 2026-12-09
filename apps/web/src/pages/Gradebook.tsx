@@ -1,10 +1,27 @@
-﻿import { useQuery } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpenCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { CourseGradebook } from "../components/assignments/CourseGradebook";
 import { StudentGrades } from "../components/assignments/StudentGrades";
-import { fetchCourses } from "../lib/api";
+import { fetchCourseResultSubmission, fetchCourses, submitCourseResults } from "../lib/api";
+
+function CourseResultSubmissionPanel({ courseId, canSubmit }: { courseId: string; canSubmit: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["course-result-submission", courseId], queryFn: () => fetchCourseResultSubmission(courseId) });
+  const submit = useMutation({ mutationFn: () => submitCourseResults(courseId), onSuccess: async ()=>{ await qc.invalidateQueries({queryKey:["course-result-submission", courseId]}); } });
+  const s = q.data as any;
+  if (q.isLoading) return <div className="panel-surface p-4 text-sm text-slate-500">Loading result submission...</div>;
+  if (q.isError) return <div className="panel-surface border-red-200 bg-red-50 p-4 text-sm text-red-700">Could not load result submission state.</div>;
+  return <div className="panel-surface p-4 space-y-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><p className="text-sm font-medium text-navy-900">Course Results Submission</p><p className="text-sm text-slate-600">Status: <span className="font-semibold">{s?.status ?? "DRAFT"}</span>{s?.reviewNote ? ` · Note: ${s.reviewNote}` : ""}</p></div>
+      {canSubmit ? <button disabled={submit.isPending || ["APPROVED","LOCKED","PUBLISHED","SUBMITTED","VERIFIED"].includes(s?.status)} onClick={()=>submit.mutate()} className="min-h-10 rounded-md bg-navy-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit to Exam Officer</button> : null}
+    </div>
+    {s?.status === "PUBLISHED" && s?.myRecord ? <p className="text-sm text-slate-700">Your final grade: <span className="font-semibold">{s.myRecord.finalGrade ?? "—"}</span> ({s.myRecord.totalScore ?? "—"}%)</p> : null}
+    {submit.isError ? <p className="text-sm text-red-700">{(submit.error as Error).message}</p> : null}
+  </div>;
+}
 
 export function Gradebook() {
   const { data: user } = useCurrentUser();
@@ -49,6 +66,7 @@ export function Gradebook() {
                 </p>
                 <h3 className="font-semibold text-navy-900">{course.title}</h3>
               </div>
+              <CourseResultSubmissionPanel courseId={course.id} canSubmit={false} />
               <StudentGrades courseId={course.id} />
             </div>
           ))}
@@ -95,6 +113,7 @@ export function Gradebook() {
               </p>
               <h3 className="text-xl font-semibold text-navy-900">{selected.title}</h3>
             </div>
+            <CourseResultSubmissionPanel courseId={selected.id} canSubmit={(user?.permissions?.includes("results:submit") ?? false) && !!selected.access?.canManageCourse} />
             <CourseGradebook
               courseId={selected.id}
               canOverride={user?.permissions?.includes("grade:override") ?? false}

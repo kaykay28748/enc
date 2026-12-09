@@ -830,41 +830,60 @@ export class ContentService {
         "An assessment cannot be reviewed after an attempt has started.",
       );
     }
-    const approve = input.decision === "APPROVE";
 
+    if (input.decision === "APPROVE") {
+      if (existing.status !== "PENDING_APPROVAL") {
+        throw new BadRequestException("Only assessments pending approval can be approved.");
+      }
+    } else if (input.decision === "REJECT") {
+      if (existing.status !== "PENDING_APPROVAL") {
+        throw new BadRequestException("Only assessments pending approval can be rejected.");
+      }
+    } else {
+      if (existing.status !== "PUBLISHED") {
+        throw new BadRequestException("Only published assessments can be unpublished.");
+      }
+      if (!input.note?.trim()) {
+        throw new BadRequestException("A note is required when unpublishing an assessment.");
+      }
+    }
+
+    const note = input.note?.trim() || null;
     return this.prisma.$transaction(async (transaction) => {
-      const assessment = await transaction.assessment.update({
-        where: { id: assessmentId },
-        data: approve
+      const data =
+        input.decision === "APPROVE"
           ? {
-              status: "PUBLISHED",
+              status: "PUBLISHED" as const,
               approvedById: actor.id,
               approvedAt: new Date(),
-              approvalNote: input.note ?? null,
+              approvalNote: note,
             }
           : {
-              status: "DRAFT",
+              status: "DRAFT" as const,
               approvedById: null,
               approvedAt: null,
-              approvalNote: input.note ?? null,
-            },
+              approvalNote: note,
+            };
+
+      const assessment = await transaction.assessment.update({
+        where: { id: assessmentId },
+        data,
         include: this.assessmentInclude,
       });
-      await writeAuditEvent(
-        transaction,
-        actor.id,
-        approve ? "assessment.approved" : "assessment.rejected",
-        "Assessment",
-        assessmentId,
-        {
-          courseId,
-          courseCode: course.code,
-          title: assessment.title,
-          before: existing.status,
-          after: assessment.status,
-          note: input.note ?? null,
-        },
-      );
+      const action =
+        input.decision === "APPROVE"
+          ? "assessment.approved"
+          : input.decision === "REJECT"
+            ? "assessment.rejected"
+            : "assessment.unpublished";
+      await writeAuditEvent(transaction, actor.id, action, "Assessment", assessmentId, {
+        courseId,
+        courseCode: course.code,
+        title: assessment.title,
+        before: existing.status,
+        after: assessment.status,
+        note,
+      });
       return this.toAssessmentDetail(assessment);
     });
   }

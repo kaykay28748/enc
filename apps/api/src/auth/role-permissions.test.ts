@@ -63,6 +63,7 @@ describe("ACADEMIC_REGISTRAR permissions", () => {
         "instructor:assign",
         "exam:read",
         "attendance:read",
+        "results:read",
       ].sort(),
     );
   });
@@ -82,10 +83,67 @@ describe("ACADEMIC_REGISTRAR permissions", () => {
       "assessment:manage",
       "grade:read",
       "grade:manage",
+      "grade:override",
+      "results:submit",
+      "results:verify",
+      "results:approve",
+      "results:publish",
       "audit:read",
       "system:health_read",
     ] as const) {
       expect(hasPermission("ACADEMIC_REGISTRAR", permission)).toBe(false);
     }
+  });
+});
+
+describe("EXAM_OFFICER permissions", () => {
+  it("grants examination governance and results processing permissions", () => {
+    for (const permission of [
+      "assessment:approve",
+      "exam:schedule",
+      "grade:read",
+      "grade:override",
+      "results:read",
+      "results:verify",
+      "results:approve",
+      "results:publish",
+      "results:lock",
+      "results:correct",
+      "audit:read",
+    ] as const) {
+      expect(hasPermission("EXAM_OFFICER", permission)).toBe(true);
+    }
+  });
+
+  it("does not grant unrelated admin or instructor content-creation permissions", () => {
+    for (const permission of [
+      "user:read",
+      "user:create",
+      "user:manage",
+      "auth:reset_credentials",
+      "system:health_read",
+      "system:backup_trigger",
+      "results:submit",
+      "enrollment:manage",
+    ] as const) {
+      expect(hasPermission("EXAM_OFFICER", permission)).toBe(false);
+    }
+  });
+});
+
+describe("INSTRUCTOR and STUDENT permissions", () => {
+  it("allows instructors to submit results but not approve/publish official results", () => {
+    expect(hasPermission("INSTRUCTOR", "results:submit")).toBe(true);
+    expect(hasPermission("INSTRUCTOR", "results:correct")).toBe(true);
+    expect(hasPermission("INSTRUCTOR", "results:approve")).toBe(false);
+    expect(hasPermission("INSTRUCTOR", "results:publish")).toBe(false);
+    expect(hasPermission("INSTRUCTOR", "assessment:approve")).toBe(false);
+    expect(hasPermission("INSTRUCTOR", "grade:override")).toBe(false);
+  });
+
+  it("keeps students read-only for published learning/results access", () => {
+    expect(hasPermission("STUDENT", "results:read")).toBe(true);
+    expect(hasPermission("STUDENT", "results:submit")).toBe(false);
+    expect(hasPermission("STUDENT", "grade:manage")).toBe(false);
   });
 });

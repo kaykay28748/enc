@@ -37,7 +37,7 @@ export function ExamOfficerApprovals() {
       note,
     }: {
       assessment: ExamOfficerAssessment;
-      decision: "APPROVE" | "REJECT";
+      decision: "APPROVE" | "REJECT" | "UNPUBLISH";
       note?: string;
     }) => reviewAssessment(assessment.courseId, assessment.id, { decision, note }),
     onSuccess: async () => {
@@ -149,7 +149,7 @@ export function ExamOfficerApprovals() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {assessment.status !== "PUBLISHED" ? (
+                    {assessment.status === "PENDING_APPROVAL" ? (
                       <button
                         type="button"
                         disabled={review.isPending}
@@ -160,7 +160,7 @@ export function ExamOfficerApprovals() {
                         Approve &amp; publish
                       </button>
                     ) : null}
-                    {assessment.status !== "DRAFT" ? (
+                    {assessment.status === "PENDING_APPROVAL" || assessment.status === "PUBLISHED" ? (
                       <button
                         type="button"
                         disabled={review.isPending}
@@ -201,7 +201,7 @@ export function ExamOfficerApprovals() {
                   rows={3}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Explain what must change before this can be approved"
+                  placeholder={rejecting.status === "PUBLISHED" ? "Explain why this published assessment is being unpublished" : "Explain what must change before this can be approved"}
                   className="mt-1 w-full border border-navy-300 p-3"
                 />
               </label>
@@ -219,7 +219,7 @@ export function ExamOfficerApprovals() {
                   onClick={() =>
                     review.mutate({
                       assessment: rejecting,
-                      decision: "REJECT",
+                      decision: rejecting.status === "PUBLISHED" ? "UNPUBLISH" : "REJECT",
                       note: note.trim(),
                     })
                   }

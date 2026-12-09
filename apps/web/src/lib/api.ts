@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   type AddQuestionBankQuestionsInput,
   type ApiHealth,
@@ -1093,3 +1094,27 @@ export function overrideGrade(
     { method: "PUT", body: JSON.stringify(input) },
   );
 }
+export function fetchExamOfficerResultSubmissions(status = "ALL") {
+  return request(`/api/v1/exam-officer/result-submissions?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any);
+}
+export function fetchExamOfficerResultSubmission(id: string) {
+  return request(`/api/v1/exam-officer/result-submissions/${id}`, { method: "GET" }, z.any() as any);
+}
+export function prepareExamOfficerResultSubmission(input: { courseId: string; termId: string }) {
+  return request(`/api/v1/exam-officer/result-submissions/prepare`, { method: "POST", body: JSON.stringify(input) }, z.any() as any);
+}
+export function verifyExamOfficerResultSubmission(id: string, note?: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/verify`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
+export function returnExamOfficerResultSubmission(id: string, note: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/return`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
+export function approveExamOfficerResultSubmission(id: string, note?: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/approve`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
+export function lockExamOfficerResultSubmission(id: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/lock`, { method: "PUT", body: JSON.stringify({}) }, z.any() as any); }
+export function publishExamOfficerResultSubmission(id: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/publish`, { method: "PUT", body: JSON.stringify({}) }, z.any() as any); }
+export function reopenExamOfficerResultSubmission(id: string, note: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/reopen`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
+export function adjustExamOfficerResultRecord(id: string, recordId: string, input: { totalScore?: number | null; finalGrade?: string | null; reason: string }) {
+  return request(`/api/v1/exam-officer/result-submissions/${id}/records/${recordId}/adjust`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any);
+}
+export function fetchExamOfficerCorrections(status = "PENDING") { return request(`/api/v1/exam-officer/corrections?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
+export function reviewExamOfficerCorrection(id: string, input: { decision: "APPROVE"|"REJECT"; note?: string }) { return request(`/api/v1/exam-officer/corrections/${id}/review`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any); }
+export function fetchExamOfficerAudit() { return request(`/api/v1/exam-officer/audit`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
+export function fetchCourseResultSubmission(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission`, { method: "GET" }, z.any() as any); }
+export function submitCourseResults(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission/submit`, { method: "POST" }, z.any() as any); }
+export function requestCourseResultCorrection(courseId: string, input: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string }) { return request(`/api/v1/courses/${courseId}/results/corrections`, { method: "POST", body: JSON.stringify(input) }, z.any() as any); }

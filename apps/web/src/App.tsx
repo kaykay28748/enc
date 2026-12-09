@@ -12,6 +12,12 @@ import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
 import { ExamOfficerApprovals } from "./pages/ExamOfficerApprovals";
 import { ExamOfficerDashboard } from "./pages/ExamOfficerDashboard";
+import { ExamOfficerAudit } from "./pages/ExamOfficerAudit";
+import { ExamOfficerCorrections } from "./pages/ExamOfficerCorrections";
+import { ExamOfficerFinalGrades } from "./pages/ExamOfficerFinalGrades";
+import { ExamOfficerReports } from "./pages/ExamOfficerReports";
+import { ExamOfficerResultSubmissions } from "./pages/ExamOfficerResultSubmissions";
+import { ExamOfficerResultsApproval } from "./pages/ExamOfficerResultsApproval";
 import { Forbidden } from "./pages/Forbidden";
 import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
@@ -135,6 +141,12 @@ const router = createBrowserRouter([
               </RequirePermission>
             ),
           },
+          { path: "exam-officer/results-submissions", element: (<RequirePermission requiredPermissions={["results:read"]}><ExamOfficerResultSubmissions /></RequirePermission>) },
+          { path: "exam-officer/final-grades", element: (<RequirePermission requiredPermissions={["results:verify"]}><ExamOfficerFinalGrades /></RequirePermission>) },
+          { path: "exam-officer/results-approval", element: (<RequirePermission requiredPermissions={["results:approve"]}><ExamOfficerResultsApproval /></RequirePermission>) },
+          { path: "exam-officer/reports", element: (<RequirePermission requiredPermissions={["results:read"]}><ExamOfficerReports /></RequirePermission>) },
+          { path: "exam-officer/corrections", element: (<RequirePermission requiredPermissions={["results:verify"]}><ExamOfficerCorrections /></RequirePermission>) },
+          { path: "exam-officer/audit", element: (<RequirePermission requiredPermissions={["audit:read"]}><ExamOfficerAudit /></RequirePermission>) },
           {
             path: "registrar",
             element: (

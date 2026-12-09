@@ -160,6 +160,24 @@ export class AssignmentsController {
     return this.assignmentsService.studentGradebook(actor, courseId);
   }
 
+  @Get("results/submission")
+  @RequirePermissions("results:read")
+  getCourseResultSubmission(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string) {
+    return this.assignmentsService.getCourseResultSubmission(actor, courseId);
+  }
+
+  @Post("results/submission/submit")
+  @RequirePermissions("results:submit")
+  submitCourseResults(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string) {
+    return this.assignmentsService.submitCourseResults(actor, courseId);
+  }
+
+  @Post("results/corrections")
+  @RequirePermissions("results:submit")
+  requestCorrection(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string, @Body() body: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string }) {
+    return this.assignmentsService.requestGradeCorrection(actor, courseId, body);
+  }
+
   @Patch("gradebook/items/:itemId/visibility")
   @RequirePermissions("grade:manage")
   @HttpCode(204)
@@ -173,3 +191,4 @@ export class AssignmentsController {
     await this.assignmentsService.updateGradebookItemVisibility(actor, courseId, itemId, input);
   }
 }
+
