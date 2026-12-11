@@ -48,5 +48,5 @@ export function hasAnyRole(
 }
 
 export function canManageCourses(role: SystemRole | undefined): boolean {
-  return role === "ADMIN" || role === "SYSTEM_ADMIN" || role === "ACADEMIC_REGISTRAR" || role === "INSTRUCTOR";
+  return role === "ADMIN" || role === "SYSTEM_ADMIN" || role === "ACADEMIC_REGISTRAR";
 }

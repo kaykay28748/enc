@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   AuthUser,
   Course,
   CourseAssignments,
@@ -187,12 +187,12 @@ export class RegistrarService {
           include: courseInclude(actor.id),
         });
 
-        await writeAuditEvent(transaction, actor, "term.created", "Term", trainingPeriod.id, {
+        await writeAuditEvent(transaction, actor.id, "term.created", "Term", trainingPeriod.id, {
           name: trainingPeriod.name,
           startsAt: trainingPeriod.startsAt.toISOString(),
           endsAt: trainingPeriod.endsAt.toISOString(),
         });
-        await writeAuditEvent(transaction, actor, "course.created", "Course", course.id, {
+        await writeAuditEvent(transaction, actor.id, "course.created", "Course", course.id, {
           termId: course.termId,
           code: course.code,
           title: course.title,
@@ -468,6 +468,41 @@ export class RegistrarService {
         await transaction.moduleInstructor.createMany({
           data: input.instructorIds.map((instructorId) => ({ moduleId, instructorId })),
         });
+      }
+
+      for (const instructorId of input.instructorIds) {
+        const existingEnrollment = await transaction.enrollment.findUnique({
+          where: { courseId_userId: { courseId, userId: instructorId } },
+          select: { role: true },
+        });
+        if (!existingEnrollment) {
+          await transaction.enrollment.create({
+            data: { courseId, userId: instructorId, role: "INSTRUCTOR", status: "ACTIVE" },
+          });
+        } else if (existingEnrollment.role === "INSTRUCTOR") {
+          await transaction.enrollment.update({
+            where: { courseId_userId: { courseId, userId: instructorId } },
+            data: { status: "ACTIVE" },
+          });
+        }
+      }
+
+      const stillAssigned = await transaction.moduleInstructor.findMany({
+        where: { module: { courseId } },
+        select: { instructorId: true },
+      });
+      const stillAssignedIds = new Set(stillAssigned.map((r) => r.instructorId));
+      const removed = before.filter((id) => !after.includes(id) && !stillAssignedIds.has(id));
+      if (removed.length > 0) {
+        await transaction.enrollment.updateMany({
+          where: { courseId, userId: { in: removed }, role: "INSTRUCTOR" },
+          data: { status: "INACTIVE" },
+        });
+      }
+
+      const lead = await transaction.course.findUnique({ where: { id: courseId }, select: { instructorId: true } });
+      if (!lead?.instructorId && input.instructorIds[0]) {
+        await transaction.course.update({ where: { id: courseId }, data: { instructorId: input.instructorIds[0] } });
       }
 
       await writeAuditEvent(
@@ -804,3 +839,4 @@ export class RegistrarService {
     };
   }
 }
+

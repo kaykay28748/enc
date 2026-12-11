@@ -18,7 +18,7 @@ const instructor: AuthUser = {
   lastLoginAt: null,
 };
 
-function createService(enrollments: { id: string }[] = []) {
+function createService(enrollment: { id: string } | null = null, moduleAssignment: { id: string } | null = null) {
   const prisma = {
     course: {
       findUnique: vi.fn().mockResolvedValue({
@@ -26,8 +26,14 @@ function createService(enrollments: { id: string }[] = []) {
         code: "ENC-101",
         title: "Leadership",
         instructorId: "33333333-3333-4333-8333-333333333333",
-        enrollments,
+        archivedAt: null,
       }),
+    },
+    enrollment: {
+      findFirst: vi.fn().mockResolvedValue(enrollment),
+    },
+    moduleInstructor: {
+      findFirst: vi.fn().mockResolvedValue(moduleAssignment),
     },
   };
 
@@ -36,7 +42,7 @@ function createService(enrollments: { id: string }[] = []) {
 
 describe("CourseAccessService", () => {
   it("allows an active co-instructor to access course teaching tools", async () => {
-    const service = createService([{ id: "44444444-4444-4444-8444-444444444444" }]);
+    const service = createService({ id: "44444444-4444-4444-8444-444444444444" });
 
     await expect(service.assertCanManage(instructor, courseId)).resolves.toMatchObject({
       id: courseId,
@@ -44,8 +50,13 @@ describe("CourseAccessService", () => {
     });
   });
 
+  it("allows a registrar-assigned module instructor to access course teaching tools", async () => {
+    const service = createService(null, { id: "55555555-5555-4555-8555-555555555555" });
+    await expect(service.assertCanManage(instructor, courseId)).resolves.toMatchObject({ id: courseId });
+  });
+
   it("does not allow instructors to change official enrollments", async () => {
-    const service = createService([{ id: "44444444-4444-4444-8444-444444444444" }]);
+    const service = createService({ id: "44444444-4444-4444-8444-444444444444" });
 
     await expect(service.assertCanManageEnrollments(instructor, courseId)).rejects.toBeInstanceOf(
       ForbiddenException,

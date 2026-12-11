@@ -501,6 +501,17 @@ export function updateCourse(courseId: string, input: UpdateCourseInput): Promis
   );
 }
 
+export function updateCourseDescription(courseId: string, description: string | null): Promise<Course> {
+  return request(
+    `/api/v1/courses/${courseId}/description`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ description }),
+    },
+    courseSchema,
+  );
+}
+
 export function archiveCourse(courseId: string): Promise<Course> {
   return request(`/api/v1/courses/${courseId}/archive`, { method: "POST" }, courseSchema);
 }

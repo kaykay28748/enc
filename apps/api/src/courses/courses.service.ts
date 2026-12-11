@@ -1,12 +1,13 @@
-import {
+﻿import {
   type AuthUser,
   type Course,
   type CourseList,
   type CourseListQuery,
   type CreateCourseInput,
+  type UpdateCourseDescriptionInput,
+  type UpdateCourseInput,
   hasPermission,
   normalizeSystemRole,
-  type UpdateCourseInput,
 } from "@enc/contracts";
 import {
   BadRequestException,
@@ -168,6 +169,50 @@ export class CoursesService {
     }
   }
 
+  async updateDescription(actor: AuthUser, courseId: string, input: UpdateCourseDescriptionInput): Promise<Course> {
+    const existing = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true, description: true, archivedAt: true } });
+    if (!existing) throw new NotFoundException("Course not found.");
+    if (existing.archivedAt) throw new ForbiddenException("This course is archived and read-only.");
+    // only assigned instructor (or course manager via access service rules that include instructor assignment) can update description
+    await this.courseAccessLikeManage(actor, courseId);
+
+    return this.prisma.$transaction(async (transaction) => {
+      const course = await transaction.course.update({
+        where: { id: courseId },
+        data: { description: input.description ?? null },
+        include: courseInclude(actor.id),
+      });
+      await writeAuditEvent(transaction, actor.id, "course.description_updated", "Course", course.id, {
+        before: { description: existing.description },
+        after: { description: course.description },
+      });
+      return toCourse(course, actor);
+    });
+  }
+
+  private async courseAccessLikeManage(actor: AuthUser, courseId: string): Promise<void> {
+    const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map((r) => String(normalizeSystemRole(r as any)));
+    const isPrivileged = roles.some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR" || r === "ADMIN");
+    if (isPrivileged) {
+      const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
+      if (!course) throw new NotFoundException("Course not found.");
+      return;
+    }
+    if (!roles.includes("INSTRUCTOR")) throw new ForbiddenException("You can only manage courses assigned to you.");
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        OR: [
+          { instructorId: actor.id },
+          { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
+          { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!course) throw new ForbiddenException("You can only manage courses assigned to you.");
+  }
+
   private visibilityWhere(actor: AuthUser): Prisma.CourseWhereInput {
     const roles = (actor.roles?.length ? actor.roles : [actor.systemRole]).map(normalizeSystemRole);
     if (
@@ -183,12 +228,12 @@ export class CoursesService {
         OR: [
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
-          { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } } },
+          { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
         ],
       };
     }
 
-    return { enrollments: { some: { userId: actor.id, status: "ACTIVE" } } };
+    return { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } } };
   }
 
   private async findEditableCourse(actor: AuthUser, courseId: string) {
@@ -320,3 +365,6 @@ export class CoursesService {
     }
   }
 }
+
+
+

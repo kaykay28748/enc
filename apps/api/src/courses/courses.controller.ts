@@ -6,7 +6,9 @@ import {
   type CreateCourseInput,
   courseListQuerySchema,
   createCourseSchema,
+  type UpdateCourseDescriptionInput,
   type UpdateCourseInput,
+  updateCourseDescriptionSchema,
   updateCourseSchema,
 } from "@enc/contracts";
 import {
@@ -68,6 +70,17 @@ export class CoursesController {
     @Body(new ZodValidationPipe(updateCourseSchema)) input: UpdateCourseInput,
   ): Promise<Course> {
     return this.coursesService.update(actor, id, input);
+  }
+
+  @Patch(":id/description")
+  @RequirePermissions("course:read")
+  @ApiOkResponse({ description: "Updates the course description for an assigned instructor." })
+  updateDescription(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(updateCourseDescriptionSchema)) input: UpdateCourseDescriptionInput,
+  ): Promise<Course> {
+    return this.coursesService.updateDescription(actor, id, input);
   }
 
   @Post(":id/archive")

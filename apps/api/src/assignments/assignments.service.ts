@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   Assignment,
   AssignmentList,
   AuthUser,
@@ -446,6 +446,7 @@ export class AssignmentsService {
         OR: [
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
+          { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
         ],
       },
       select: { id: true },
@@ -522,3 +523,5 @@ export class AssignmentsService {
     });
   }
 }
+
+

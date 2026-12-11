@@ -1,4 +1,4 @@
-import { type AuthUser, type Course, hasPermission, normalizeSystemRole } from "@enc/contracts";
+﻿import { type AuthUser, type Course, hasPermission, normalizeSystemRole } from "@enc/contracts";
 import type { Prisma } from "@prisma/client";
 
 export function courseInclude(userId: string) {
@@ -22,6 +22,11 @@ export function courseInclude(userId: string) {
       select: { role: true },
       take: 1,
     },
+    modules: {
+      where: { moduleInstructors: { some: { instructorId: userId } } },
+      select: { id: true },
+      take: 1,
+    },
   } satisfies Prisma.CourseInclude;
 }
 
@@ -33,7 +38,8 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
   const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
   const isCourseInstructor =
     course.instructorId === actor.id ||
-    course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR");
+    course.enrollments.some((enrollment) => enrollment.role === "INSTRUCTOR") ||
+    course.modules.length > 0;
   const isAdminLike =
     hasPermission(roles, "course:manage") ||
     roles.map(normalizeSystemRole).some((r) => r === "SYSTEM_ADMIN" || r === "ACADEMIC_REGISTRAR");
@@ -100,3 +106,5 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     updatedAt: course.updatedAt.toISOString(),
   };
 }
+
+

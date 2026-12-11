@@ -111,6 +111,7 @@ function courseRecord(overrides: Record<string, unknown> = {}) {
       enrollments: 0,
     },
     enrollments: [],
+    modules: [],
     ...overrides,
   };
 }
@@ -130,6 +131,7 @@ describe("CoursesService", () => {
             some: {
               userId: student.id,
               status: "ACTIVE",
+              role: "STUDENT",
             },
           },
         },
@@ -175,11 +177,13 @@ describe("CoursesService", () => {
               },
             },
             {
-              enrollments: {
+              modules: {
                 some: {
-                  userId: instructor.id,
-                  status: "ACTIVE",
-                  role: "STUDENT",
+                  moduleInstructors: {
+                    some: {
+                      instructorId: instructor.id,
+                    },
+                  },
                 },
               },
             },

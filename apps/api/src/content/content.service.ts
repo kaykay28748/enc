@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   AddQuestionBankQuestionsInput,
   Assessment,
   AssessmentAttempt,
@@ -1143,6 +1143,7 @@ export class ContentService {
         OR: [
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE" } } },
+          { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
         ],
       },
       select: { id: true },
@@ -1162,6 +1163,7 @@ export class ContentService {
         OR: [
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
+          { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
         ],
       },
       select: { id: true },
@@ -1557,3 +1559,5 @@ export class ContentService {
     }
   }
 }
+
+

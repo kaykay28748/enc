@@ -534,6 +534,11 @@ export const registrarCourseCreateSchema = courseInputSchema.omit({ termId: true
   trainingPeriod: termInputSchema,
 });
 
+export const updateCourseDescriptionSchema = z.object({
+  description: courseDescriptionSchema,
+});
+export type UpdateCourseDescriptionInput = z.infer<typeof updateCourseDescriptionSchema>;
+
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
 export type RegistrarCourseCreateInput = z.infer<typeof registrarCourseCreateSchema>;

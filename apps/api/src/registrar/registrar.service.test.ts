@@ -27,12 +27,19 @@ function makeService() {
   const transaction = {
     user: { create: vi.fn() },
     term: { create: vi.fn() },
-    course: { create: vi.fn() },
+    course: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn().mockResolvedValue({ instructorId: null }) },
     module: { findFirst: vi.fn(), create: vi.fn() },
     moduleInstructor: {
       findMany: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
+    enrollment: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({}),
+      update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      upsert: vi.fn().mockResolvedValue({}),
     },
     examSchedule: {
       findUnique: vi.fn(),

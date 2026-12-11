@@ -1,36 +1,51 @@
-import { useQuery } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookOpen,
   ClipboardCheck,
   ClipboardList,
+  FileText,
   GraduationCap,
+  LayoutDashboard,
+  LibraryBig,
   LoaderCircle,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { CourseAssessmentsManager } from "../components/assessments/CourseAssessmentsManager";
+import { QuestionBankManager } from "../components/assessments/QuestionBankManager";
 import { CourseAssignmentsManager } from "../components/assignments/CourseAssignmentsManager";
 import { CourseGradebook } from "../components/assignments/CourseGradebook";
 import { StudentGrades } from "../components/assignments/StudentGrades";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
 import { SectionManager } from "../components/sections/SectionManager";
-import { fetchCourse } from "../lib/api";
+import { fetchAssessments, fetchAssignments, fetchCourse, fetchGradebook, fetchModules, updateCourseDescription } from "../lib/api";
 import { formatDateRange } from "../lib/dates";
 
-type CourseTab = "syllabus" | "assignments" | "assessments" | "gradebook" | "roster";
+type CourseTab = "overview" | "info" | "materials" | "assignments" | "assessments" | "question-bank" | "gradebook" | "roster";
 
 export function CourseDetail() {
   const { courseId } = useParams();
   const { data: user } = useCurrentUser();
-  const [tab, setTab] = useState<CourseTab>("syllabus");
+  const qc = useQueryClient();
+  const [tab, setTab] = useState<CourseTab>("overview");
   const course = useQuery({
     queryKey: ["courses", courseId],
     queryFn: () => fetchCourse(courseId ?? ""),
     enabled: Boolean(courseId),
+  });
+  const modules = useQuery({ queryKey: ["modules", courseId], queryFn: () => fetchModules(courseId ?? ""), enabled: Boolean(courseId) });
+  const assignments = useQuery({ queryKey: ["assignments", courseId], queryFn: () => fetchAssignments(courseId ?? ""), enabled: Boolean(courseId) });
+  const assessments = useQuery({ queryKey: ["assessments", courseId], queryFn: () => fetchAssessments(courseId ?? ""), enabled: Boolean(courseId) });
+  const gradebook = useQuery({ queryKey: ["gradebook", courseId], queryFn: () => fetchGradebook(courseId ?? ""), enabled: Boolean(courseId) && (course.data?.access.canManageCourse || course.data?.access.canReadGrades || user?.systemRole === "STUDENT") });
+  const [desc, setDesc] = useState("");
+  useEffect(() => { setDesc(course.data?.description ?? ""); }, [course.data?.description]);
+  const saveDesc = useMutation({
+    mutationFn: () => updateCourseDescription(courseId ?? "", desc.trim() || null),
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["courses", courseId] }); },
   });
 
   if (!courseId) {
@@ -78,17 +93,17 @@ export function CourseDetail() {
 
   const item = course.data;
   const isStudent = user?.systemRole === "STUDENT";
+  const canManage = item.access.canManageCourse;
+  const canSeeRoster = item.access.canManageCourse || item.access.canViewRoster;
   const tabs: Array<{ id: CourseTab; label: string; icon: typeof BookOpen; show: boolean }> = [
-    { id: "syllabus", label: "Syllabus & lessons", icon: BookOpen, show: true },
+    { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
+    { id: "info", label: "Course information", icon: FileText, show: true },
+    { id: "materials", label: "Learning materials", icon: BookOpen, show: true },
     { id: "assignments", label: "Assignments", icon: ClipboardList, show: true },
     { id: "assessments", label: "Tests & quizzes", icon: ClipboardCheck, show: true },
+    { id: "question-bank", label: "Question bank", icon: LibraryBig, show: canManage },
     { id: "gradebook", label: "Gradebook", icon: GraduationCap, show: true },
-    {
-      id: "roster",
-      label: "Roster & sections",
-      icon: Users,
-      show: item.access.canManageCourse || item.access.canViewRoster,
-    },
+    { id: "roster", label: "Student roster", icon: Users, show: canSeeRoster },
   ];
 
   return (
@@ -199,60 +214,136 @@ export function CourseDetail() {
         </nav>
       </div>
 
-      {tab === "syllabus" ? (
-        <CourseContentManager courseId={courseId} canManage={item.access.canManageCourse} />
+      {tab === "overview" ? (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "Published materials", value: (modules.data?.items ?? []).reduce((n, m) => n + m.lessons.filter((l) => l.status === "PUBLISHED").length, 0) },
+              { label: "Active assignments", value: (assignments.data?.items ?? []).filter((a) => !!a.dueAt).length },
+              { label: "Tests & quizzes", value: (assessments.data?.items ?? []).length },
+              { label: "Pending grading", value: (gradebook.data?.items ?? []).reduce((n, g) => n, 0) },
+            ].map((c) => (
+              <div key={c.label} className="panel-surface p-4">
+                <p className="text-xs font-medium tracking-wide text-navy-500 uppercase">{c.label}</p>
+                <p className="mt-2 text-2xl font-semibold text-navy-900 tabular-nums">{c.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="panel-surface p-5">
+              <h3 className="text-base font-semibold text-navy-900">Course information</h3>
+              <p className="mt-2 text-sm text-navy-600 whitespace-pre-wrap">{item.description || "No course description has been added yet."}</p>
+              {canManage ? <button type="button" onClick={() => setTab("info")} className="mt-3 text-sm font-medium text-navy-800 underline">Edit course information</button> : null}
+            </section>
+            <section className="panel-surface p-5">
+              <h3 className="text-base font-semibold text-navy-900">Recent published materials</h3>
+              <ul className="mt-3 space-y-2 text-sm text-navy-700">
+                {(modules.data?.items ?? []).flatMap((m) => m.lessons.filter((l) => l.status === "PUBLISHED").map((l) => ({ ...l, moduleTitle: m.title }))).slice(0, 5).map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-3 border-b border-navy-100 pb-2 last:border-0">
+                    <span className="min-w-0 truncate"><span className="text-navy-500">{l.moduleTitle}:</span> {l.title}</span>
+                    <span className="shrink-0 text-xs text-navy-500">{"Lesson"}</span>
+                  </li>
+                ))}
+                {(modules.data?.items ?? []).every((m) => m.lessons.every((l) => l.status !== "PUBLISHED")) ? <li className="text-navy-500">No published materials yet.</li> : null}
+              </ul>
+            </section>
+          </div>
+          <section className="panel-surface p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-base font-semibold text-navy-900">Upcoming deadlines</h3>
+              <div className="flex gap-2 text-sm">
+                <button type="button" onClick={() => setTab("assignments")} className="text-navy-700 underline">Assignments</button>
+                <button type="button" onClick={() => setTab("assessments")} className="text-navy-700 underline">Tests & quizzes</button>
+              </div>
+            </div>
+            <ul className="mt-3 space-y-2 text-sm">
+              {[...(assignments.data?.items ?? []).filter((a) => a.dueAt).map((a) => ({ id: a.id, label: a.title, kind: "Assignment", dueAt: a.dueAt! })),
+                ...(assessments.data?.items ?? []).filter((a) => a.dueAt).map((a) => ({ id: a.id, label: a.title, kind: "Assessment", dueAt: a.dueAt! }))]
+                .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
+                .slice(0, 6)
+                .map((d) => (
+                  <li key={`${d.kind}-${d.id}`} className="flex items-center justify-between gap-3 border-b border-navy-100 pb-2 last:border-0">
+                    <span className="min-w-0 truncate"><span className="text-navy-500">{d.kind}:</span> {d.label}</span>
+                    <span className="shrink-0 text-xs text-navy-600 tabular-nums">{new Date(d.dueAt).toLocaleString()}</span>
+                  </li>
+                ))}
+              {(assignments.data?.items ?? []).every((a) => !a.dueAt) && (assessments.data?.items ?? []).every((a) => !a.dueAt) ? <li className="text-navy-500">No upcoming deadlines.</li> : null}
+            </ul>
+          </section>
+        </div>
+      ) : null}
+
+      {tab === "info" ? (
+        <section className="panel-surface p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-semibold tracking-tight text-navy-900">Course information</h3>
+              <p className="mt-1 text-sm text-navy-600">Academic description and learning context for enrolled students. Official course code/title/term are managed by the Registrar.</p>
+            </div>
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Course code</dt><dd className="mt-1 font-mono text-navy-900">{item.code}</dd></div>
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Official title</dt><dd className="mt-1 text-navy-900">{item.title}</dd></div>
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Academic term</dt><dd className="mt-1 text-navy-900">{item.term.name}</dd></div>
+          </dl>
+          <div className="mt-5">
+            <label htmlFor="course-desc" className="block text-sm font-medium text-navy-800">Course description / syllabus</label>
+            <textarea id="course-desc" value={desc} onChange={(e) => setDesc(e.target.value)} disabled={!canManage} rows={10} className="mt-2 w-full rounded-md border border-navy-200 px-3 py-2 text-sm text-navy-900 disabled:bg-navy-50" placeholder="Describe the purpose, learning outcomes, outline/syllabus, and expectations for this course." />
+            {canManage ? (
+              <div className="mt-3 flex items-center gap-3">
+                <button type="button" onClick={() => saveDesc.mutate()} disabled={saveDesc.isPending} className="inline-flex min-h-10 items-center rounded-md bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-60">{saveDesc.isPending ? "Saving..." : "Save course information"}</button>
+                {saveDesc.isSuccess ? <span className="text-sm text-emerald-700">Saved.</span> : null}
+                {saveDesc.isError ? <span className="text-sm text-red-700">{saveDesc.error instanceof Error ? saveDesc.error.message : "Could not save."}</span> : null}
+              </div>
+            ) : <p className="mt-2 text-xs text-navy-500">Only the assigned instructor can edit the course description.</p>}
+          </div>
+        </section>
+      ) : null}
+
+      {tab === "materials" ? (
+        <CourseContentManager courseId={courseId} canManage={canManage} />
       ) : null}
 
       {tab === "assignments" ? (
         <div className="space-y-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-semibold tracking-tight text-navy-900">Assignments</h3>
-              <p className="mt-1 text-sm text-navy-600">
-                Course work, submissions, and grading for this cohort.
-              </p>
-            </div>
+          <div>
+            <h3 className="text-lg font-semibold tracking-tight text-navy-900">Assignments</h3>
+            <p className="mt-1 text-sm text-navy-600">Course work, submissions, and grading for this cohort.</p>
           </div>
-          <CourseAssignmentsManager
-            courseId={courseId}
-            canManage={item.access.canManageCourse}
-            isStudent={isStudent}
-          />
+          <CourseAssignmentsManager courseId={courseId} canManage={canManage} isStudent={isStudent} />
         </div>
       ) : null}
 
       {tab === "assessments" ? (
-        <CourseAssessmentsManager
-          courseId={courseId}
-          canManage={item.access.canManageCourse}
-          isStudent={isStudent}
-        />
+        <CourseAssessmentsManager courseId={courseId} canManage={canManage || item.access.canOverseeAssessments} isStudent={isStudent} />
+      ) : null}
+
+      {tab === "question-bank" && canManage ? (
+        <QuestionBankManager courseId={courseId} onClose={() => setTab("assessments")} />
       ) : null}
 
       {tab === "gradebook" ? (
         isStudent ? (
           <StudentGrades courseId={courseId} />
-        ) : item.access.canManageCourse ? (
+        ) : canManage || item.access.canReadGrades ? (
           <CourseGradebook courseId={courseId} />
         ) : (
-          <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">
-            Gradebook management is available to course instructors and administrators.
-          </div>
+          <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">Gradebook is available to course instructors and authorized staff.</div>
         )
       ) : null}
 
       {tab === "roster" ? (
         <div className="space-y-6">
-          {item.access.canManageCourse ? <SectionManager courseId={courseId} /> : null}
-          {item.access.canViewRoster ? (
+          {item.access.canManageEnrollments ? <SectionManager courseId={courseId} /> : null}
+          {canSeeRoster ? (
             <EnrollmentManager courseId={courseId} readOnly={!item.access.canManageEnrollments} />
           ) : (
-            <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">
-              Roster access is restricted.
-            </div>
+            <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">Roster access is restricted.</div>
           )}
         </div>
       ) : null}
     </div>
   );
 }
+
+

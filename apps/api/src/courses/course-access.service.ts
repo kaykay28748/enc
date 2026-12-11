@@ -1,4 +1,4 @@
-import { hasPermission, type AuthUser } from "@enc/contracts";
+﻿import { hasPermission, type AuthUser } from "@enc/contracts";
 import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 
@@ -16,45 +16,21 @@ export class CourseAccessService {
   async assertCanManage(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: {
-        id: true,
-        code: true,
-        title: true,
-        instructorId: true,
-        archivedAt: true,
-        enrollments: {
-          where: {
-            userId: actor.id,
-            status: "ACTIVE",
-            role: "INSTRUCTOR",
-          },
-          select: { id: true },
-          take: 1,
-        },
-      },
+      select: { id: true, code: true, title: true, instructorId: true, archivedAt: true },
     });
-
-    if (!course) {
-      throw new NotFoundException("Course not found.");
-    }
-
-    if (course.archivedAt) {
-      throw new ForbiddenException("This course is archived and read-only.");
-    }
+    if (!course) throw new NotFoundException("Course not found.");
+    if (course.archivedAt) throw new ForbiddenException("This course is archived and read-only.");
 
     const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
     const isPrivileged = hasPermission(roles, "course:manage") || roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN") || roles.includes("ACADEMIC_REGISTRAR");
-    if (isPrivileged) {
-      const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
-      return manageableCourse;
-    }
+    if (isPrivileged) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
 
-    if (
-      (roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") &&
-      (course.instructorId === actor.id || course.enrollments.length > 0)
-    ) {
-      const { enrollments: _enrollments, archivedAt: _archivedAt, ...manageableCourse } = course;
-      return manageableCourse;
+    if (roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") {
+      if (course.instructorId === actor.id) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      const assigned = await this.prisma.enrollment.findFirst({ where: { courseId, userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" }, select: { id: true } });
+      if (assigned) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      const moduleAssigned = await (this.prisma as any).moduleInstructor.findFirst({ where: { instructorId: actor.id, module: { courseId } }, select: { id: true } });
+      if (moduleAssigned) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
     throw new ForbiddenException("You can only manage courses assigned to you.");
@@ -66,21 +42,15 @@ export class CourseAccessService {
     if (!canManageEnrollments) {
       throw new ForbiddenException("Only authorized registrar/admin roles can change official course enrollments.");
     }
-
     return this.assertCanManage(actor, courseId);
   }
 
-  async assertCanOverseeAssessments(
-    actor: AuthUser,
-    courseId: string,
-  ): Promise<ManageableCourse> {
+  async assertCanOverseeAssessments(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
     const roles = this.actorRoles(actor);
     if (!hasPermission(roles, "assessment:manage")) {
       throw new ForbiddenException("You cannot manage assessments for this course.");
     }
-    if (this.hasGlobalExamOversight(roles)) {
-      return this.loadCourse(courseId, true);
-    }
+    if (this.hasGlobalExamOversight(roles)) return this.loadCourse(courseId, true);
     return this.assertCanManage(actor, courseId);
   }
 
@@ -97,9 +67,7 @@ export class CourseAccessService {
     if (!hasPermission(roles, "grade:read")) {
       throw new ForbiddenException("You cannot read grades for this course.");
     }
-    if (this.hasGlobalGradeOversight(roles)) {
-      return this.loadCourse(courseId, false);
-    }
+    if (this.hasGlobalGradeOversight(roles)) return this.loadCourse(courseId, false);
     return this.assertCanManage(actor, courseId);
   }
 
@@ -108,9 +76,7 @@ export class CourseAccessService {
     if (!hasPermission(roles, "grade:manage")) {
       throw new ForbiddenException("You cannot manage grades for this course.");
     }
-    if (this.hasGlobalGradeOversight(roles)) {
-      return this.loadCourse(courseId, true);
-    }
+    if (this.hasGlobalGradeOversight(roles)) return this.loadCourse(courseId, true);
     return this.assertCanManage(actor, courseId);
   }
 
@@ -125,35 +91,25 @@ export class CourseAccessService {
   async assertCanAccess(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: {
-        id: true,
-        code: true,
-        title: true,
-        instructorId: true,
-        enrollments: {
-          where: { userId: actor.id, status: "ACTIVE" },
-          select: { id: true, role: true },
-          take: 1,
-        },
-      },
+      select: { id: true, code: true, title: true, instructorId: true },
     });
-
-    if (!course) {
-      throw new NotFoundException("Course not found.");
-    }
+    if (!course) throw new NotFoundException("Course not found.");
 
     const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
     const canReadAny = hasPermission(roles, "course:read") && (roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN") || roles.includes("ACADEMIC_REGISTRAR") || roles.includes("EXAM_OFFICER") || roles.includes("COMMAND_VIEWER"));
-    if (canReadAny) {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+    if (canReadAny) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+
+    if (roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") {
+      if (course.instructorId === actor.id) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      const enrollment = await this.prisma.enrollment.findFirst({ where: { courseId, userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" }, select: { id: true } });
+      if (enrollment) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+      const moduleAssigned = await (this.prisma as any).moduleInstructor.findFirst({ where: { instructorId: actor.id, module: { courseId } }, select: { id: true } });
+      if (moduleAssigned) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
-    if ((roles.includes("INSTRUCTOR") || actor.systemRole === "INSTRUCTOR") && (course.instructorId === actor.id || course.enrollments.length > 0)) {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
-    }
-
-    if ((roles.includes("STUDENT") || actor.systemRole === "STUDENT") && course.enrollments.length > 0) {
-      return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
+    if (roles.includes("STUDENT") || actor.systemRole === "STUDENT") {
+      const enrollment = await this.prisma.enrollment.findFirst({ where: { courseId, userId: actor.id, status: "ACTIVE", role: "STUDENT" }, select: { id: true } });
+      if (enrollment) return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
     }
 
     throw new NotFoundException("Course not found.");
@@ -164,11 +120,7 @@ export class CourseAccessService {
   }
 
   private hasGlobalExamOversight(roles: AuthUser["roles"]): boolean {
-    return (
-      roles.includes("EXAM_OFFICER") ||
-      roles.includes("ADMIN") ||
-      roles.includes("SYSTEM_ADMIN")
-    );
+    return roles.includes("EXAM_OFFICER") || roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN");
   }
 
   private hasGlobalGradeOversight(roles: AuthUser["roles"]): boolean {
@@ -180,18 +132,9 @@ export class CourseAccessService {
       where: { id: courseId },
       select: { id: true, code: true, title: true, instructorId: true, archivedAt: true },
     });
-    if (!course) {
-      throw new NotFoundException("Course not found.");
-    }
-    if (activeOnly && course.archivedAt) {
-      throw new ForbiddenException("This course is archived and read-only.");
-    }
-    return {
-      id: course.id,
-      code: course.code,
-      title: course.title,
-      instructorId: course.instructorId,
-    };
+    if (!course) throw new NotFoundException("Course not found.");
+    if (activeOnly && course.archivedAt) throw new ForbiddenException("This course is archived and read-only.");
+    return { id: course.id, code: course.code, title: course.title, instructorId: course.instructorId };
   }
 
   async assertCanSubmit(actor: AuthUser, courseId: string): Promise<void> {
