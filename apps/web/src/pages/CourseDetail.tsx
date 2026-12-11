@@ -326,7 +326,7 @@ export function CourseDetail() {
         isStudent ? (
           <StudentGrades courseId={courseId} />
         ) : canManage || item.access.canReadGrades ? (
-          <CourseGradebook courseId={courseId} />
+          <CourseGradebook courseId={courseId} canSubmitResults={canManage} canOverride={user?.permissions?.includes("grade:override") ?? false} />
         ) : (
           <div className="panel-surface px-5 py-10 text-center text-sm text-navy-600">Gradebook is available to course instructors and authorized staff.</div>
         )

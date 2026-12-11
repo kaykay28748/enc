@@ -126,6 +126,9 @@ export class CoursesService {
   }
 
   async update(actor: AuthUser, courseId: string, input: UpdateCourseInput): Promise<Course> {
+    if (actor.systemRole === "INSTRUCTOR") {
+      throw new ForbiddenException("Instructors cannot edit protected course metadata.");
+    }
     const existing = await this.findEditableCourse(actor, courseId);
     await this.assertTermExists(input.termId);
     const instructorId = await this.resolveInstructorForUpdate(actor, existing, input.instructorId);

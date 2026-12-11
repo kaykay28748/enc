@@ -6,6 +6,7 @@ import { SystemAdminDashboard } from "./SystemAdminDashboard";
 import {
   fetchAssessments,
   fetchAssignments,
+  fetchSubmissions,
   fetchCourses,
   fetchEnrollmentSummary,
   fetchHealth,
@@ -171,9 +172,26 @@ export function Dashboard() {
         return new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
       };
 
+      const publishedAssessments = results.flatMap((r) =>
+        (r.assessments ?? []).filter((a) => a.status === "PUBLISHED").map((a) => ({ ...a, courseCode: r.course.code, courseId: r.course.id })),
+      );
+
+      let pendingGrading = 0;
+      if (isInstructor) {
+        const checks = await Promise.all(
+          results.flatMap((r) => (r.assignments ?? []).slice(0, 4).map(async (a) => {
+            const subs = await fetchSubmissions(r.course.id, a.id).catch(() => ({ items: [] as Array<{ status?: string }> }));
+            return (subs.items ?? []).filter((s: any) => s.status === "SUBMITTED").length;
+          })),
+        );
+        pendingGrading = checks.reduce((n: number, v: number) => n + v, 0);
+      }
+
       return {
         assignments: assignmentItems.sort(byDue).slice(0, 6),
         assessments: assessmentItems.sort(byDue).slice(0, 6),
+        activeQuizzes: publishedAssessments.length,
+        pendingGrading,
       };
     },
   });
@@ -226,11 +244,17 @@ export function Dashboard() {
               { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
               { label: "System", value: systemStatus.label, valueClass: systemStatus.valueClass, dot: systemStatus.dot as string | null },
             ]
-        : [
-            { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-            { label: "Assignments due", value: upcoming.data ? String(upcoming.data.assignments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
-            { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
-          ];
+        : isInstructor
+          ? [
+              { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "Pending grading", value: upcoming.data ? String(upcoming.data.pendingGrading ?? 0) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "Active quizzes", value: upcoming.data ? String(upcoming.data.activeQuizzes ?? 0) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            ]
+          : [
+              { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "Assignments due", value: upcoming.data ? String(upcoming.data.assignments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+            ];
 
   const workItems = [
     ...(upcoming.data?.assessments ?? []).map((item) => ({ ...item, kind: "Assessment" as const })),
