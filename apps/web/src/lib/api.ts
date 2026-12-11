@@ -28,11 +28,13 @@ import {
   type ReplaceModuleInstructorsInput,
   type CreateExamScheduleInput,
   type ExamOfficerSummary,
+  type ExamOfficerReports,
   type ExamOfficerAssessmentList,
   type ReviewAssessmentInput,
   type OverrideGradeInput,
   registrarSummarySchema,
   examOfficerSummarySchema,
+  examOfficerReportsSchema,
   examOfficerAssessmentListSchema,
   reviewAssessmentSchema,
   overrideGradeSchema,
@@ -1094,6 +1096,20 @@ export function overrideGrade(
     { method: "PUT", body: JSON.stringify(input) },
   );
 }
+
+// ─── Exam Officer reports ───────────────────────────────────────────────────
+
+export function fetchExamOfficerReports(termId?: string): Promise<ExamOfficerReports> {
+  const suffix = termId ? `?${new URLSearchParams({ termId }).toString()}` : "";
+  return request(
+    `/api/v1/exam-officer/reports${suffix}`,
+    { method: "GET" },
+    examOfficerReportsSchema,
+  );
+}
+
+// ─── Exam Officer result submissions / corrections / audit ─────────────────
+
 export function fetchExamOfficerResultSubmissions(status = "ALL") {
   return request(`/api/v1/exam-officer/result-submissions?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any);
 }
@@ -1113,7 +1129,7 @@ export function adjustExamOfficerResultRecord(id: string, recordId: string, inpu
   return request(`/api/v1/exam-officer/result-submissions/${id}/records/${recordId}/adjust`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any);
 }
 export function fetchExamOfficerCorrections(status = "PENDING") { return request(`/api/v1/exam-officer/corrections?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
-export function reviewExamOfficerCorrection(id: string, input: { decision: "APPROVE"|"REJECT"; note?: string }) { return request(`/api/v1/exam-officer/corrections/${id}/review`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any); }
+export function reviewExamOfficerCorrection(id: string, input: { decision: "APPROVE" | "REJECT"; note?: string }) { return request(`/api/v1/exam-officer/corrections/${id}/review`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any); }
 export function fetchExamOfficerAudit() { return request(`/api/v1/exam-officer/audit`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
 export function fetchCourseResultSubmission(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission`, { method: "GET" }, z.any() as any); }
 export function submitCourseResults(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission/submit`, { method: "POST" }, z.any() as any); }

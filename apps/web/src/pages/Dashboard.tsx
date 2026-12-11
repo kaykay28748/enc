@@ -1,6 +1,6 @@
 ﻿import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ShieldCheck, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { SystemAdminDashboard } from "./SystemAdminDashboard";
 import {
@@ -271,6 +271,12 @@ export function Dashboard() {
 
   if (isSystemAdmin) {
     return <SystemAdminDashboard />;
+  }
+  if (isRegistrar) {
+    return <Navigate to="/registrar" replace />;
+  }
+  if (isExamOfficer) {
+    return <Navigate to="/exam-officer" replace />;
   }
 
   return (

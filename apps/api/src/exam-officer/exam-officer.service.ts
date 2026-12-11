@@ -2,6 +2,7 @@ import type {
   Assessment,
   ExamOfficerAssessment,
   ExamOfficerAssessmentList,
+  ExamOfficerReports,
   ExamOfficerSummary,
   ExamSchedule,
 } from "@enc/contracts";
@@ -11,6 +12,9 @@ import { writeAuditEvent } from "../common/audit-event.js";
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
 const PASS_MARK = 50; // UG-style baseline; configurable later
+// UG (Legon) grade scale — placeholder until the institution's official
+// policy is confirmed. Keep in sync with `ugGrade()` below.
+const GRADE_ORDER = ["A", "B+", "B", "C+", "C", "D+", "D", "F"] as const;
 
 type AssessmentStatusFilter = "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED" | "ALL";
 
@@ -105,6 +109,139 @@ export class ExamOfficerService {
       resultsAwaitingVerification: resultsAwaitingVerification.map((s: any) => ({ id: s.id, course: s.course, term: s.term, submittedAt: s.submittedAt?.toISOString() ?? null, status: s.status })),
       recentlyApprovedResults: recentlyApprovedResults.map((s: any) => ({ id: s.id, course: s.course, term: s.term, approvedAt: s.approvedAt?.toISOString() ?? null, status: s.status })),
       outstandingCorrections: outstandingCorrections.map((c: any) => ({ id: c.id, course: c.submission.course, term: c.submission.term, studentName: c.student.displayName, requestedAt: c.requestedAt.toISOString(), status: c.status })),
+    };
+  }
+
+  async reports(termId?: string): Promise<ExamOfficerReports> {
+    const where = termId ? { termId } : {};
+
+    const [submissions, term] = await Promise.all([
+      (this.prisma as any).courseResultSubmission.findMany({
+        where,
+        include: {
+          course: { select: { id: true, code: true, title: true } },
+          term: { select: { id: true, name: true } },
+          records: { select: { totalScore: true, finalGrade: true, isComplete: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+      termId
+        ? this.prisma.term.findUnique({ where: { id: termId }, select: { id: true, name: true } })
+        : Promise.resolve(null),
+    ]);
+
+    const byStatus: Record<string, number> = {};
+    const gradeCounts: Record<string, number> = {};
+    let totalStudents = 0;
+    let completeRecords = 0;
+    let incompleteRecords = 0;
+
+    const courseBreakdown = submissions.map((s: any) => {
+      byStatus[s.status] = (byStatus[s.status] ?? 0) + 1;
+      totalStudents += s.records.length;
+
+      const complete = s.records.filter((r: any) => r.isComplete).length;
+      completeRecords += complete;
+      incompleteRecords += s.records.length - complete;
+
+      const scored = s.records.filter((r: any) => r.totalScore !== null);
+      for (const r of scored) {
+        if (r.finalGrade) gradeCounts[r.finalGrade] = (gradeCounts[r.finalGrade] ?? 0) + 1;
+      }
+
+      const averageScore = scored.length
+        ? Number(
+            (
+              scored.reduce((n: number, r: any) => n + Number(r.totalScore), 0) / scored.length
+            ).toFixed(2),
+          )
+        : null;
+
+      const passed = scored.filter((r: any) => r.totalScore >= PASS_MARK).length;
+      const passRate = scored.length ? Number(((passed / scored.length) * 100).toFixed(1)) : null;
+
+      return {
+        courseId: s.courseId,
+        courseCode: s.course.code,
+        courseTitle: s.course.title,
+        termId: s.termId,
+        termName: s.term.name,
+        status: s.status,
+        totalStudents: s.records.length,
+        completeCount: complete,
+        incompleteCount: s.records.length - complete,
+        averageScore,
+        passRate,
+        publishedAt: s.publishedAt?.toISOString() ?? null,
+      };
+    });
+
+    const totalGraded = Object.values(gradeCounts).reduce((a, b) => a + b, 0);
+    const gradeDistribution = GRADE_ORDER.map((grade) => {
+      const count = gradeCounts[grade] ?? 0;
+      return {
+        grade,
+        count,
+        percentage: totalGraded ? Number(((count / totalGraded) * 100).toFixed(1)) : 0,
+      };
+    });
+
+    const outstandingSubmissions = submissions
+      .filter((s: any) =>
+        [
+          "NOT_SUBMITTED",
+          "DRAFT",
+          "SUBMITTED",
+          "RESUBMITTED",
+          "CORRECTION_REQUIRED",
+          "UNDER_REVIEW",
+        ].includes(s.status),
+      )
+      .slice(0, 20)
+      .map((s: any) => ({
+        id: s.id,
+        courseCode: s.course.code,
+        courseTitle: s.course.title,
+        termName: s.term.name,
+        status: s.status,
+        updatedAt: s.updatedAt.toISOString(),
+      }));
+
+    const corrections = await (this.prisma as any).resultCorrectionRequest.findMany({
+      where: { status: "PENDING" },
+      include: {
+        submission: { include: { course: { select: { code: true } } } },
+        student: { select: { displayName: true } },
+      },
+      orderBy: { requestedAt: "desc" },
+      take: 10,
+    });
+
+    return {
+      generatedAt: new Date().toISOString(),
+      filters: {
+        termId: term?.id ?? null,
+        termName: term?.name ?? null,
+      },
+      summary: {
+        totalSubmissions: submissions.length,
+        byStatus: byStatus as any,
+        totalStudents,
+        completeRecords,
+        incompleteRecords,
+        publishedCount: byStatus["PUBLISHED"] ?? 0,
+        pendingCorrections: corrections.length,
+      },
+      gradeDistribution,
+      courseBreakdown,
+      outstandingSubmissions,
+      recentCorrections: corrections.map((c: any) => ({
+        id: c.id,
+        studentName: c.student.displayName,
+        courseCode: c.submission.course.code,
+        status: c.status,
+        requestedAt: c.requestedAt.toISOString(),
+      })),
     };
   }
 

@@ -2,6 +2,7 @@ import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  BarChart3,
   BookOpen,
   CalendarClock,
   ClipboardCheck,
@@ -149,7 +150,7 @@ const examOfficerNavigation = [
   { label: "Final Grade Management", to: "/exam-officer/final-grades", icon: GraduationCap, permission: "results:verify" as const, wrap: true },
   { label: "Correction Requests", to: "/exam-officer/corrections", icon: FileWarning, permission: "results:verify" as const, wrap: true },
   { label: "Results Verification & Approval", to: "/exam-officer/results-approval", icon: ShieldCheck, permission: "results:approve" as const, wrap: true },
-  { label: "Examination Reports", to: "/exam-officer/reports", icon: BookOpen, permission: "results:read" as const },
+  { label: "Examination Reports", to: "/exam-officer/reports", icon: BarChart3, permission: "results:read" as const },
   { label: "Audit Trail", to: "/exam-officer/audit", icon: Activity, permission: "audit:read" as const },
 ] as const;
 

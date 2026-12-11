@@ -1,4 +1,4 @@
-﻿import { adjustFinalGradeSchema, reopenResultsSchema, returnResultsSchema, reviewCorrectionRequestSchema, verifyResultsSchema, type AdjustFinalGradeInput, type AuthUser, type ExamOfficerAssessmentList, type ExamOfficerSummary, type ReopenResultsInput, type ReturnResultsInput, type ReviewCorrectionRequestInput, type VerifyResultsInput } from "@enc/contracts";
+﻿import { adjustFinalGradeSchema, reopenResultsSchema, returnResultsSchema, reviewCorrectionRequestSchema, verifyResultsSchema, type AdjustFinalGradeInput, type AuthUser, type ExamOfficerAssessmentList, type ExamOfficerReports, type ExamOfficerSummary, type ReopenResultsInput, type ReturnResultsInput, type ReviewCorrectionRequestInput, type VerifyResultsInput } from "@enc/contracts";
 import { BadRequestException, Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
@@ -22,6 +22,15 @@ export class ExamOfficerController {
   @ApiOkResponse({ description: "Returns assessment approval and exam scheduling workload." })
   summary(@CurrentUser() _actor: AuthUser): Promise<ExamOfficerSummary> {
     return this.examOfficerService.summary();
+  }
+
+  @Get("reports")
+  @RequirePermissions("results:read")
+  @ApiOkResponse({ description: "Returns exam officer reporting aggregates." })
+  reports(@Query("termId") termId?: string): Promise<ExamOfficerReports> {
+    const parsed = termId ? z.string().uuid().safeParse(termId) : null;
+    if (parsed && !parsed.success) throw new BadRequestException("Invalid termId.");
+    return this.examOfficerService.reports(parsed?.success ? parsed.data : undefined);
   }
 
   @Get("assessments")
