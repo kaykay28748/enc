@@ -155,15 +155,7 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "results:correct",
     "audit:read",
   ],
-  COMMAND_VIEWER: [
-    "cohort:read",
-    "course:read",
-    "assessment:read",
-    "grade:read",
-    "exam:read",
-    "results:read",
-    "audit:read",
-  ],
+
   INSTRUCTOR: [
     "course:read",
     "content:read",
@@ -294,7 +286,6 @@ export const adminAssignableRoleSchema = z.enum([
   "SYSTEM_ADMIN",
   "ACADEMIC_REGISTRAR",
   "EXAM_OFFICER",
-  "COMMAND_VIEWER",
   "INSTRUCTOR",
   "STUDENT",
 ]);

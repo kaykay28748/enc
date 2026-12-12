@@ -1,4 +1,4 @@
-﻿import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ShieldCheck, Users } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
@@ -59,7 +59,6 @@ export function Dashboard() {
       | "SYSTEM_ADMIN"
       | "ACADEMIC_REGISTRAR"
       | "EXAM_OFFICER"
-      | "COMMAND_VIEWER"
       | "INSTRUCTOR"
       | "STUDENT"
       | "ADMIN"
@@ -74,13 +73,10 @@ export function Dashboard() {
   const isSystemAdmin = hasRole("SYSTEM_ADMIN", "ADMIN");
   const isRegistrar = hasRole("ACADEMIC_REGISTRAR");
   const isExamOfficer = hasRole("EXAM_OFFICER");
-  const isCommandViewer =
-    hasRole("COMMAND_VIEWER") &&
-    !hasRole("INSTRUCTOR", "STUDENT", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN");
   const isInstructor = hasRole("INSTRUCTOR");
   const isStudent =
     hasRole("STUDENT") &&
-    !hasRole("INSTRUCTOR", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN", "COMMAND_VIEWER");
+    !hasRole("INSTRUCTOR", "EXAM_OFFICER", "ACADEMIC_REGISTRAR", "SYSTEM_ADMIN", "ADMIN");
   const isAdmin = isSystemAdmin || isRegistrar;
 
   const health = useQuery({
@@ -111,7 +107,7 @@ export function Dashboard() {
   const terms = useQuery({
     queryKey: ["terms", "dashboard-count"],
     queryFn: () => fetchTerms({ page: 1, pageSize: 1, includeArchived: false }),
-    enabled: isRegistrar || isCommandViewer,
+    enabled: isRegistrar,
   });
 
   const courseItems = courses.data?.items ?? [];
@@ -232,12 +228,6 @@ export function Dashboard() {
           { label: "Courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
           { label: "Active enrollments", value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-", valueClass: "text-navy-900", dot: null as string | null },
         ]
-      : isCommandViewer
-        ? [
-            { label: "Active terms", value: terms.data ? String(terms.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-            { label: "Courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-            { label: "Assessments visible", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
-          ]
         : isExamOfficer
           ? [
               { label: "Courses in scope", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
@@ -274,24 +264,20 @@ export function Dashboard() {
       ? "Course and enrollment coordination"
       : isExamOfficer
         ? "Assessment oversight"
-        : isCommandViewer
-          ? "Command readiness overview"
-          : isInstructor
-            ? "Instruction workspace"
-            : "Next action";
+        : isInstructor
+          ? "Instruction workspace"
+          : "Next action";
   const subhead = isSystemAdmin
     ? "Monitor platform access and account readiness. Academic content and grades remain outside this role."
     : isRegistrar
       ? "Set up terms/courses, manage enrollments, and keep delivery schedules on track."
       : isExamOfficer
         ? "Review assessment activity and grading outcomes across assigned courses."
-        : isCommandViewer
-          ? "Read-only visibility into courses, assessments, and outcomes."
-          : isInstructor
-            ? "Manage course delivery, assessments, and grading from your assigned courses."
-            : resumeCourse
-              ? `Continue in ${resumeCourse.title}.`
-              : "Your assigned courses and deadlines will appear here.";
+        : isInstructor
+          ? "Manage course delivery, assessments, and grading from your assigned courses."
+          : resumeCourse
+            ? `Continue in ${resumeCourse.title}.`
+            : "Your assigned courses and deadlines will appear here.";
 
   if (isSystemAdmin) {
     return <SystemAdminDashboard />;
@@ -374,7 +360,7 @@ export function Dashboard() {
           <span aria-hidden="true" className={`size-2 rounded-full ${systemStatus.dot}`} />
           <span className="font-medium">System {systemStatus.label.toLowerCase()}</span>
           {health.isError ? (
-            <span className="text-[#991b1b]/80">· Check that the API is running.</span>
+            <span className="text-[#991b1b]/80">� Check that the API is running.</span>
           ) : null}
         </div>
       ) : null}
@@ -383,8 +369,8 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">{isCommandViewer ? "Assessment schedule" : "Deadlines"}</h2>
-              <p className="mt-1 text-sm text-navy-600">{isCommandViewer ? "Upcoming published assessments across visible courses." : "Upcoming work across assigned courses."}</p>
+              <h2 className="text-base font-semibold text-navy-900">{ "Deadlines"}</h2>
+              <p className="mt-1 text-sm text-navy-600">{"Upcoming work across assigned courses."}</p>
             </div>
             <Link
               to={isRegistrar || isExamOfficer ? "/quizzes" : "/assignments"}
@@ -415,9 +401,9 @@ export function Dashboard() {
             </div>
           ) : workItems.length === 0 ? (
             <div className="px-5 py-10">
-              <p className="text-sm font-medium text-navy-900">{isCommandViewer ? "No assessment schedule on record" : "No deadlines on record"}</p>
+              <p className="text-sm font-medium text-navy-900">{"No deadlines on record"}</p>
               <p className="mt-1 text-sm text-navy-600">
-                {isCommandViewer ? "Published assessment dates will appear here." : "Scheduled assignments and assessments will appear here."}
+                {"Scheduled assignments and assessments will appear here."}
               </p>
             </div>
           ) : (

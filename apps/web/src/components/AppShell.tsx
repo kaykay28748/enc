@@ -39,7 +39,6 @@ const baseNavigation: Array<{
       "SYSTEM_ADMIN",
       "ACADEMIC_REGISTRAR",
       "EXAM_OFFICER",
-      "COMMAND_VIEWER",
       "INSTRUCTOR",
       "STUDENT",
       "ADMIN",
@@ -52,7 +51,6 @@ const baseNavigation: Array<{
     roles: [
       "ACADEMIC_REGISTRAR",
       "EXAM_OFFICER",
-      "COMMAND_VIEWER",
       "INSTRUCTOR",
       "STUDENT",
       "ADMIN",
@@ -74,7 +72,7 @@ const baseNavigation: Array<{
     label: "Gradebook",
     to: "/gradebook",
     icon: GraduationCap,
-    roles: ["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"],
+    roles: ["EXAM_OFFICER", "INSTRUCTOR", "STUDENT"],
   },
   {
     label: "User management",

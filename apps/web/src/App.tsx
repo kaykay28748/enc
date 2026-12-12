@@ -65,7 +65,6 @@ const router = createBrowserRouter([
                 requiredRole={[
                   "ACADEMIC_REGISTRAR",
                   "EXAM_OFFICER",
-                  "COMMAND_VIEWER",
                   "INSTRUCTOR",
                   "STUDENT",
                 ]}
@@ -81,7 +80,6 @@ const router = createBrowserRouter([
                 requiredRole={[
                   "ACADEMIC_REGISTRAR",
                   "EXAM_OFFICER",
-                  "COMMAND_VIEWER",
                   "INSTRUCTOR",
                   "STUDENT",
                 ]}
@@ -112,7 +110,7 @@ const router = createBrowserRouter([
             path: "gradebook",
             element: (
               <RequireRole
-                requiredRole={["EXAM_OFFICER", "COMMAND_VIEWER", "INSTRUCTOR", "STUDENT"]}
+                requiredRole={["EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}
               >
                 <Gradebook />
               </RequireRole>
