@@ -636,7 +636,7 @@ export class ContentService {
           points,
         },
       );
-      return this.toAssessmentDetail(assessment);
+      return this.toAssessmentDetail(assessment, { includeCorrectAnswers: true });
     });
   }
 
@@ -720,7 +720,7 @@ export class ContentService {
           after: { title: input.title, points },
         },
       );
-      return this.toAssessmentDetail(assessment);
+      return this.toAssessmentDetail(assessment, { includeCorrectAnswers: true });
     });
   }
 
@@ -791,7 +791,7 @@ export class ContentService {
       throw new BadRequestException("This assessment is already published.");
     }
     if (existing.status === "PENDING_APPROVAL") {
-      return this.toAssessmentDetail(existing);
+      return this.toAssessmentDetail(existing, { includeCorrectAnswers: true });
     }
 
     return this.prisma.$transaction(async (transaction) => {
@@ -813,7 +813,7 @@ export class ContentService {
         assessmentId,
         { courseId, courseCode: course.code, title: assessment.title },
       );
-      return this.toAssessmentDetail(assessment);
+      return this.toAssessmentDetail(assessment, { includeCorrectAnswers: true });
     });
   }
 
@@ -969,6 +969,7 @@ export class ContentService {
     await this.courseAccess.assertCanAccess(actor, courseId);
     await this.courseAccess.assertCanSubmit(actor, courseId);
     const assessment = await this.findAssessment(courseId, assessmentId);
+    this.assertAssessmentCanStart(assessment);
     const attempt = await this.prisma.assessmentAttempt.findFirst({
       where: { id: attemptId, assessmentId, studentId: actor.id },
       include: { answers: true },
@@ -976,6 +977,12 @@ export class ContentService {
     if (!attempt) throw new NotFoundException("Assessment attempt not found.");
     if (attempt.status !== "IN_PROGRESS") {
       throw new BadRequestException("This attempt has already been submitted.");
+    }
+    if (assessment.timeLimitMinutes) {
+      const deadline = attempt.startedAt.getTime() + assessment.timeLimitMinutes * 60_000;
+      if (Date.now() > deadline) {
+        throw new BadRequestException("The time limit for this attempt has expired.");
+      }
     }
 
     const questionIds = new Set(assessment.questions.map((question) => question.id));
@@ -1005,10 +1012,15 @@ export class ContentService {
     const submittedAt = new Date();
     const updatedAttempt = await this.prisma.$transaction(async (transaction) => {
       for (const answer of storedAnswers) {
-        await transaction.attemptAnswer.create({
-          data: {
+        await transaction.attemptAnswer.upsert({
+          where: { attemptId_questionId: { attemptId, questionId: answer.questionId } },
+          create: {
             attemptId,
             questionId: answer.questionId,
+            answer: answer.answer,
+            score: answer.score,
+          },
+          update: {
             answer: answer.answer,
             score: answer.score,
           },
@@ -1037,6 +1049,61 @@ export class ContentService {
       return result;
     });
     return this.toAttempt(updatedAttempt);
+  }
+
+  async saveAttemptProgress(
+    actor: AuthUser,
+    courseId: string,
+    assessmentId: string,
+    attemptId: string,
+    input: SubmitAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    await this.courseAccess.assertCanAccess(actor, courseId);
+    await this.courseAccess.assertCanSubmit(actor, courseId);
+    const assessment = await this.findAssessment(courseId, assessmentId);
+    this.assertAssessmentCanStart(assessment);
+    const attempt = await this.prisma.assessmentAttempt.findFirst({
+      where: { id: attemptId, assessmentId, studentId: actor.id },
+      include: { answers: true },
+    });
+    if (!attempt) throw new NotFoundException("Assessment attempt not found.");
+    if (attempt.status !== "IN_PROGRESS") {
+      throw new BadRequestException("This attempt has already been submitted.");
+    }
+    if (assessment.timeLimitMinutes) {
+      const deadline = attempt.startedAt.getTime() + assessment.timeLimitMinutes * 60_000;
+      if (Date.now() > deadline) {
+        throw new BadRequestException("The time limit for this attempt has expired.");
+      }
+    }
+    const questionIds = new Set(assessment.questions.map((question) => question.id));
+    const providedIds = input.answers.map((answer) => answer.questionId);
+    if (
+      new Set(providedIds).size !== providedIds.length ||
+      providedIds.some((questionId) => !questionIds.has(questionId))
+    ) {
+      throw new BadRequestException("Answers must refer to distinct questions in this assessment.");
+    }
+    await this.prisma.$transaction(async (transaction) => {
+      for (const answer of input.answers) {
+        await transaction.attemptAnswer.upsert({
+          where: { attemptId_questionId: { attemptId, questionId: answer.questionId } },
+          create: {
+            attemptId,
+            questionId: answer.questionId,
+            answer: this.toJsonInput(answer.answer),
+            score: null,
+          },
+          update: { answer: this.toJsonInput(answer.answer) },
+        });
+      }
+    });
+    const updated = await this.prisma.assessmentAttempt.findUnique({
+      where: { id: attemptId },
+      include: { answers: true },
+    });
+    if (!updated) throw new NotFoundException("Assessment attempt not found.");
+    return this.toAttempt(updated);
   }
 
   async gradeAttempt(
@@ -1271,11 +1338,16 @@ export class ContentService {
     };
   }
 
-  private toAssessmentDetail(assessment: Awaited<ReturnType<ContentService["findAssessment"]>>) {
+  private toAssessmentDetail(
+    assessment: Awaited<ReturnType<ContentService["findAssessment"]>>,
+    options: { includeCorrectAnswers?: boolean; myBestScore?: number | null } = {},
+  ) {
+    const includeCorrectAnswers = options.includeCorrectAnswers ?? false;
     return {
       ...this.toAssessment(assessment, {
         questionCount: assessment.questions.length,
         attemptCount: assessment._count.attempts,
+        ...(options.myBestScore !== undefined ? { myBestScore: options.myBestScore } : {}),
       }),
       questions: assessment.questions.map((question) => ({
         id: question.id,
@@ -1283,7 +1355,7 @@ export class ContentService {
         type: question.type,
         prompt: question.prompt,
         options: this.questionOptions(question.options),
-        correctAnswer: question.correctAnswer,
+        ...(includeCorrectAnswers ? { correctAnswer: question.correctAnswer } : {}),
         points: question.points,
         position: question.position,
       })),

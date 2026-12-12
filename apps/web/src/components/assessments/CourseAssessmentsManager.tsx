@@ -29,6 +29,7 @@ import {
   fetchQuestionBankQuestions,
   fetchQuestionPools,
   gradeAssessmentAttempt,
+  saveAssessmentAttemptProgress,
   startAssessmentAttempt,
   submitAssessmentAttempt,
   submitAssessmentForApproval,
@@ -80,7 +81,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const [editorId, setEditorId] = useState<string | "new" | null>(null);
   const [attemptsFor, setAttemptsFor] = useState<string | null>(null);
   const [questionBankOpen, setQuestionBankOpen] = useState(false);
-  const [activeAttempt, setActiveAttempt] = useState<ActiveAttempt | null>(null);
+  const [activeAttempt, setActiveAttempt] = useState<(ActiveAttempt & { answers?: Record<string, string | string[]> }) | null>(null);
   const assessments = useQuery({
     queryKey: ["assessments", courseId],
     queryFn: () => fetchAssessments(courseId),
@@ -93,7 +94,13 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const start = useMutation({
     mutationFn: (assessmentId: string) => startAssessmentAttempt(courseId, assessmentId),
     onSuccess: async (attempt, assessmentId) => {
-      setActiveAttempt({ assessmentId, attemptId: attempt.id });
+      const initial: Record<string, string | string[]> = {};
+      for (const a of attempt.answers ?? []) {
+        if (a.answer === null || a.answer === undefined) continue;
+        if (typeof a.answer === 'boolean') initial[a.questionId] = a.answer ? 'true' : 'false';
+        else if (typeof a.answer === 'string' || Array.isArray(a.answer)) initial[a.questionId] = a.answer as any;
+      }
+      setActiveAttempt({ assessmentId, attemptId: attempt.id, answers: initial });
       await queryClient.invalidateQueries({ queryKey: ["assessments", courseId] });
     },
   });
@@ -391,6 +398,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
               courseId={courseId}
               detail={assessmentDetail.data}
               attemptId={activeAttempt.attemptId}
+              initialAnswers={activeAttempt.answers ?? {}}
               onSubmitted={async () => {
                 setActiveAttempt(null);
                 await refreshAssessmentData();
@@ -1080,32 +1088,57 @@ function AssessmentTaker({
   courseId,
   detail,
   attemptId,
+  initialAnswers,
   onSubmitted,
 }: {
   courseId: string;
   detail: AssessmentDetail;
   attemptId: string;
+  initialAnswers: Record<string, string | string[]>;
   onSubmitted: () => Promise<void>;
 }) {
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
-  const submit = useMutation({
-    mutationFn: () =>
-      submitAssessmentAttempt(courseId, detail.id, attemptId, {
-        answers: detail.questions.map((question) => {
-          const answer = answers[question.id];
-          return {
-            questionId: question.id,
-            answer:
-              question.type === "TRUE_FALSE"
-                ? answer === undefined
-                  ? null
-                  : answer === "true"
-                : (answer ?? null),
-          };
-        }),
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>(initialAnswers);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  function payload() {
+    return {
+      answers: detail.questions.map((question) => {
+        const answer = answers[question.id];
+        return {
+          questionId: question.id,
+          answer:
+            question.type === "TRUE_FALSE"
+              ? answer === undefined
+                ? null
+                : answer === "true"
+              : (answer ?? null),
+        };
       }),
+    };
+  }
+
+  const saveProgress = useMutation({
+    mutationFn: () => saveAssessmentAttemptProgress(courseId, detail.id, attemptId, payload()),
+    onMutate: () => setSaveState("saving"),
+    onSuccess: () => setSaveState("saved"),
+    onError: () => setSaveState("error"),
+  });
+  const submit = useMutation({
+    mutationFn: () => submitAssessmentAttempt(courseId, detail.id, attemptId, payload()),
     onSuccess: onSubmitted,
   });
+
+  useEffect(() => {
+    const t = window.setTimeout(() => { if (!submit.isPending) saveProgress.mutate(); }, 1500);
+    return () => window.clearTimeout(t);
+  }, [answers]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { if (saveState === 'saving') { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveState]);
+
   return (
     <form
       onSubmit={(event) => {
@@ -1114,16 +1147,21 @@ function AssessmentTaker({
       }}
       className="space-y-4"
     >
-      <div>
-        <h5 className="text-lg font-semibold text-slate-900">{detail.title}</h5>
-        {detail.instructions ? (
-          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{detail.instructions}</p>
-        ) : null}
-        {detail.timeLimitMinutes ? (
-          <p className="mt-1 text-xs text-amber-800">
-            Time limit: {detail.timeLimitMinutes} minutes from the start of this attempt.
-          </p>
-        ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h5 className="text-lg font-semibold text-slate-900">{detail.title}</h5>
+          {detail.instructions ? (
+            <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{detail.instructions}</p>
+          ) : null}
+          {detail.timeLimitMinutes ? (
+            <p className="mt-1 text-xs text-amber-800">
+              Time limit: {detail.timeLimitMinutes} minutes from when you started. Progress autosaves.
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-slate-500">Your answers autosave as you work.</p>
+          )}
+        </div>
+        <p className="text-xs text-slate-500">{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed (will retry on next change)' : ''}</p>
       </div>
       {detail.questions.map((question, index) => {
         const answer = answers[question.id];
@@ -1231,21 +1269,37 @@ function AssessmentTaker({
           </fieldset>
         );
       })}
+      {saveProgress.isError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {saveProgress.error instanceof Error ? saveProgress.error.message : "Could not save progress."}
+        </p>
+      ) : null}
       {submit.isError ? (
         <p role="alert" className="text-sm text-red-700">
           {submit.error instanceof Error ? submit.error.message : "Could not submit this attempt."}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={submit.isPending}
-        className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
-      >
-        {submit.isPending ? (
-          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-        ) : null}
-        Submit attempt
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={saveProgress.isPending || submit.isPending}
+          onClick={() => saveProgress.mutate()}
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          {saveProgress.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+          Save progress
+        </button>
+        <button
+          type="submit"
+          disabled={submit.isPending}
+          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+        >
+          {submit.isPending ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : null}
+          Submit attempt
+        </button>
+      </div>
     </form>
   );
 }

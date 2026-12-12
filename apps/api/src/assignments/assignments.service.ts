@@ -178,6 +178,9 @@ export class AssignmentsService {
     await this.courseAccess.assertCanAccess(actor, courseId);
     await this.courseAccess.assertCanSubmit(actor, courseId);
     const assignment = await this.findAssignment(courseId, assignmentId);
+    if (assignment.dueAt && assignment.dueAt.getTime() < Date.now()) {
+      throw new BadRequestException("The submission deadline for this assignment has passed.");
+    }
     const submission = await this.prisma.submission.upsert({
       where: { assignmentId_studentId: { assignmentId, studentId: actor.id } },
       create: { assignmentId, studentId: actor.id, content: input.content ?? null },

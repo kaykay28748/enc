@@ -29,6 +29,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   const [points, setPoints] = useState("100");
   const [openSubmission, setOpenSubmission] = useState<string | null>(null);
   const [submissionText, setSubmissionText] = useState("");
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [gradeOpen, setGradeOpen] = useState<string | null>(null);
 
   const assignments = useQuery({
@@ -73,6 +74,13 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
       setOpenSubmission(null);
       setSubmissionText("");
       await refresh();
+    },
+  });
+  const saveDraft = useMutation({
+    mutationFn: (assignmentId: string) =>
+      submitAssignment(courseId, assignmentId, { content: submissionText || null }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["assignments", courseId] });
     },
   });
 
@@ -229,6 +237,14 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                         Submitted
                       </span>
+                    ) : isStudent && a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? (
+                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        Past due
+                      </span>
+                    ) : isStudent ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                        Not submitted
+                      </span>
                     ) : null}
                     {a.mySubmission?.grade ? (
                       <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
@@ -264,13 +280,18 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                   {isStudent ? (
                     <button
                       type="button"
+                      disabled={!!a.dueAt && new Date(a.dueAt).getTime() < Date.now() && !a.mySubmission}
                       onClick={() => {
-                        setOpenSubmission(openSubmission === a.id ? null : a.id);
-                        setSubmissionText(a.mySubmission?.content ?? "");
+                        const next = openSubmission === a.id ? null : a.id;
+                        setOpenSubmission(next);
+                        const draftKey = `assignment-draft:${courseId}:${a.id}`;
+                        const local = next ? localStorage.getItem(draftKey) : null;
+                        setSubmissionText(local ?? a.mySubmission?.content ?? "");
+                        setDraftSavedAt(null);
                       }}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
-                      {a.mySubmission ? "Edit submission" : "Submit"}
+                      {a.mySubmission ? "View / resubmit" : !!a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? "Closed" : "Open assignment"}
                     </button>
                   ) : null}
                   {canManage ? (
@@ -310,40 +331,59 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
+                    localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText);
                     submit.mutate(a.id);
                   }}
                   className="mt-3 space-y-3 rounded-md border border-navy-100 bg-slate-50 p-4 sm:ml-11"
                 >
+                  {a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? (
+                    <p className="text-sm text-amber-800">The due date has passed. Submissions may be closed.</p>
+                  ) : null}
                   <label className="space-y-1 text-sm block">
                     <span className="font-medium text-slate-700">Your submission</span>
                     <textarea
-                      rows={5}
+                      rows={6}
                       maxLength={50000}
                       value={submissionText}
-                      onChange={(e) => setSubmissionText(e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setSubmissionText(v);
+                        localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, v);
+                        setDraftSavedAt(new Date().toLocaleTimeString());
+                      }}
                       className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                       placeholder="Paste text or a link to your work..."
                     />
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="submit"
-                      disabled={submit.isPending}
+                      disabled={submit.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())}
                       className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                     >
                       {submit.isPending ? (
                         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                       ) : null}
-                      Save submission
+                      Submit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saveDraft.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())}
+                      onClick={() => { localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText); saveDraft.mutate(a.id); setDraftSavedAt(new Date().toLocaleTimeString()); }}
+                      className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white disabled:opacity-50"
+                    >
+                      {saveDraft.isPending ? 'Saving...' : 'Save draft'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setOpenSubmission(null)}
                       className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
                     >
-                      Cancel
+                      Close
                     </button>
+                    <span className="text-xs text-slate-500">{draftSavedAt ? `Draft saved locally ${draftSavedAt}` : 'Draft autosaves on this device.'}</span>
                   </div>
+                  {saveDraft.isError ? <p className="text-sm text-red-700">{saveDraft.error instanceof Error ? saveDraft.error.message : 'Could not save draft.'}</p> : null}
                 </form>
               ) : null}
 

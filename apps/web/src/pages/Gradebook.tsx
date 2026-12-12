@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpenCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "../auth/auth-hooks";
@@ -10,15 +10,32 @@ function CourseResultSubmissionPanel({ courseId, canSubmit }: { courseId: string
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["course-result-submission", courseId], queryFn: () => fetchCourseResultSubmission(courseId) });
   const submit = useMutation({ mutationFn: () => submitCourseResults(courseId), onSuccess: async ()=>{ await qc.invalidateQueries({queryKey:["course-result-submission", courseId]}); } });
-  const s = q.data as any;
-  if (q.isLoading) return <div className="panel-surface p-4 text-sm text-slate-500">Loading result submission...</div>;
-  if (q.isError) return <div className="panel-surface border-red-200 bg-red-50 p-4 text-sm text-red-700">Could not load result submission state.</div>;
+  const s = (q.data as any)?.submission as any;
+  if (q.isLoading) return <div className="panel-surface p-4 text-sm text-slate-500">Loading official results...</div>;
+  if (q.isError) return <div className="panel-surface border-red-200 bg-red-50 p-4 text-sm text-red-700">Could not load official results.</div>;
+
+  if (!canSubmit) {
+    const published = s?.status === "PUBLISHED";
+    return <div className="panel-surface p-4 space-y-1">
+      <p className="text-sm font-medium text-navy-900">Official final result</p>
+      {published && s?.myRecord ? (
+        <p className="text-sm text-slate-700">Published final grade: <span className="font-semibold">{s.myRecord.finalGrade ?? "-"}</span>{s.myRecord.totalScore != null ? ` (${s.myRecord.totalScore}%)` : ""}{s.myRecord.remark ? ` ? ${s.myRecord.remark}` : ""}</p>
+      ) : published ? (
+        <p className="text-sm text-slate-700">Official final result is published. No record is available for your account.</p>
+      ) : (
+        <p className="text-sm text-slate-600">Official final result has not been published yet.</p>
+      )}
+    </div>;
+  }
+
   return <div className="panel-surface p-4 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><p className="text-sm font-medium text-navy-900">Course Results Submission</p><p className="text-sm text-slate-600">Status: <span className="font-semibold">{s?.status ?? "DRAFT"}</span>{s?.reviewNote ? ` · Note: ${s.reviewNote}` : ""}</p></div>
-      {canSubmit ? <button disabled={submit.isPending || ["APPROVED","LOCKED","PUBLISHED","SUBMITTED","VERIFIED"].includes(s?.status)} onClick={()=>submit.mutate()} className="min-h-10 rounded-md bg-navy-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit to Exam Officer</button> : null}
+      <div>
+        <p className="text-sm font-medium text-navy-900">Course Results Submission</p>
+        <p className="text-sm text-slate-600">Status: <span className="font-semibold">{s?.status ?? "DRAFT"}</span>{s?.reviewNote ? ` ? Note: ${s.reviewNote}` : ""}</p>
+      </div>
+      <button disabled={submit.isPending || ["APPROVED","LOCKED","PUBLISHED","SUBMITTED","VERIFIED","UNDER_REVIEW"].includes(s?.status)} onClick={()=>submit.mutate()} className="min-h-10 rounded-md bg-navy-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit to Exam Officer</button>
     </div>
-    {s?.status === "PUBLISHED" && s?.myRecord ? <p className="text-sm text-slate-700">Your final grade: <span className="font-semibold">{s.myRecord.finalGrade ?? "—"}</span> ({s.myRecord.totalScore ?? "—"}%)</p> : null}
     {submit.isError ? <p className="text-sm text-red-700">{(submit.error as Error).message}</p> : null}
   </div>;
 }
@@ -40,8 +57,8 @@ export function Gradebook() {
     <div className="space-y-6">
       <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
         {isStudent
-          ? "Your grades for each course, including scores and instructor feedback."
-          : "Select a course to view grades and export the gradebook."}
+          ? "View released coursework marks/feedback and published official final results. Unpublished official results remain unavailable."
+          : "Select a course to view grades and manage result submission."}
       </p>
 
       {courses.isPending ? (
@@ -61,9 +78,7 @@ export function Gradebook() {
           {items.map((course) => (
             <div key={course.id} className="space-y-3">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  {course.code}
-                </p>
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{course.code}</p>
                 <h3 className="font-semibold text-navy-900">{course.title}</h3>
               </div>
               <CourseResultSubmissionPanel courseId={course.id} canSubmit={false} />
@@ -76,28 +91,17 @@ export function Gradebook() {
       {!isStudent && items.length > 0 && selected ? (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="panel-surface p-2">
-            <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-              Courses
-            </p>
+            <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-slate-500">Courses</p>
             <ul className="space-y-1">
               {items.map((course) => {
                 const active = course.id === selected.id;
                 return (
                   <li key={course.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(course.id)}
-                      className={[
-                        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm",
-                        active ? "bg-navy-50 text-navy-900" : "text-slate-700 hover:bg-slate-50",
-                      ].join(" ")}
-                    >
+                    <button type="button" onClick={() => setSelectedId(course.id)} className={["flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm", active ? "bg-navy-50 text-navy-900" : "text-slate-700 hover:bg-slate-50"].join(" ")}>
                       <BookOpenCheck aria-hidden="true" className="size-4 shrink-0" />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{course.code}</span>
-                        <span className="block truncate text-xs text-slate-500">
-                          {course.title}
-                        </span>
+                        <span className="block truncate text-xs text-slate-500">{course.title}</span>
                       </span>
                     </button>
                   </li>
@@ -108,23 +112,18 @@ export function Gradebook() {
 
           <div className="space-y-4 min-w-0">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                {selected.code}
-              </p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{selected.code}</p>
               <h3 className="text-xl font-semibold text-navy-900">{selected.title}</h3>
             </div>
             <CourseResultSubmissionPanel courseId={selected.id} canSubmit={(user?.permissions?.includes("results:submit") ?? false) && !!selected.access?.canManageCourse} />
-            <CourseGradebook
-              courseId={selected.id}
-              canOverride={user?.permissions?.includes("grade:override") ?? false}
-            />
+            <CourseGradebook courseId={selected.id} canOverride={user?.permissions?.includes("grade:override") ?? false} />
           </div>
         </div>
       ) : null}
 
       {courses.data && items.length === 0 ? (
         <div className="panel-surface px-4 py-10 text-center text-sm text-slate-500">
-          {isStudent ? "No courses available yet." : "No courses with grades you can access."}
+          {isStudent ? "No enrolled courses available yet." : "No courses with grades you can access."}
         </div>
       ) : null}
     </div>

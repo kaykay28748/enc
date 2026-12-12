@@ -22,7 +22,7 @@ import {
 import { rankOptions } from "../lib/ranks";
 import { roleLabels } from "../lib/roles";
 
-type AssignableRole = Exclude<SystemRole, "ADMIN">;
+type AssignableRole = "SYSTEM_ADMIN" | "ACADEMIC_REGISTRAR" | "EXAM_OFFICER" | "INSTRUCTOR" | "STUDENT";
 type AdminUser = Awaited<ReturnType<typeof fetchAdminUsers>>["items"][number];
 type UserModal =
   | { kind: "create" }
@@ -39,14 +39,12 @@ const roles: AssignableRole[] = [
   "EXAM_OFFICER",
   "ACADEMIC_REGISTRAR",
   "SYSTEM_ADMIN",
-  "COMMAND_VIEWER",
 ];
 const pageSizes = [25, 50, 100];
 const roleColors: Record<AssignableRole, string> = {
   SYSTEM_ADMIN: "border-[#0F2744] bg-[#0F2744] text-white",
   ACADEMIC_REGISTRAR: "border-indigo-200 bg-indigo-50 text-indigo-800",
   EXAM_OFFICER: "border-amber-200 bg-amber-50 text-amber-900",
-  COMMAND_VIEWER: "border-slate-400 bg-slate-100 text-slate-800",
   INSTRUCTOR: "border-blue-200 bg-blue-50 text-blue-800",
   STUDENT: "border-emerald-200 bg-emerald-50 text-emerald-800",
 };
@@ -785,7 +783,6 @@ const roleDescriptions: Record<AssignableRole, string> = {
   SYSTEM_ADMIN: "Accounts, authentication, health, backups, and audit review.",
   ACADEMIC_REGISTRAR: "Terms, courses, enrollments, and delivery schedules.",
   EXAM_OFFICER: "Assessment oversight and grading outcomes.",
-  COMMAND_VIEWER: "Read-only academic readiness and assessment visibility.",
   INSTRUCTOR: "Course delivery, assessment authoring, and grading.",
   STUDENT: "Course materials, assessments, submissions, and scores.",
 };

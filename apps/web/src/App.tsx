@@ -30,6 +30,8 @@ import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { ExamOfficerExamSchedule, RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
 import { RegistrarResults } from "./pages/RegistrarResults";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
+import { OfficialResults } from "./pages/OfficialResults";
+import { Profile } from "./pages/Profile";
 
 function AppLayout() {
   return (
@@ -115,6 +117,18 @@ const router = createBrowserRouter([
                 <Gradebook />
               </RequireRole>
             ),
+          },
+          {
+            path: "official-results",
+            element: (
+              <RequireRole requiredRole={["STUDENT"]}>
+                <OfficialResults />
+              </RequireRole>
+            ),
+          },
+          {
+            path: "profile",
+            element: <Profile />,
           },
           {
             path: "exam-officer",

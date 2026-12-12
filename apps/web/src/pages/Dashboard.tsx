@@ -276,8 +276,8 @@ export function Dashboard() {
         : isInstructor
           ? "Manage course delivery, assessments, and grading from your assigned courses."
           : resumeCourse
-            ? `Continue in ${resumeCourse.title}.`
-            : "Your assigned courses and deadlines will appear here.";
+            ? `Pick up where you left off in ${resumeCourse.title}.`
+            : "Your enrolled courses, pending work, and published results will appear here.";
 
   if (isSystemAdmin) {
     return <SystemAdminDashboard />;
@@ -360,7 +360,7 @@ export function Dashboard() {
           <span aria-hidden="true" className={`size-2 rounded-full ${systemStatus.dot}`} />
           <span className="font-medium">System {systemStatus.label.toLowerCase()}</span>
           {health.isError ? (
-            <span className="text-[#991b1b]/80">· Check that the API is running.</span>
+            <span className="text-[#991b1b]/80">ï¿½ Check that the API is running.</span>
           ) : null}
         </div>
       ) : null}
@@ -369,8 +369,8 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">{ "Deadlines"}</h2>
-              <p className="mt-1 text-sm text-navy-600">{"Upcoming work across assigned courses."}</p>
+              <h2 className="text-base font-semibold text-navy-900">{isStudent ? "Pending work & deadlines" : "Deadlines"}</h2>
+              <p className="mt-1 text-sm text-navy-600">{isStudent ? "Assignments and quizzes coming up in your enrolled courses." : "Upcoming work across assigned courses."}</p>
             </div>
             <Link
               to={isRegistrar || isExamOfficer ? "/quizzes" : "/assignments"}
@@ -459,8 +459,8 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">Courses</h2>
-              <p className="mt-1 text-sm text-navy-600">Your active course workspaces.</p>
+              <h2 className="text-base font-semibold text-navy-900">{isStudent ? "My courses" : "Courses"}</h2>
+              <p className="mt-1 text-sm text-navy-600">{isStudent ? "Courses you are officially enrolled in." : "Your active course workspaces."}</p>
             </div>
             <Link
               to="/courses"

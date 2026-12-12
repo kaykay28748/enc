@@ -2,6 +2,7 @@ import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  Award,
   BarChart3,
   BookOpen,
   CalendarClock,
@@ -73,6 +74,12 @@ const baseNavigation: Array<{
     to: "/gradebook",
     icon: GraduationCap,
     roles: ["EXAM_OFFICER", "INSTRUCTOR", "STUDENT"],
+  },
+  {
+    label: "Official Results",
+    to: "/official-results",
+    icon: Award,
+    roles: ["STUDENT"],
   },
   {
     label: "User management",

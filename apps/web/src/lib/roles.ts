@@ -13,6 +13,7 @@ export const roleLabels: Record<SystemRole, string> = {
   SYSTEM_ADMIN: "System Admin",
   ACADEMIC_REGISTRAR: "Academic Registrar",
   EXAM_OFFICER: "Exam Officer",
+  COMMAND_VIEWER: "Command Viewer",
   INSTRUCTOR: "Instructor",
   STUDENT: "Student",
 };

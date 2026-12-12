@@ -843,6 +843,19 @@ export function fetchAssessmentAttempts(
   );
 }
 
+export function saveAssessmentAttemptProgress(
+  courseId: string,
+  assessmentId: string,
+  attemptId: string,
+  input: SubmitAttemptInput,
+): Promise<AssessmentAttempt> {
+  return request(
+    `/api/v1/courses/${courseId}/assessments/${assessmentId}/attempts/${attemptId}/save`,
+    { method: "PUT", body: JSON.stringify(input) },
+    assessmentAttemptSchema,
+  );
+}
+
 export function submitAssessmentAttempt(
   courseId: string,
   assessmentId: string,

@@ -274,6 +274,19 @@ export class AssessmentController {
     return this.contentService.listAttempts(actor, courseId, assessmentId);
   }
 
+  @Put(":assessmentId/attempts/:attemptId/save")
+  @Roles("STUDENT")
+  @ApiOkResponse({ description: "Saves answers for an in-progress attempt without submitting." })
+  saveAttemptProgress(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Param("attemptId", new ParseUUIDPipe()) attemptId: string,
+    @Body(new ZodValidationPipe(submitAttemptSchema)) input: SubmitAttemptInput,
+  ): Promise<AssessmentAttempt> {
+    return this.contentService.saveAttemptProgress(actor, courseId, assessmentId, attemptId, input);
+  }
+
   @Put(":assessmentId/attempts/:attemptId/submit")
   @Roles("STUDENT")
   @ApiOkResponse({ description: "Submits answers for an in-progress attempt." })

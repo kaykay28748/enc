@@ -155,6 +155,7 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "results:correct",
     "audit:read",
   ],
+  COMMAND_VIEWER: ["course:read", "content:read", "assessment:read", "grade:read", "results:read", "audit:read"],
 
   INSTRUCTOR: [
     "course:read",
