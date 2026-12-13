@@ -183,6 +183,22 @@ export class EnrollmentsService {
           },
           include: enrollmentInclude,
         });
+        const intake = await (transaction as any).course.findUnique({
+          where: { id: courseId },
+          select: { intakeId: true },
+        });
+        if (intake?.intakeId) {
+          await (transaction as any).intakeEnrollment.upsert({
+            where: { intakeId_userId: { intakeId: intake.intakeId, userId: input.userId } },
+            create: {
+              intakeId: intake.intakeId,
+              userId: input.userId,
+              role: input.role,
+              status: "ACTIVE",
+            },
+            update: { role: input.role, status: "ACTIVE" },
+          });
+        }
 
         await writeAuditEvent(
           transaction,
@@ -196,6 +212,7 @@ export class EnrollmentsService {
             userId: enrollment.userId,
             role: enrollment.role,
             sectionId: enrollment.sectionId,
+            intakeId: intake?.intakeId ?? null,
           },
         );
 
@@ -229,6 +246,22 @@ export class EnrollmentsService {
         },
         include: enrollmentInclude,
       });
+      const intake = await (transaction as any).course.findUnique({
+        where: { id: courseId },
+        select: { intakeId: true },
+      });
+      if (intake?.intakeId) {
+        await (transaction as any).intakeEnrollment.upsert({
+          where: { intakeId_userId: { intakeId: intake.intakeId, userId: enrollment.userId } },
+          create: {
+            intakeId: intake.intakeId,
+            userId: enrollment.userId,
+            role: input.role,
+            status: input.status,
+          },
+          update: { role: input.role, status: input.status },
+        });
+      }
 
       await writeAuditEvent(
         transaction,
@@ -240,6 +273,7 @@ export class EnrollmentsService {
           courseId,
           courseCode: course.code,
           userId: enrollment.userId,
+          intakeId: intake?.intakeId ?? null,
           before: {
             role: existing.role,
             status: existing.status,

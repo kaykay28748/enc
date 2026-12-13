@@ -1,6 +1,8 @@
-import { z } from "zod";
 import {
   type AddQuestionBankQuestionsInput,
+  type AdminUserImportInput,
+  type AdminUserImportValidation,
+  type AdminUserListQuery,
   type ApiHealth,
   type AssessmentAttempt,
   type AssessmentDetail,
@@ -8,45 +10,14 @@ import {
   type Assignment,
   type AssignmentList,
   type AttemptList,
-  type AuthConfig,
-  type AuthUser,
-  type AdminUserImportInput,
-  type AdminUserListQuery,
-  type AdminUserImportValidation,
   type AuditLogList,
   type AuditLogQuery,
-  type Backup,
-  type CreateAdminUserInput,
-  type ReplaceAdminUserRolesInput,
-  type ChangeAdminUserStatusInput,
-  type ResetCredentialsInput,
-  type SystemHealth,
-  type SystemSummary,
-  type UpdateAdminUserInput,
-  type UpdateExamScheduleInput,
-  type UpdateExamLockInput,
-  type ReplaceModuleInstructorsInput,
-  type CreateExamScheduleInput,
-  type ExamOfficerSummary,
-  type ExamOfficerReports,
-  type ExamOfficerAssessmentList,
-  type ReviewAssessmentInput,
-  type OverrideGradeInput,
-  registrarSummarySchema,
-  examOfficerSummarySchema,
-  examOfficerReportsSchema,
-  examOfficerAssessmentListSchema,
-  reviewAssessmentSchema,
-  overrideGradeSchema,
-  updateExamLockSchema,
-  registrarCourseSubjectSchema,
-  registrarCourseSubjectListSchema,
-  eligibleInstructorListSchema,
-  courseAssignmentsSchema,
-  examScheduleListSchema,
-  schedulableExamListSchema,
-  examScheduleSchema,
+  type AuthConfig,
+  type AuthUser,
   addQuestionBankQuestionsSchema,
+  adminCredentialResetResultSchema,
+  adminUserCreateResultSchema,
+  adminUserImportValidationSchema,
   apiErrorSchema,
   apiHealthSchema,
   assessmentAttemptSchema,
@@ -55,31 +26,28 @@ import {
   assignmentListSchema,
   assignmentSchema,
   attemptListSchema,
-  authConfigSchema,
-  authUserSchema,
-  adminUserImportValidationSchema,
-  adminUserCreateResultSchema,
-  adminCredentialResetResultSchema,
   auditCsvExportSchema,
   auditLogListSchema,
+  authConfigSchema,
+  authUserSchema,
+  type Backup,
   backupSchema,
+  type ChangeAdminUserStatusInput,
   type Course,
   type CourseList,
   type CourseListQuery,
+  type CreateAdminUserInput,
   type CreateAssessmentInput,
   type CreateAssignmentInput,
   type CreateCourseInput,
   type CreateEnrollmentInput,
+  type CreateExamScheduleInput,
   type CreateLessonInput,
   type CreateModuleInput,
   type CreateQuestionPoolInput,
   type CreateSectionInput,
   type CreateTermInput,
-  type RegistrarCourseCreateInput,
-  type RegistrarCourseSubject,
-  type RegistrarCourseSubjectList,
-  type RegistrarStudentCreateInput,
-  type RegistrarStudentListQuery,
+  courseAssignmentsSchema,
   courseListSchema,
   courseSchema,
   type DevLoginInput,
@@ -88,48 +56,81 @@ import {
   type EnrollmentList,
   type EnrollmentListQuery,
   type EnrollmentSummary,
+  type ExamOfficerAssessmentList,
+  type ExamOfficerReports,
+  type ExamOfficerSummary,
+  eligibleInstructorListSchema,
   enrollmentCandidateListSchema,
   enrollmentListSchema,
   enrollmentSchema,
   enrollmentSummarySchema,
+  examOfficerAssessmentListSchema,
+  examOfficerReportsSchema,
+  examOfficerSummarySchema,
+  examScheduleListSchema,
+  examScheduleSchema,
   type GradeAttemptInput,
   type Gradebook,
   type GradebookVisibilityInput,
-  type StudentGradebook,
   type GradeSubmissionInput,
   gradebookSchema,
-  studentGradebookSchema,
   type Lesson,
   lessonSchema,
   type Module,
   type ModuleList,
   moduleListSchema,
   moduleSchema,
+  type OverrideGradeInput,
+  overrideGradeSchema,
   type QuestionBankQuestionList,
   type QuestionPool,
   type QuestionPoolList,
   questionBankQuestionListSchema,
   questionPoolListSchema,
   questionPoolSchema,
+  type RegistrarCourseCreateInput,
+  type RegistrarCourseSubject,
+  type RegistrarCourseSubjectList,
+  type RegistrarIntakeCreateInput,
+  type RegistrarStudentCreateInput,
+  type RegistrarStudentListQuery,
   type ReorderLessonsInput,
   type ReorderModulesInput,
+  type ReplaceAdminUserRolesInput,
+  type ReplaceModuleInstructorsInput,
+  type ResetCredentialsInput,
+  type ReviewAssessmentInput,
+  registrarCourseSubjectListSchema,
+  registrarCourseSubjectSchema,
+  registrarSummarySchema,
+  reviewAssessmentSchema,
   type Section,
   type SectionList,
+  type StudentGradebook,
   type SubmissionList,
   type SubmitAttemptInput,
+  type SystemHealth,
   type SystemRole,
+  type SystemSummary,
+  schedulableExamListSchema,
   sectionListSchema,
   sectionSchema,
+  studentGradebookSchema,
   submissionListSchema,
+  systemHealthSchema,
+  systemSummarySchema,
   type Term,
   type TermList,
   type TermListQuery,
   termListSchema,
   termSchema,
+  type UpdateAdminUserInput,
   type UpdateAssessmentInput,
   type UpdateAssignmentInput,
   type UpdateCourseInput,
   type UpdateEnrollmentInput,
+  type UpdateExamLockInput,
+  type UpdateExamScheduleInput,
   type UpdateLessonInput,
   type UpdateModuleInput,
   type UpdateSectionInput,
@@ -137,10 +138,10 @@ import {
   type UpsertSubmissionInput,
   type UserList,
   type UserListQuery,
+  updateExamLockSchema,
   userListSchema,
-  systemHealthSchema,
-  systemSummarySchema,
 } from "@enc/contracts";
+import { z } from "zod";
 
 interface Parser<T> {
   parse(value: unknown): T;
@@ -301,61 +302,88 @@ export function fetchAdminUsers(query: AdminUserListQuery) {
 }
 
 export function createAdminUser(input: CreateAdminUserInput) {
-  return request("/api/v1/admin/users", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, adminUserCreateResultSchema);
+  return request(
+    "/api/v1/admin/users",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    adminUserCreateResultSchema,
+  );
 }
 
-export function validateAdminImport(input: AdminUserImportInput): Promise<AdminUserImportValidation> {
-  return request("/api/v1/admin/users/import/validate", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, adminUserImportValidationSchema);
+export function validateAdminImport(
+  input: AdminUserImportInput,
+): Promise<AdminUserImportValidation> {
+  return request(
+    "/api/v1/admin/users/import/validate",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    adminUserImportValidationSchema,
+  );
 }
 
 export function importAdminUsers(input: AdminUserImportInput) {
-  return request("/api/v1/admin/users/import", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, adminUserCreateResultSchema);
+  return request(
+    "/api/v1/admin/users/import",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    adminUserCreateResultSchema,
+  );
 }
 
 export function updateAdminUser(userId: string, input: UpdateAdminUserInput): Promise<AuthUser> {
-  return request(`/api/v1/admin/users/${userId}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  }, authUserSchema);
+  return request(
+    `/api/v1/admin/users/${userId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    authUserSchema,
+  );
 }
 
 export function replaceAdminUserRoles(
   userId: string,
   input: ReplaceAdminUserRolesInput,
 ): Promise<AuthUser> {
-  return request(`/api/v1/admin/users/${userId}/roles`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  }, authUserSchema);
+  return request(
+    `/api/v1/admin/users/${userId}/roles`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+    authUserSchema,
+  );
 }
 
 export function changeAdminUserStatus(
   userId: string,
   input: ChangeAdminUserStatusInput,
 ): Promise<AuthUser> {
-  return request(`/api/v1/admin/users/${userId}/status`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  }, authUserSchema);
+  return request(
+    `/api/v1/admin/users/${userId}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    authUserSchema,
+  );
 }
 
-export function resetAdminCredentials(
-  userId: string,
-  input: ResetCredentialsInput,
-) {
-  return request(`/api/v1/admin/users/${userId}/reset-credentials`, {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, adminCredentialResetResultSchema);
+export function resetAdminCredentials(userId: string, input: ResetCredentialsInput) {
+  return request(
+    `/api/v1/admin/users/${userId}/reset-credentials`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    adminCredentialResetResultSchema,
+  );
 }
 
 export function fetchAuditLogs(query: AuditLogQuery): Promise<AuditLogList> {
@@ -367,10 +395,14 @@ export function fetchAuditLogs(query: AuditLogQuery): Promise<AuditLogList> {
 }
 
 export function exportAuditLogs(query: AuditLogQuery): Promise<{ csv: string }> {
-  return request("/api/v1/admin/audit-logs/export", {
-    method: "POST",
-    body: JSON.stringify(query),
-  }, auditCsvExportSchema);
+  return request(
+    "/api/v1/admin/audit-logs/export",
+    {
+      method: "POST",
+      body: JSON.stringify(query),
+    },
+    auditCsvExportSchema,
+  );
 }
 
 export function fetchSystemHealth(): Promise<SystemHealth> {
@@ -501,7 +533,10 @@ export function updateCourse(courseId: string, input: UpdateCourseInput): Promis
   );
 }
 
-export function updateCourseDescription(courseId: string, description: string | null): Promise<Course> {
+export function updateCourseDescription(
+  courseId: string,
+  description: string | null,
+): Promise<Course> {
   return request(
     `/api/v1/courses/${courseId}/description`,
     {
@@ -968,10 +1003,10 @@ export function updateGradebookItemVisibility(
   itemId: string,
   input: GradebookVisibilityInput,
 ): Promise<void> {
-  return requestVoid(
-    `/api/v1/courses/${courseId}/gradebook/items/${itemId}/visibility`,
-    { method: "PATCH", body: JSON.stringify(input) },
-  );
+  return requestVoid(`/api/v1/courses/${courseId}/gradebook/items/${itemId}/visibility`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 }
 
 export function fetchRegistrarSummary() {
@@ -984,7 +1019,11 @@ export function fetchRegistrarStudents(query: RegistrarStudentListQuery) {
     pageSize: String(query.pageSize),
   });
   if (query.q) params.set("q", query.q);
-  return request(`/api/v1/registrar/students?${params.toString()}`, { method: "GET" }, userListSchema);
+  return request(
+    `/api/v1/registrar/students?${params.toString()}`,
+    { method: "GET" },
+    userListSchema,
+  );
 }
 
 export function registerRegistrarStudent(input: RegistrarStudentCreateInput) {
@@ -1006,6 +1045,14 @@ export function createRegistrarTerm(input: CreateTermInput) {
 export function createRegistrarCourse(input: RegistrarCourseCreateInput) {
   return request(
     "/api/v1/registrar/courses",
+    { method: "POST", body: JSON.stringify(input) },
+    courseSchema,
+  );
+}
+
+export function createRegistrarIntake(courseId: string, input: RegistrarIntakeCreateInput) {
+  return request(
+    `/api/v1/registrar/courses/${courseId}/intakes`,
     { method: "POST", body: JSON.stringify(input) },
     courseSchema,
   );
@@ -1049,7 +1096,11 @@ export function replaceModuleInstructors(
 
 export function fetchEligibleInstructors(q?: string) {
   const suffix = q?.trim() ? `?${new URLSearchParams({ q: q.trim() }).toString()}` : "";
-  return request(`/api/v1/registrar/instructors${suffix}`, { method: "GET" }, eligibleInstructorListSchema);
+  return request(
+    `/api/v1/registrar/instructors${suffix}`,
+    { method: "GET" },
+    eligibleInstructorListSchema,
+  );
 }
 
 export function fetchExamSchedules() {
@@ -1057,19 +1108,35 @@ export function fetchExamSchedules() {
 }
 
 export function fetchSchedulableExams(courseId: string) {
-  return request(`/api/v1/registrar/courses/${courseId}/schedulable-exams`, { method: "GET" }, schedulableExamListSchema);
+  return request(
+    `/api/v1/registrar/courses/${courseId}/schedulable-exams`,
+    { method: "GET" },
+    schedulableExamListSchema,
+  );
 }
 
 export function createExamSchedule(courseId: string, input: CreateExamScheduleInput) {
-  return request(`/api/v1/registrar/courses/${courseId}/exam-schedules`, { method: "POST", body: JSON.stringify(input) }, examScheduleSchema);
+  return request(
+    `/api/v1/registrar/courses/${courseId}/exam-schedules`,
+    { method: "POST", body: JSON.stringify(input) },
+    examScheduleSchema,
+  );
 }
 
 export function updateExamSchedule(examId: string, input: UpdateExamScheduleInput) {
-  return request(`/api/v1/registrar/exams/${examId}/schedule`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleSchema);
+  return request(
+    `/api/v1/registrar/exams/${examId}/schedule`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    examScheduleSchema,
+  );
 }
 
 export function updateExamLock(examId: string, input: UpdateExamLockInput) {
-  return request(`/api/v1/registrar/exams/${examId}/lock`, { method: "PATCH", body: JSON.stringify(input) }, examScheduleSchema);
+  return request(
+    `/api/v1/registrar/exams/${examId}/lock`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    examScheduleSchema,
+  );
 }
 
 export function fetchExamOfficerSummary(): Promise<ExamOfficerSummary> {
@@ -1135,26 +1202,124 @@ export function fetchExamOfficerReports(termId?: string): Promise<ExamOfficerRep
 // ─── Exam Officer result submissions / corrections / audit ─────────────────
 
 export function fetchExamOfficerResultSubmissions(status = "ALL") {
-  return request(`/api/v1/exam-officer/result-submissions?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any);
+  return request(
+    `/api/v1/exam-officer/result-submissions?status=${encodeURIComponent(status)}`,
+    { method: "GET" },
+    z.object({ items: z.array(z.any()) }) as any,
+  );
 }
 export function fetchExamOfficerResultSubmission(id: string) {
-  return request(`/api/v1/exam-officer/result-submissions/${id}`, { method: "GET" }, z.any() as any);
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}`,
+    { method: "GET" },
+    z.any() as any,
+  );
 }
 export function prepareExamOfficerResultSubmission(input: { courseId: string; termId: string }) {
-  return request(`/api/v1/exam-officer/result-submissions/prepare`, { method: "POST", body: JSON.stringify(input) }, z.any() as any);
+  return request(
+    `/api/v1/exam-officer/result-submissions/prepare`,
+    { method: "POST", body: JSON.stringify(input) },
+    z.any() as any,
+  );
 }
-export function verifyExamOfficerResultSubmission(id: string, note?: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/verify`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
-export function returnExamOfficerResultSubmission(id: string, note: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/return`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
-export function approveExamOfficerResultSubmission(id: string, note?: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/approve`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
-export function lockExamOfficerResultSubmission(id: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/lock`, { method: "PUT", body: JSON.stringify({}) }, z.any() as any); }
-export function publishExamOfficerResultSubmission(id: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/publish`, { method: "PUT", body: JSON.stringify({}) }, z.any() as any); }
-export function reopenExamOfficerResultSubmission(id: string, note: string) { return request(`/api/v1/exam-officer/result-submissions/${id}/reopen`, { method: "PUT", body: JSON.stringify({ note }) }, z.any() as any); }
-export function adjustExamOfficerResultRecord(id: string, recordId: string, input: { totalScore?: number | null; finalGrade?: string | null; reason: string }) {
-  return request(`/api/v1/exam-officer/result-submissions/${id}/records/${recordId}/adjust`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any);
+export function verifyExamOfficerResultSubmission(id: string, note?: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/verify`,
+    { method: "PUT", body: JSON.stringify({ note }) },
+    z.any() as any,
+  );
 }
-export function fetchExamOfficerCorrections(status = "PENDING") { return request(`/api/v1/exam-officer/corrections?status=${encodeURIComponent(status)}`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
-export function reviewExamOfficerCorrection(id: string, input: { decision: "APPROVE" | "REJECT"; note?: string }) { return request(`/api/v1/exam-officer/corrections/${id}/review`, { method: "PUT", body: JSON.stringify(input) }, z.any() as any); }
-export function fetchExamOfficerAudit() { return request(`/api/v1/exam-officer/audit`, { method: "GET" }, z.object({ items: z.array(z.any()) }) as any); }
-export function fetchCourseResultSubmission(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission`, { method: "GET" }, z.any() as any); }
-export function submitCourseResults(courseId: string) { return request(`/api/v1/courses/${courseId}/results/submission/submit`, { method: "POST" }, z.any() as any); }
-export function requestCourseResultCorrection(courseId: string, input: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string }) { return request(`/api/v1/courses/${courseId}/results/corrections`, { method: "POST", body: JSON.stringify(input) }, z.any() as any); }
+export function returnExamOfficerResultSubmission(id: string, note: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/return`,
+    { method: "PUT", body: JSON.stringify({ note }) },
+    z.any() as any,
+  );
+}
+export function approveExamOfficerResultSubmission(id: string, note?: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/approve`,
+    { method: "PUT", body: JSON.stringify({ note }) },
+    z.any() as any,
+  );
+}
+export function lockExamOfficerResultSubmission(id: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/lock`,
+    { method: "PUT", body: JSON.stringify({}) },
+    z.any() as any,
+  );
+}
+export function publishExamOfficerResultSubmission(id: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/publish`,
+    { method: "PUT", body: JSON.stringify({}) },
+    z.any() as any,
+  );
+}
+export function reopenExamOfficerResultSubmission(id: string, note: string) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/reopen`,
+    { method: "PUT", body: JSON.stringify({ note }) },
+    z.any() as any,
+  );
+}
+export function adjustExamOfficerResultRecord(
+  id: string,
+  recordId: string,
+  input: { totalScore?: number | null; finalGrade?: string | null; reason: string },
+) {
+  return request(
+    `/api/v1/exam-officer/result-submissions/${id}/records/${recordId}/adjust`,
+    { method: "PUT", body: JSON.stringify(input) },
+    z.any() as any,
+  );
+}
+export function fetchExamOfficerCorrections(status = "PENDING") {
+  return request(
+    `/api/v1/exam-officer/corrections?status=${encodeURIComponent(status)}`,
+    { method: "GET" },
+    z.object({ items: z.array(z.any()) }) as any,
+  );
+}
+export function reviewExamOfficerCorrection(
+  id: string,
+  input: { decision: "APPROVE" | "REJECT"; note?: string },
+) {
+  return request(
+    `/api/v1/exam-officer/corrections/${id}/review`,
+    { method: "PUT", body: JSON.stringify(input) },
+    z.any() as any,
+  );
+}
+export function fetchExamOfficerAudit() {
+  return request(
+    `/api/v1/exam-officer/audit`,
+    { method: "GET" },
+    z.object({ items: z.array(z.any()) }) as any,
+  );
+}
+export function fetchCourseResultSubmission(courseId: string) {
+  return request(
+    `/api/v1/courses/${courseId}/results/submission`,
+    { method: "GET" },
+    z.any() as any,
+  );
+}
+export function submitCourseResults(courseId: string) {
+  return request(
+    `/api/v1/courses/${courseId}/results/submission/submit`,
+    { method: "POST" },
+    z.any() as any,
+  );
+}
+export function requestCourseResultCorrection(
+  courseId: string,
+  input: { studentId: string; requestedScore?: number; requestedGrade?: string; reason: string },
+) {
+  return request(
+    `/api/v1/courses/${courseId}/results/corrections`,
+    { method: "POST", body: JSON.stringify(input) },
+    z.any() as any,
+  );
+}

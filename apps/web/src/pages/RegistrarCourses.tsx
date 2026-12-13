@@ -1,4 +1,8 @@
-import type { CreateModuleInput, RegistrarCourseCreateInput } from "@enc/contracts";
+import type {
+  CreateModuleInput,
+  RegistrarCourseCreateInput,
+  RegistrarIntakeCreateInput,
+} from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -6,6 +10,7 @@ import { Link } from "react-router-dom";
 import {
   createRegistrarCourse,
   createRegistrarCourseSubject,
+  createRegistrarIntake,
   fetchCourses,
   fetchRegistrarCourseSubjects,
 } from "../lib/api";
@@ -15,6 +20,7 @@ export function RegistrarCourses() {
   const queryClient = useQueryClient();
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [courseDialog, setCourseDialog] = useState(false);
+  const [intakeDialog, setIntakeDialog] = useState(false);
   const [subjectTitle, setSubjectTitle] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -46,6 +52,19 @@ export function RegistrarCourses() {
         `${course.code} created. Add its subjects, then enroll candidates directly in the course.`,
       );
       await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    },
+  });
+  const createIntake = useMutation({
+    mutationFn: (input: RegistrarIntakeCreateInput) =>
+      createRegistrarIntake(selectedCourseId, input),
+    onSuccess: async (course) => {
+      setIntakeDialog(false);
+      setSelectedCourseId(course.id);
+      setNotice(
+        `New intake ${course.code} created with the existing subject structure. Assign instructors and enroll candidates in this intake.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+      await queryClient.invalidateQueries({ queryKey: ["registrar", "course-subjects"] });
     },
   });
   const createSubject = useMutation({
@@ -87,6 +106,15 @@ export function RegistrarCourses() {
           >
             <Plus aria-hidden="true" className="size-4" />
             New promotional course
+          </button>
+          <button
+            type="button"
+            disabled={!selectedCourse}
+            onClick={() => setIntakeDialog(true)}
+            className="inline-flex min-h-10 items-center gap-2 border border-navy-300 px-3 text-sm font-semibold text-navy-900 disabled:opacity-50"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            New intake for {selectedCourse?.code ?? "selected course"}
           </button>
         </div>
       </header>
@@ -255,6 +283,15 @@ export function RegistrarCourses() {
           onSubmit={(input) => createCourse.mutate(input)}
         />
       ) : null}
+      {intakeDialog && selectedCourse ? (
+        <IntakeDialog
+          course={selectedCourse}
+          pending={createIntake.isPending}
+          error={createIntake.error instanceof Error ? createIntake.error.message : null}
+          onClose={() => setIntakeDialog(false)}
+          onSubmit={(input) => createIntake.mutate(input)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -394,6 +431,124 @@ function CourseDialog({
               className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               {pending ? "Creating..." : "Create course"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function IntakeDialog({
+  course,
+  pending,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  course: { code: string; title: string };
+  pending: boolean;
+  error: string | null;
+  onClose(): void;
+  onSubmit(input: RegistrarIntakeCreateInput): void;
+}) {
+  const [code, setCode] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit({
+      code: code.trim() || undefined,
+      trainingPeriod: {
+        name: `${course.code} intake ${startsAt.slice(0, 10)} to ${endsAt.slice(0, 10)}`,
+        startsAt: fromDateTimeLocal(startsAt),
+        endsAt: fromDateTimeLocal(endsAt),
+      },
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create new course intake"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"
+      >
+        <div className="flex items-center justify-between border-b border-navy-200 px-5 py-4">
+          <div>
+            <h3 className="font-semibold">New intake for {course.code}</h3>
+            <p className="mt-1 text-xs text-navy-600">
+              {course.title}. The existing subject structure is copied into this intake; personnel,
+              assessments, submissions, and results stay separate.
+            </p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose}>
+            <X className="size-5" />
+          </button>
+        </div>
+        <form onSubmit={submit} className="space-y-4 p-5">
+          <fieldset className="space-y-3 border border-navy-200 p-4">
+            <legend className="px-1 text-sm font-semibold">Intake training period</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium">
+                Starts
+                <input
+                  required
+                  type="datetime-local"
+                  value={startsAt}
+                  onChange={(event) => setStartsAt(event.target.value)}
+                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Ends
+                <input
+                  required
+                  type="datetime-local"
+                  min={startsAt || undefined}
+                  value={endsAt}
+                  onChange={(event) => setEndsAt(event.target.value)}
+                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+                />
+              </label>
+            </div>
+          </fieldset>
+          <label className="block text-sm font-medium">
+            Intake course code <span className="font-normal text-navy-500">(optional)</span>
+            <input
+              minLength={2}
+              maxLength={20}
+              pattern="[A-Za-z0-9-]+"
+              value={code}
+              onChange={(event) => setCode(event.target.value.toUpperCase())}
+              placeholder="Generated automatically if left blank"
+              className="mt-1 min-h-10 w-full border border-navy-300 px-3 uppercase"
+            />
+          </label>
+          {error ? (
+            <div
+              role="alert"
+              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
+              {error}
+            </div>
+          ) : null}
+          <div className="flex justify-end gap-2 border-t border-navy-100 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-10 border border-navy-300 px-4"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={pending}
+              className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {pending ? "Creating..." : "Create intake"}
             </button>
           </div>
         </form>

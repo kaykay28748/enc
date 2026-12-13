@@ -15,11 +15,13 @@ import {
   type RegistrarCourseCreateInput,
   type RegistrarCourseSubject,
   type RegistrarCourseSubjectList,
+  type RegistrarIntakeCreateInput,
   type RegistrarStudentCreateInput,
   type RegistrarStudentListQuery,
   type RegistrarSummary,
   type ReplaceModuleInstructorsInput,
   registrarCourseCreateSchema,
+  registrarIntakeCreateSchema,
   registrarStudentCreateSchema,
   registrarStudentListQuerySchema,
   replaceModuleInstructorsSchema,
@@ -105,6 +107,18 @@ export class RegistrarController {
     input: RegistrarCourseCreateInput,
   ): Promise<Course> {
     return this.registrarService.createPromotionalCourse(actor, input);
+  }
+
+  @Post("courses/:courseId/intakes")
+  @RequirePermissions("course:structure_manage")
+  @ApiCreatedResponse({ description: "Creates a new intake for an existing promotional course." })
+  createCourseIntake(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(registrarIntakeCreateSchema))
+    input: RegistrarIntakeCreateInput,
+  ): Promise<Course> {
+    return this.registrarService.createCourseIntake(actor, courseId, input);
   }
 
   @Get("courses/:courseId/subjects")

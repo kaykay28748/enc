@@ -53,9 +53,7 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
   const canOverseeAssessments =
     !course.archivedAt &&
     hasPermission(roles, "assessment:manage") &&
-    (isAdminLike ||
-      isCourseInstructor ||
-      roles.map(normalizeSystemRole).includes("EXAM_OFFICER"));
+    (isAdminLike || isCourseInstructor || roles.map(normalizeSystemRole).includes("EXAM_OFFICER"));
   const canReadGrades =
     !course.archivedAt &&
     hasPermission(roles, "grade:read") &&
@@ -70,6 +68,8 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     isPromotional: course.isPromotional,
     instructorId: course.instructorId,
     archivedAt: course.archivedAt ? course.archivedAt.toISOString() : null,
+    promotionalCourseId: (course as any).promotionalCourseId ?? null,
+    intakeId: (course as any).intakeId ?? null,
     term: {
       id: course.term.id,
       name: course.term.name,
@@ -106,5 +106,3 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     updatedAt: course.updatedAt.toISOString(),
   };
 }
-
-

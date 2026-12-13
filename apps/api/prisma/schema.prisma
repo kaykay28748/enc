@@ -88,6 +88,9 @@ model User {
   auditEvents        AuditEvent[]             @relation("AuditActor")
   systemBackups      SystemBackup[]
   moduleInstructors  ModuleInstructor[]
+  intakeLeadAssignments CourseIntake[]        @relation("CourseIntakeInstructor")
+  intakeSubjectInstructors IntakeSubjectInstructor[] @relation("IntakeSubjectInstructorUser")
+  intakeEnrollments  IntakeEnrollment[]       @relation("IntakeEnrollmentUser")
   approvedAssessments Assessment[]            @relation("AssessmentApprover")
   overriddenGrades   Grade[]                   @relation("GradeOverrider")
   submittedResultSubmissions CourseResultSubmission[] @relation("ResultSubmissionSubmittedBy")
@@ -124,9 +127,120 @@ model Term {
 
   courses Course[]
   resultSubmissions CourseResultSubmission[]
+  intakes CourseIntake[]
 
   @@index([startsAt])
   @@index([archivedAt])
+}
+
+model PromotionalCourse {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique
+  title       String
+  description String?   @db.Text
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  subjects Subject[]
+  intakes  CourseIntake[]
+  legacyCourses Course[] @relation("LegacyCoursePromotionalCourse")
+
+  @@index([archivedAt])
+}
+
+model Subject {
+  id                  String    @id @default(uuid()) @db.Uuid
+  promotionalCourseId String    @db.Uuid
+  title               String
+  code                String?
+  description         String?   @db.Text
+  position            Int
+  archivedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  promotionalCourse PromotionalCourse @relation(fields: [promotionalCourseId], references: [id], onDelete: Cascade)
+  intakeSubjects    IntakeSubject[]
+  legacyModules     Module[]          @relation("LegacyModuleSubject")
+
+  @@unique([promotionalCourseId, position])
+  @@index([promotionalCourseId])
+}
+
+model CourseIntake {
+  id                  String    @id @default(uuid()) @db.Uuid
+  promotionalCourseId String    @db.Uuid
+  termId              String?   @db.Uuid
+  name                String
+  startsAt            DateTime
+  endsAt              DateTime
+  instructorId        String?   @db.Uuid
+  archivedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  promotionalCourse PromotionalCourse @relation(fields: [promotionalCourseId], references: [id], onDelete: Restrict)
+  term              Term?             @relation(fields: [termId], references: [id], onDelete: SetNull)
+  instructor        User?             @relation("CourseIntakeInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+  subjects          IntakeSubject[]
+  enrollments       IntakeEnrollment[]
+  legacyCourses     Course[]          @relation("LegacyCourseIntake")
+  resultSubmissions CourseResultSubmission[] @relation("IntakeResultSubmissions")
+
+  @@index([promotionalCourseId])
+  @@index([termId])
+  @@index([instructorId])
+  @@index([archivedAt])
+}
+
+model IntakeSubject {
+  id              String    @id @default(uuid()) @db.Uuid
+  intakeId        String    @db.Uuid
+  subjectId       String    @db.Uuid
+  position        Int
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  intake      CourseIntake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  subject     Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  instructors IntakeSubjectInstructor[]
+  legacyModules Module[] @relation("LegacyModuleIntakeSubject")
+
+  @@unique([intakeId, subjectId])
+  @@unique([intakeId, position])
+  @@index([subjectId])
+}
+
+model IntakeSubjectInstructor {
+  id              String   @id @default(uuid()) @db.Uuid
+  intakeSubjectId String   @db.Uuid
+  instructorId    String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  intakeSubject IntakeSubject @relation(fields: [intakeSubjectId], references: [id], onDelete: Cascade)
+  instructor    User          @relation("IntakeSubjectInstructorUser", fields: [instructorId], references: [id], onDelete: Restrict)
+
+  @@unique([intakeSubjectId, instructorId])
+  @@index([instructorId])
+}
+
+model IntakeEnrollment {
+  id        String           @id @default(uuid()) @db.Uuid
+  intakeId  String           @db.Uuid
+  userId    String           @db.Uuid
+  role      CourseRole
+  status    EnrollmentStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  intake CourseIntake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  user   User         @relation("IntakeEnrollmentUser", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([intakeId, userId])
+  @@index([userId, status])
+  @@index([intakeId, status])
 }
 
 model Course {
@@ -140,9 +254,13 @@ model Course {
   archivedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  promotionalCourseId String? @db.Uuid
+  intakeId            String? @db.Uuid
 
   term          Term            @relation(fields: [termId], references: [id])
   instructor    User?           @relation("CourseInstructor", fields: [instructorId], references: [id])
+  promotionalCourse PromotionalCourse? @relation("LegacyCoursePromotionalCourse", fields: [promotionalCourseId], references: [id], onDelete: SetNull)
+  intake            CourseIntake?      @relation("LegacyCourseIntake", fields: [intakeId], references: [id], onDelete: SetNull)
   sections      Section[]
   enrollments   Enrollment[]
   modules       Module[]
@@ -157,6 +275,8 @@ model Course {
   @@index([termId])
   @@index([instructorId])
   @@index([archivedAt])
+  @@index([promotionalCourseId])
+  @@index([intakeId])
 }
 
 model Section {
@@ -199,12 +319,18 @@ model Module {
   position  Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  subjectId       String? @db.Uuid
+  intakeSubjectId String? @db.Uuid
 
   course            Course             @relation(fields: [courseId], references: [id])
   lessons           Lesson[]
   moduleInstructors ModuleInstructor[]
+  subject           Subject?           @relation("LegacyModuleSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  intakeSubject     IntakeSubject?     @relation("LegacyModuleIntakeSubject", fields: [intakeSubjectId], references: [id], onDelete: SetNull)
 
   @@unique([courseId, position])
+  @@index([subjectId])
+  @@index([intakeSubjectId])
 }
 
 model Lesson {
@@ -518,9 +644,11 @@ model CourseResultSubmission {
   approvalNote     String?                @db.Text
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
+  intakeId         String?                @db.Uuid
 
   course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
   term        Term                   @relation(fields: [termId], references: [id], onDelete: Restrict)
+  intake      CourseIntake?          @relation("IntakeResultSubmissions", fields: [intakeId], references: [id], onDelete: SetNull)
   submittedBy User?                  @relation("ResultSubmissionSubmittedBy", fields: [submittedById], references: [id])
   reviewedBy  User?                  @relation("ResultSubmissionReviewedBy", fields: [reviewedById], references: [id])
   approvedBy  User?                  @relation("ResultSubmissionApprovedBy", fields: [approvedById], references: [id])
@@ -530,6 +658,7 @@ model CourseResultSubmission {
   @@unique([courseId, termId])
   @@index([termId, status])
   @@index([status])
+  @@index([intakeId])
 }
 
 model StudentResultRecord {

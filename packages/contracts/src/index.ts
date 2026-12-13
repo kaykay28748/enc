@@ -155,7 +155,14 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "results:correct",
     "audit:read",
   ],
-  COMMAND_VIEWER: ["course:read", "content:read", "assessment:read", "grade:read", "results:read", "audit:read"],
+  COMMAND_VIEWER: [
+    "course:read",
+    "content:read",
+    "assessment:read",
+    "grade:read",
+    "results:read",
+    "audit:read",
+  ],
 
   INSTRUCTOR: [
     "course:read",
@@ -259,13 +266,20 @@ export const registrarStudentListQuerySchema = z.object({
 });
 export type RegistrarStudentListQuery = z.infer<typeof registrarStudentListQuerySchema>;
 
-export const registrarStudentCreateSchema = z.object({
-  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
-  rank: z.string().trim().min(1).max(80),
-  displayName: z.string().trim().min(1).max(120),
-  email: z.string().trim().toLowerCase().email(),
-  phone: z.string().trim().max(40).nullable().optional(),
-}).strict();
+export const registrarStudentCreateSchema = z
+  .object({
+    serviceNumber: z
+      .string()
+      .trim()
+      .min(1)
+      .max(40)
+      .transform((value) => value.toUpperCase()),
+    rank: z.string().trim().min(1).max(80),
+    displayName: z.string().trim().min(1).max(120),
+    email: z.string().trim().toLowerCase().email(),
+    phone: z.string().trim().max(40).nullable().optional(),
+  })
+  .strict();
 export type RegistrarStudentCreateInput = z.infer<typeof registrarStudentCreateSchema>;
 
 export const updateUserRoleSchema = z.object({
@@ -292,20 +306,27 @@ export const adminAssignableRoleSchema = z.enum([
 ]);
 
 export const adminUserFieldsSchema = z.object({
-  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  serviceNumber: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .transform((value) => value.toUpperCase()),
   rank: z.string().trim().min(1).max(80),
   displayName: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email(),
   phone: z.string().trim().max(40).nullable().optional(),
 });
 
-export const createAdminUserSchema = adminUserFieldsSchema.extend({
-  roles: z.array(adminAssignableRoleSchema).min(1).max(6),
-  reason: z.string().trim().max(500).optional(),
-}).refine((value) => !value.roles.includes("SYSTEM_ADMIN") || Boolean(value.reason), {
-  message: "A reason is required when assigning a System Admin role.",
-  path: ["reason"],
-});
+export const createAdminUserSchema = adminUserFieldsSchema
+  .extend({
+    roles: z.array(adminAssignableRoleSchema).min(1).max(6),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine((value) => !value.roles.includes("SYSTEM_ADMIN") || Boolean(value.reason), {
+    message: "A reason is required when assigning a System Admin role.",
+    path: ["reason"],
+  });
 export type CreateAdminUserInput = z.infer<typeof createAdminUserSchema>;
 
 export const adminUserImportSchema = z.object({
@@ -348,21 +369,23 @@ export const adminUserListQuerySchema = z.object({
 });
 export type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
 
-export const auditLogQuerySchema = z.object({
-  from: z.string().datetime({ offset: true }).optional(),
-  to: z.string().datetime({ offset: true }).optional(),
-  actor: z.string().trim().max(120).optional(),
-  action: z.preprocess(
-    (value) => (typeof value === "string" ? [value] : value),
-    z.array(z.string().trim().min(1).max(120)).optional(),
-  ),
-  targetId: z.string().trim().max(120).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
-}).refine((value) => !value.from || !value.to || value.from <= value.to, {
-  message: "The start time must be before the end time.",
-  path: ["to"],
-});
+export const auditLogQuerySchema = z
+  .object({
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional(),
+    actor: z.string().trim().max(120).optional(),
+    action: z.preprocess(
+      (value) => (typeof value === "string" ? [value] : value),
+      z.array(z.string().trim().min(1).max(120)).optional(),
+    ),
+    targetId: z.string().trim().max(120).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "The start time must be before the end time.",
+    path: ["to"],
+  });
 export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
 
 export const auditLogSchema = z.object({
@@ -407,21 +430,32 @@ export type ServiceHealth = z.infer<typeof serviceHealthSchema>;
 export const systemHealthSchema = z.object({
   services: z.array(serviceHealthSchema),
   failedJobs24h: z.number().int().nonnegative().nullable(),
-  backupHistory: z.array(z.object({
-    id: z.string().uuid(),
-    triggeredBy: z.string(),
-    sizeBytes: z.number().int().nonnegative().nullable(),
-    status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]),
-    createdAt: z.string().datetime(),
-  })),
+  backupHistory: z.array(
+    z.object({
+      id: z.string().uuid(),
+      triggeredBy: z.string(),
+      sizeBytes: z.number().int().nonnegative().nullable(),
+      status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]),
+      createdAt: z.string().datetime(),
+    }),
+  ),
 });
 export type SystemHealth = z.infer<typeof systemHealthSchema>;
 
 export const systemSummarySchema = z.object({
-  activeUsers: z.object({ total: z.number().int().nonnegative(), candidates: z.number().int().nonnegative(), staff: z.number().int().nonnegative() }),
+  activeUsers: z.object({
+    total: z.number().int().nonnegative(),
+    candidates: z.number().int().nonnegative(),
+    staff: z.number().int().nonnegative(),
+  }),
   suspendedOrLocked: z.number().int().nonnegative(),
   failedJobs24h: z.number().int().nonnegative().nullable(),
-  lastBackup: z.object({ createdAt: z.string().datetime(), status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]) }).nullable(),
+  lastBackup: z
+    .object({
+      createdAt: z.string().datetime(),
+      status: z.enum(["RUNNING", "SUCCEEDED", "FAILED"]),
+    })
+    .nullable(),
   recentEvents: z.array(auditLogSchema).max(8),
   services: z.array(serviceHealthSchema),
 });
@@ -526,6 +560,19 @@ export const registrarCourseCreateSchema = courseInputSchema.omit({ termId: true
   trainingPeriod: termInputSchema,
 });
 
+export const registrarIntakeCreateSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(20)
+    .regex(/^[A-Za-z0-9-]+$/, "Use letters, numbers, and hyphens only.")
+    .transform((value) => value.toUpperCase())
+    .optional(),
+  instructorId: z.string().uuid().optional(),
+  trainingPeriod: termInputSchema,
+});
+
 export const updateCourseDescriptionSchema = z.object({
   description: courseDescriptionSchema,
 });
@@ -534,15 +581,13 @@ export type UpdateCourseDescriptionInput = z.infer<typeof updateCourseDescriptio
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
 export type RegistrarCourseCreateInput = z.infer<typeof registrarCourseCreateSchema>;
+export type RegistrarIntakeCreateInput = z.infer<typeof registrarIntakeCreateSchema>;
 
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   termId: z.string().uuid().optional(),
   isPromotional: z
-    .union([
-      z.boolean(),
-      z.enum(["true", "false"]).transform((value) => value === "true"),
-    ])
+    .union([z.boolean(), z.enum(["true", "false"]).transform((value) => value === "true")])
     .optional(),
   includeArchived: z.coerce.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -577,6 +622,8 @@ export const courseSchema = z.object({
   isPromotional: z.boolean(),
   instructorId: z.string().uuid().nullable(),
   archivedAt: z.string().datetime().nullable(),
+  promotionalCourseId: z.string().uuid().nullable().optional(),
+  intakeId: z.string().uuid().nullable().optional(),
   term: courseTermSchema,
   instructor: courseInstructorSchema.nullable(),
   access: z.object({
@@ -918,7 +965,11 @@ export const examOfficerSummarySchema = z.object({
       z.object({
         id: z.string().uuid(),
         title: z.string().min(1),
-        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        course: z.object({
+          id: z.string().uuid(),
+          code: z.string().min(1),
+          title: z.string().min(1),
+        }),
         updatedAt: z.string().datetime(),
       }),
     )
@@ -928,7 +979,11 @@ export const examOfficerSummarySchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        course: z.object({
+          id: z.string().uuid(),
+          code: z.string().min(1),
+          title: z.string().min(1),
+        }),
         term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
         submittedAt: z.string().datetime().nullable(),
         status: z.string(),
@@ -939,7 +994,11 @@ export const examOfficerSummarySchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        course: z.object({
+          id: z.string().uuid(),
+          code: z.string().min(1),
+          title: z.string().min(1),
+        }),
         term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
         submittedAt: z.string().datetime().nullable(),
         status: z.string(),
@@ -950,7 +1009,11 @@ export const examOfficerSummarySchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        course: z.object({
+          id: z.string().uuid(),
+          code: z.string().min(1),
+          title: z.string().min(1),
+        }),
         term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
         approvedAt: z.string().datetime().nullable(),
         status: z.string(),
@@ -961,7 +1024,11 @@ export const examOfficerSummarySchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        course: z.object({ id: z.string().uuid(), code: z.string().min(1), title: z.string().min(1) }),
+        course: z.object({
+          id: z.string().uuid(),
+          code: z.string().min(1),
+          title: z.string().min(1),
+        }),
         term: z.object({ id: z.string().uuid(), name: z.string().min(1) }),
         studentName: z.string(),
         requestedAt: z.string().datetime(),
@@ -1500,13 +1567,19 @@ export const courseResultSubmissionSchema = z.object({
 });
 export type CourseResultSubmission = z.infer<typeof courseResultSubmissionSchema>;
 
-export const courseResultSubmissionListSchema = z.object({ items: z.array(courseResultSubmissionSchema) });
+export const courseResultSubmissionListSchema = z.object({
+  items: z.array(courseResultSubmissionSchema),
+});
 export type CourseResultSubmissionList = z.infer<typeof courseResultSubmissionListSchema>;
 
 export const studentResultRecordSchema = z.object({
   id: z.string().uuid(),
   studentId: z.string().uuid(),
-  student: z.object({ id: z.string().uuid(), displayName: z.string(), email: z.string().email().optional() }),
+  student: z.object({
+    id: z.string().uuid(),
+    displayName: z.string(),
+    email: z.string().email().optional(),
+  }),
   totalScore: z.number().nullable(),
   finalGrade: z.string().nullable(),
   gradePoints: z.number().nullable(),
@@ -1549,7 +1622,9 @@ export const resultCorrectionRequestSchema = z.object({
   reviewedAt: z.string().datetime().nullable().optional(),
 });
 export type ResultCorrectionRequest = z.infer<typeof resultCorrectionRequestSchema>;
-export const resultCorrectionRequestListSchema = z.object({ items: z.array(resultCorrectionRequestSchema) });
+export const resultCorrectionRequestListSchema = z.object({
+  items: z.array(resultCorrectionRequestSchema),
+});
 export type ResultCorrectionRequestList = z.infer<typeof resultCorrectionRequestListSchema>;
 
 export const createCorrectionRequestSchema = z.object({
@@ -1560,10 +1635,15 @@ export const createCorrectionRequestSchema = z.object({
 });
 export type CreateCorrectionRequestInput = z.infer<typeof createCorrectionRequestSchema>;
 
-export const reviewCorrectionRequestSchema = z.object({
-  decision: z.enum(["APPROVE", "REJECT"]),
-  note: z.string().trim().max(2000).optional(),
-}).refine((v) => v.decision === "APPROVE" || Boolean(v.note?.trim()), { message: "A note is required when rejecting a correction.", path: ["note"] });
+export const reviewCorrectionRequestSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .refine((v) => v.decision === "APPROVE" || Boolean(v.note?.trim()), {
+    message: "A note is required when rejecting a correction.",
+    path: ["note"],
+  });
 export type ReviewCorrectionRequestInput = z.infer<typeof reviewCorrectionRequestSchema>;
 export const submitCourseResultsSchema = z.object({
   note: z.string().trim().max(2000).optional(),
@@ -1632,9 +1712,7 @@ export const examOfficerReportOutstandingRowSchema = z.object({
   status: resultSubmissionStatusSchema,
   updatedAt: z.string().datetime(),
 });
-export type ExamOfficerReportOutstandingRow = z.infer<
-  typeof examOfficerReportOutstandingRowSchema
->;
+export type ExamOfficerReportOutstandingRow = z.infer<typeof examOfficerReportOutstandingRowSchema>;
 
 export const examOfficerReportCorrectionRowSchema = z.object({
   id: z.string().uuid(),
@@ -1643,9 +1721,7 @@ export const examOfficerReportCorrectionRowSchema = z.object({
   status: correctionRequestStatusSchema,
   requestedAt: z.string().datetime(),
 });
-export type ExamOfficerReportCorrectionRow = z.infer<
-  typeof examOfficerReportCorrectionRowSchema
->;
+export type ExamOfficerReportCorrectionRow = z.infer<typeof examOfficerReportCorrectionRowSchema>;
 
 export const examOfficerReportsSchema = z.object({
   generatedAt: z.string().datetime(),
