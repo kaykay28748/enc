@@ -1723,6 +1723,98 @@ export const examOfficerReportCorrectionRowSchema = z.object({
 });
 export type ExamOfficerReportCorrectionRow = z.infer<typeof examOfficerReportCorrectionRowSchema>;
 
+export const examOfficerReportStudentResultRowSchema = z.object({
+  studentId: z.string().uuid(),
+  studentName: z.string().min(1),
+  courseId: z.string().uuid(),
+  courseCode: z.string().min(1),
+  courseTitle: z.string().min(1),
+  termId: z.string().uuid(),
+  termName: z.string().min(1),
+  status: resultSubmissionStatusSchema,
+  totalScore: z.number().nullable(),
+  finalGrade: z.string().nullable(),
+  isComplete: z.boolean(),
+});
+export type ExamOfficerReportStudentResultRow = z.infer<
+  typeof examOfficerReportStudentResultRowSchema
+>;
+
+export const examOfficerReportExamScheduleRowSchema = z.object({
+  id: z.string().uuid(),
+  assessmentId: z.string().uuid(),
+  examTitle: z.string().min(1),
+  courseId: z.string().uuid(),
+  courseCode: z.string().min(1),
+  courseTitle: z.string().min(1),
+  termId: z.string().uuid(),
+  termName: z.string().min(1),
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime(),
+  durationMinutes: z.number().int().positive(),
+  venue: z.string().min(1),
+  lockStatus: examLockStatusSchema,
+  hasConflict: z.boolean(),
+  conflictsWith: z.array(z.string().uuid()),
+});
+export type ExamOfficerReportExamScheduleRow = z.infer<
+  typeof examOfficerReportExamScheduleRowSchema
+>;
+
+export const examOfficerReportCorrectionDetailRowSchema = z.object({
+  id: z.string().uuid(),
+  studentName: z.string().min(1),
+  courseId: z.string().uuid(),
+  courseCode: z.string().min(1),
+  courseTitle: z.string().min(1),
+  termId: z.string().uuid(),
+  termName: z.string().min(1),
+  status: correctionRequestStatusSchema,
+  currentScore: z.number().nullable(),
+  currentGrade: z.string().nullable(),
+  requestedScore: z.number().nullable(),
+  requestedGrade: z.string().nullable(),
+  requestedAt: z.string().datetime(),
+  reviewedAt: z.string().datetime().nullable(),
+  reason: z.string(),
+  reviewNote: z.string().nullable(),
+});
+export type ExamOfficerReportCorrectionDetailRow = z.infer<
+  typeof examOfficerReportCorrectionDetailRowSchema
+>;
+
+export const examOfficerReportPublicationRowSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  courseCode: z.string().min(1),
+  courseTitle: z.string().min(1),
+  termId: z.string().uuid(),
+  termName: z.string().min(1),
+  status: resultSubmissionStatusSchema,
+  totalStudents: z.number().int().nonnegative(),
+  approvedAt: z.string().datetime().nullable(),
+  lockedAt: z.string().datetime().nullable(),
+  publishedAt: z.string().datetime().nullable(),
+});
+export type ExamOfficerReportPublicationRow = z.infer<typeof examOfficerReportPublicationRowSchema>;
+
+export const examOfficerReportSessionSummaryRowSchema = z.object({
+  termId: z.string().uuid(),
+  termName: z.string().min(1),
+  courseCount: z.number().int().nonnegative(),
+  totalSubmissions: z.number().int().nonnegative(),
+  totalStudents: z.number().int().nonnegative(),
+  completeRecords: z.number().int().nonnegative(),
+  incompleteRecords: z.number().int().nonnegative(),
+  scoredRecords: z.number().int().nonnegative(),
+  publishedCount: z.number().int().nonnegative(),
+  averageScore: z.number().nullable(),
+  passRate: z.number().min(0).max(100).nullable(),
+});
+export type ExamOfficerReportSessionSummaryRow = z.infer<
+  typeof examOfficerReportSessionSummaryRowSchema
+>;
+
 export const examOfficerReportsSchema = z.object({
   generatedAt: z.string().datetime(),
   filters: z.object({
@@ -1731,16 +1823,33 @@ export const examOfficerReportsSchema = z.object({
   }),
   summary: z.object({
     totalSubmissions: z.number().int().nonnegative(),
-    byStatus: z.record(resultSubmissionStatusSchema, z.number().int().nonnegative()),
+    byStatus: z.partialRecord(resultSubmissionStatusSchema, z.number().int().nonnegative()),
     totalStudents: z.number().int().nonnegative(),
     completeRecords: z.number().int().nonnegative(),
     incompleteRecords: z.number().int().nonnegative(),
+    missingGradeCount: z.number().int().nonnegative(),
     publishedCount: z.number().int().nonnegative(),
     pendingCorrections: z.number().int().nonnegative(),
+    scheduledExamCount: z.number().int().nonnegative(),
+    conflictExamCount: z.number().int().nonnegative(),
+    completionRate: z.number().min(0).max(100),
   }),
+  completionBreakdown: z.array(
+    z.object({
+      status: resultSubmissionStatusSchema,
+      count: z.number().int().nonnegative(),
+      percentage: z.number().min(0).max(100),
+    }),
+  ),
   gradeDistribution: z.array(examOfficerReportGradeDistributionRowSchema),
   courseBreakdown: z.array(examOfficerReportCourseRowSchema),
+  studentPerformance: z.array(examOfficerReportStudentResultRowSchema),
+  missingGrades: z.array(examOfficerReportStudentResultRowSchema),
   outstandingSubmissions: z.array(examOfficerReportOutstandingRowSchema),
+  examScheduleReports: z.array(examOfficerReportExamScheduleRowSchema),
+  correctionReports: z.array(examOfficerReportCorrectionDetailRowSchema),
+  publicationReports: z.array(examOfficerReportPublicationRowSchema),
+  sessionSummaries: z.array(examOfficerReportSessionSummaryRowSchema),
   recentCorrections: z.array(examOfficerReportCorrectionRowSchema),
 });
 export type ExamOfficerReports = z.infer<typeof examOfficerReportsSchema>;
