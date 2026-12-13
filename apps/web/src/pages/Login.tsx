@@ -49,52 +49,48 @@ export function Login() {
 
   return (
     <main className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="flex min-h-[320px] flex-col justify-center bg-navy-950 px-6 py-10 text-white sm:px-10 lg:min-h-screen lg:px-16">
+      <section className="flex min-h-[320px] flex-col justify-center bg-navy-950 px-6 py-12 text-white sm:px-10 lg:min-h-screen lg:px-16">
         <div className="max-w-xl">
-          <div className="w-40 rounded-sm bg-white p-2">
+          <div className="w-44 rounded-sm bg-white p-2">
             <img
               src="/images/eastern-naval-command-logo.png"
-              alt="Eastern Naval Command logo"
+              alt="Eastern Naval Command"
+              width={470}
+              height={124}
               className="h-auto w-full"
             />
           </div>
 
-          <p className="mt-10 text-xs font-semibold tracking-[0.16em] text-gold-300 uppercase">
-            Eastern Naval Command
-          </p>
-          <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+          <h1 className="mt-10 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">
             Leadership Training School
           </h1>
-          <div className="mt-6 h-px w-12 bg-gold-400" />
-          <p className="mt-5 max-w-lg text-sm leading-6 text-white/75 sm:text-base">
-            Learning portal for courses, assessments, learning materials, and grades.
+          <p className="mt-3 text-lg font-medium text-gold-300">Eastern Naval Command</p>
+          <p className="mt-6 max-w-lg text-base leading-7 text-white/75">
+            The command&rsquo;s{" "}
+            <span className="signal-mark text-white">learning portal</span> for courses,
+            assessments, learning materials, and grades.
           </p>
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-6 py-12 sm:px-10 lg:min-h-screen lg:border-l lg:border-slate-200">
+      <section className="flex items-center justify-center px-6 py-12 sm:px-10 lg:min-h-screen lg:border-l lg:border-navy-200">
         <div className="w-full max-w-sm">
           <div>
-            <h2 className="text-3xl font-semibold tracking-tight text-navy-950">
-              Sign in
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
+            <h2 className="page-title">Sign in</h2>
+            <p className="mt-3 text-sm leading-6 text-navy-600">
               Use your institution account to continue to the learning portal.
             </p>
           </div>
 
           {ssoError ? (
-            <div className="mt-5 flex gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="notice notice-danger mt-5 flex gap-2">
               <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               Institution sign-in did not complete. Please try again.
             </div>
           ) : null}
 
           {authConfig.data?.ssoEnabled ? (
-            <a
-              href="/api/v1/auth/sso/start"
-              className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-800"
-            >
+            <a href="/api/v1/auth/sso/start" className="btn btn-primary mt-8 w-full">
               Continue with institution SSO
               <ArrowRight aria-hidden="true" className="size-4" />
             </a>
@@ -109,17 +105,49 @@ export function Login() {
               className="mt-8 space-y-4"
             >
               <div>
-                <label htmlFor="passwordEmail" className="text-sm font-medium text-slate-700">Email</label>
-                <input id="passwordEmail" type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" />
+                <label htmlFor="passwordEmail" className="field-label">
+                  Email
+                </label>
+                <input
+                  id="passwordEmail"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="field-control w-full"
+                />
               </div>
               <div>
-                <label htmlFor="password" className="text-sm font-medium text-slate-700">Password</label>
-                <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100" />
+                <label htmlFor="password" className="field-label">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="field-control w-full"
+                />
               </div>
-              {passwordSignIn.isError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{passwordSignIn.error instanceof Error ? passwordSignIn.error.message : "Sign-in failed."}</p> : null}
-              <button type="submit" disabled={passwordSignIn.isPending} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60">
-                {passwordSignIn.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
-                Sign in
+              {passwordSignIn.isError ? (
+                <p role="alert" className="notice notice-danger">
+                  {passwordSignIn.error instanceof Error
+                    ? passwordSignIn.error.message
+                    : "Sign-in failed."}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={passwordSignIn.isPending}
+                className="btn btn-primary w-full disabled:opacity-60"
+              >
+                {passwordSignIn.isPending ? (
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                ) : null}
+                {passwordSignIn.isPending ? "Signing in…" : "Sign in"}
               </button>
             </form>
           ) : null}
@@ -128,17 +156,17 @@ export function Login() {
             <form
               onSubmit={handleSubmit}
               className={
-                authConfig.data?.ssoEnabled ? "mt-8 border-t border-slate-200 pt-6" : "mt-8"
+                authConfig.data?.ssoEnabled ? "mt-8 border-t border-navy-200 pt-6" : "mt-8"
               }
             >
               {authConfig.data?.ssoEnabled ? (
-                <p className="mb-4 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <h3 className="mb-4 text-base font-semibold text-navy-900">
                   Development sign-in
-                </p>
+                </h3>
               ) : null}
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="email" className="text-sm font-medium text-slate-700">
+                  <label htmlFor="email" className="field-label">
                     Email
                   </label>
                   <input
@@ -148,33 +176,34 @@ export function Login() {
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                    className="field-control w-full"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="displayName" className="text-sm font-medium text-slate-700">
+                  <label htmlFor="displayName" className="field-label">
                     Display name
                   </label>
                   <input
                     id="displayName"
                     type="text"
                     required
+                    autoComplete="name"
                     value={displayName}
                     onChange={(event) => setDisplayName(event.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                    className="field-control w-full"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="role" className="text-sm font-medium text-slate-700">
+                  <label htmlFor="role" className="field-label">
                     Development role
                   </label>
                   <select
                     id="role"
                     value={role}
                     onChange={(event) => setRole(event.target.value as SystemRole)}
-                    className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                    className="field-control w-full"
                   >
                     {systemRoles.map((value) => (
                       <option key={value} value={value}>
@@ -186,7 +215,7 @@ export function Login() {
               </div>
 
               {login.isError ? (
-                <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <p className="notice notice-danger mt-4">
                   {login.error instanceof Error ? login.error.message : "Sign-in failed."}
                 </p>
               ) : null}
@@ -194,33 +223,33 @@ export function Login() {
               <button
                 type="submit"
                 disabled={login.isPending}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn btn-primary mt-6 w-full disabled:opacity-60"
               >
                 {login.isPending ? (
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                 ) : null}
-                Sign in for development
+                {login.isPending ? "Signing in…" : "Sign in for development"}
               </button>
-              <p className="mt-3 text-xs leading-5 text-slate-500">
+              <p className="mt-3 text-xs leading-5 text-navy-600">
                 Development sign-in is disabled in production. Only use these roles locally.
               </p>
             </form>
           ) : null}
 
           {authConfig.isPending ? (
-            <div className="mt-6 flex items-center gap-2 text-sm text-slate-500">
+            <div className="mt-6 flex items-center gap-2 text-sm text-navy-600">
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               Checking sign-in options
             </div>
           ) : null}
 
           {authConfig.isError ? (
-            <div className="mt-6 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="notice notice-danger mt-6">
               <p>Could not load sign-in options.</p>
               <button
                 type="button"
                 onClick={() => void authConfig.refetch()}
-                className="mt-2 font-medium underline"
+                className="mt-2 font-semibold underline"
               >
                 Try again
               </button>
@@ -228,7 +257,7 @@ export function Login() {
           ) : null}
 
           {authConfig.data && !authConfig.data.devAuthEnabled && !authConfig.data.ssoEnabled ? (
-            <p className="mt-6 text-sm text-slate-500">
+            <p className="mt-6 text-sm text-navy-600">
               No sign-in methods are configured. Ask an administrator to finish setup.
             </p>
           ) : null}

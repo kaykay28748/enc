@@ -135,10 +135,10 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
 
   return (
     <section className="panel-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Assessment list</h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-navy-500">
             {canManage
               ? "Build assessments, review attempts, and grade written answers."
               : "Take course assessments and review your results."}
@@ -149,7 +149,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setQuestionBankOpen((open) => !open)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
             >
               <Library aria-hidden="true" className="size-4" />
               {questionBankOpen ? "Hide question bank" : "Question bank"}
@@ -203,7 +203,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {assessments.isPending ? (
-        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-navy-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading assessments
         </div>
@@ -226,7 +226,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-navy-200">
           {items.map((assessment) => (
             <li key={assessment.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start gap-3">
@@ -235,15 +235,15 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-slate-900">{assessment.title}</p>
+                    <p className="font-medium text-navy-900">{assessment.title}</p>
                     <span
                       className={[
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
+                        "rounded-sm px-2 py-0.5 text-xs font-medium",
                         assessment.status === "PUBLISHED"
                           ? "bg-emerald-50 text-emerald-700"
                           : assessment.status === "PENDING_APPROVAL"
                             ? "bg-amber-50 text-amber-800"
-                            : "bg-slate-100 text-slate-600",
+                            : "bg-navy-100 text-navy-600",
                       ].join(" ")}
                     >
                       {assessment.status === "PUBLISHED"
@@ -252,33 +252,33 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                           ? "Pending approval"
                           : "Draft"}
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                    <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                       {assessment.points} pts
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                    <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                       {assessment.questionCount ?? 0}{" "}
                       {(assessment.questionCount ?? 0) === 1 ? "question" : "questions"}
                     </span>
                     {!canManage &&
                     assessment.myBestScore !== null &&
                     assessment.myBestScore !== undefined ? (
-                      <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
+                      <span className="rounded-sm bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
                         Best: {assessment.myBestScore}/{assessment.points}
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {assessment.attemptCount ?? 0} {canManage ? "attempts" : "attempts used"} ·{" "}
+                  <p className="mt-1 text-xs text-navy-500">
+                    {assessment.attemptCount ?? 0} {canManage ? "attempts" : "attempts used"} , {" "}
                     {assessment.attemptsAllowed} allowed
                   </p>
                   {assessment.availableAt ? (
-                    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-navy-500">
                       <CalendarClock aria-hidden="true" className="size-3.5" />
                       Opens {new Date(assessment.availableAt).toLocaleString()}
                     </p>
                   ) : null}
                   {assessment.dueAt ? (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-navy-500">
                       <CalendarClock aria-hidden="true" className="size-3.5" />
                       Due {new Date(assessment.dueAt).toLocaleString()}
                     </p>
@@ -300,7 +300,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                     onClick={() =>
                       setAttemptsFor(attemptsFor === assessment.id ? null : assessment.id)
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                   >
                     <Eye aria-hidden="true" className="size-3.5" />
                     {attemptsFor === assessment.id
@@ -330,7 +330,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                             : undefined
                         }
                         onClick={() => setEditorId(assessment.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -362,7 +362,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {assessments.isSuccess && items.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-slate-500">
+        <p className="px-4 py-10 text-center text-sm text-navy-500">
           {canManage
             ? "No quizzes yet. Create one when you are ready."
             : "No assessments are available yet."}
@@ -370,20 +370,20 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {activeAttempt ? (
-        <div className="border-t border-slate-200 bg-slate-50 px-4 py-4">
+        <div className="border-t border-navy-200 bg-navy-50 px-4 py-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h4 className="font-semibold">Assessment attempt</h4>
             <button
               type="button"
               onClick={() => setActiveAttempt(null)}
-              className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-white"
+              className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-white"
               aria-label="Close assessment"
             >
               <X aria-hidden="true" className="size-4" />
             </button>
           </div>
           {assessmentDetail.isPending ? (
-            <p className="flex items-center gap-2 text-sm text-slate-500">
+            <p className="flex items-center gap-2 text-sm text-navy-500">
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               Loading questions
             </p>
@@ -440,7 +440,7 @@ function AssessmentEditorLoader({
   });
   if (query.isPending) {
     return (
-      <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-5 text-sm text-slate-500">
+      <div className="flex items-center gap-2 border-b border-navy-200 px-4 py-5 text-sm text-navy-500">
         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
         Loading quiz
       </div>
@@ -542,59 +542,59 @@ function AssessmentEditor({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-4">
+    <form onSubmit={submit} className="space-y-4 border-b border-navy-200 bg-navy-50 px-4 py-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Quiz title</span>
+          <span className="font-medium text-navy-700">Quiz title</span>
           <input
             required
             maxLength={160}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Instructions (optional)</span>
+          <span className="font-medium text-navy-700">Instructions (optional)</span>
           <textarea
             rows={3}
             maxLength={20000}
             value={instructions}
             onChange={(event) => setInstructions(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Availability</span>
+          <span className="font-medium text-navy-700">Availability</span>
           <input
             type="datetime-local"
             value={availableAt}
             onChange={(event) => setAvailableAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Due date</span>
+          <span className="font-medium text-navy-700">Due date</span>
           <input
             type="datetime-local"
             value={dueAt}
             onChange={(event) => setDueAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Time limit in minutes (optional)</span>
+          <span className="font-medium text-navy-700">Time limit in minutes (optional)</span>
           <input
             type="number"
             min={1}
             max={600}
             value={timeLimit}
             onChange={(event) => setTimeLimit(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Attempts allowed</span>
+          <span className="font-medium text-navy-700">Attempts allowed</span>
           <input
             type="number"
             min={1}
@@ -602,17 +602,17 @@ function AssessmentEditor({
             required
             value={attemptsAllowed}
             onChange={(event) => setAttemptsAllowed(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Status</span>
+          <span className="font-medium text-navy-700">Status</span>
           <select
             value={status}
             onChange={(event) =>
               setStatus(event.target.value as "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED")
             }
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           >
             <option value="DRAFT">Draft</option>
             <option value="PENDING_APPROVAL">Pending approval</option>
@@ -643,15 +643,15 @@ function AssessmentEditor({
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="font-medium text-slate-900">Questions</h4>
-            <p className="text-xs text-slate-500">
+            <h4 className="font-medium text-navy-900">Questions</h4>
+            <p className="text-xs text-navy-500">
               Question points add up to the quiz total. Short answers are graded by an instructor.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setQuestions((current) => [...current, emptyQuestion()])}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
           >
             <Plus aria-hidden="true" className="size-3.5" />
             Add question
@@ -663,14 +663,14 @@ function AssessmentEditor({
           return (
             <fieldset
               key={question.key}
-              className="space-y-3 rounded-md border border-slate-200 bg-white p-3"
+              className="space-y-3 rounded-md border border-navy-200 bg-white p-3"
             >
-              <legend className="px-1 text-sm font-medium text-slate-700">
+              <legend className="px-1 text-sm font-medium text-navy-700">
                 Question {index + 1}
               </legend>
               <div className="grid gap-3 sm:grid-cols-[1fr_130px]">
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Question type</span>
+                  <span className="font-medium text-navy-700">Question type</span>
                   <select
                     value={question.type}
                     onChange={(event) => {
@@ -680,7 +680,7 @@ function AssessmentEditor({
                         correctAnswer: type === "TRUE_FALSE" ? "true" : "",
                       });
                     }}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                   >
                     {questionTypes.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -690,7 +690,7 @@ function AssessmentEditor({
                   </select>
                 </label>
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Points</span>
+                  <span className="font-medium text-navy-700">Points</span>
                   <input
                     type="number"
                     min={1}
@@ -698,18 +698,18 @@ function AssessmentEditor({
                     required
                     value={question.points}
                     onChange={(event) => updateQuestion(index, { points: event.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 px-3 py-2"
                   />
                 </label>
                 <label className="space-y-1 text-sm sm:col-span-2">
-                  <span className="font-medium text-slate-700">Prompt</span>
+                  <span className="font-medium text-navy-700">Prompt</span>
                   <textarea
                     required
                     rows={2}
                     maxLength={5000}
                     value={question.prompt}
                     onChange={(event) => updateQuestion(index, { prompt: event.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 px-3 py-2"
                   />
                 </label>
               </div>
@@ -717,24 +717,24 @@ function AssessmentEditor({
               {question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI" ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
-                    <span className="font-medium text-slate-700">Options (one per line)</span>
+                    <span className="font-medium text-navy-700">Options (one per line)</span>
                     <textarea
                       rows={4}
                       value={question.options}
                       onChange={(event) => updateQuestion(index, { options: event.target.value })}
-                      className="w-full rounded-md border border-slate-300 px-3 py-2"
+                      className="w-full rounded-md border border-navy-300 px-3 py-2"
                       placeholder={"First option\nSecond option"}
                     />
                   </label>
                   {question.type === "MCQ_SINGLE" ? (
                     <label className="space-y-1 text-sm">
-                      <span className="font-medium text-slate-700">Correct option</span>
+                      <span className="font-medium text-navy-700">Correct option</span>
                       <select
                         value={question.correctAnswer}
                         onChange={(event) =>
                           updateQuestion(index, { correctAnswer: event.target.value })
                         }
-                        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                        className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                       >
                         <option value="">Choose the correct option</option>
                         {keyedOptions.map(({ value, key }) => (
@@ -746,9 +746,9 @@ function AssessmentEditor({
                     </label>
                   ) : (
                     <fieldset className="space-y-1 text-sm">
-                      <legend className="font-medium text-slate-700">Correct options</legend>
+                      <legend className="font-medium text-navy-700">Correct options</legend>
                       {options.length ? (
-                        <div className="space-y-2 rounded-md border border-slate-200 p-3">
+                        <div className="space-y-2 rounded-md border border-navy-200 p-3">
                           {keyedOptions.map(({ value: option, key }) => {
                             const selected = splitOptions(question.correctAnswer).includes(option);
                             return (
@@ -770,7 +770,7 @@ function AssessmentEditor({
                           })}
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-500">Enter options first.</p>
+                        <p className="text-xs text-navy-500">Enter options first.</p>
                       )}
                     </fieldset>
                   )}
@@ -779,13 +779,13 @@ function AssessmentEditor({
 
               {question.type === "TRUE_FALSE" ? (
                 <label className="block max-w-xs space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Correct answer</span>
+                  <span className="font-medium text-navy-700">Correct answer</span>
                   <select
                     value={question.correctAnswer}
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="true">True</option>
                     <option value="false">False</option>
@@ -794,7 +794,7 @@ function AssessmentEditor({
               ) : null}
               {question.type === "FILL_IN_BLANK" ? (
                 <label className="block space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-navy-700">
                     Accepted answers (one line per blank; alternatives separated by |)
                   </span>
                   <textarea
@@ -804,10 +804,10 @@ function AssessmentEditor({
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 px-3 py-2"
                     placeholder={"Paris | City of Light"}
                   />
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-navy-500">
                     Add a blank marker (_____, [blank], or {"{{blank}}"}) in the prompt. Answers
                     ignore case and extra spaces.
                   </span>
@@ -852,7 +852,7 @@ function AssessmentEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
         >
           <X aria-hidden="true" className="size-4" />
           Cancel
@@ -888,15 +888,15 @@ function QuestionBankPicker({
   const selectedQuestions = questions.filter((question) => selectedIds.includes(question.id));
 
   return (
-    <section className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+    <section className="space-y-2 rounded-md border border-navy-200 bg-white p-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-52 flex-1 space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Add questions from the course bank</span>
+          <span className="font-medium text-navy-700">Add questions from the course bank</span>
           <select
             aria-label="Select question bank pool"
             value={selectedPoolId}
             onChange={(event) => onPoolChange(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
           >
             <option value="">Select a pool</option>
             {pools.map((pool) => (
@@ -913,32 +913,32 @@ function QuestionBankPicker({
             onAdd(selectedQuestions);
             setSelectedIds([]);
           }}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
           Add selected ({selectedQuestions.length})
         </button>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-navy-500">
         Added questions are copied into this quiz. Later edits to the pool will not change this
         quiz.
       </p>
-      {isLoading ? <p className="text-sm text-slate-500">Loading question bank...</p> : null}
+      {isLoading ? <p className="text-sm text-navy-500">Loading question bank...</p> : null}
       {error ? (
         <p role="alert" className="text-sm text-red-700">
           {error}
         </p>
       ) : null}
       {!isLoading && !error && !pools.length ? (
-        <p className="text-sm text-slate-500">Create a pool in the Question bank first.</p>
+        <p className="text-sm text-navy-500">Create a pool in the Question bank first.</p>
       ) : null}
       {!isLoading && selectedPoolId && !questions.length ? (
-        <p className="text-sm text-slate-500">This pool has no questions yet.</p>
+        <p className="text-sm text-navy-500">This pool has no questions yet.</p>
       ) : null}
       {questions.length ? (
-        <ul className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-slate-100 p-2">
+        <ul className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-navy-100 p-2">
           {questions.map((question) => (
             <li key={question.id}>
-              <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-slate-50">
+              <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-navy-50">
                 <input
                   type="checkbox"
                   checked={selectedIds.includes(question.id)}
@@ -951,9 +951,9 @@ function QuestionBankPicker({
                   }
                   className="mt-1"
                 />
-                <span className="min-w-0 flex-1 text-sm text-slate-800">{question.prompt}</span>
-                <span className="shrink-0 text-xs text-slate-500">
-                  {question.type.replace("_", " ")} · {question.points} pts
+                <span className="min-w-0 flex-1 text-sm text-navy-800">{question.prompt}</span>
+                <span className="shrink-0 text-xs text-navy-500">
+                  {question.type.replace("_", " ")}, {question.points} pts
                 </span>
               </label>
             </li>
@@ -1149,32 +1149,32 @@ function AssessmentTaker({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h5 className="text-lg font-semibold text-slate-900">{detail.title}</h5>
+          <h5 className="text-lg font-semibold text-navy-900">{detail.title}</h5>
           {detail.instructions ? (
-            <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{detail.instructions}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-navy-600">{detail.instructions}</p>
           ) : null}
           {detail.timeLimitMinutes ? (
             <p className="mt-1 text-xs text-amber-800">
               Time limit: {detail.timeLimitMinutes} minutes from when you started. Progress autosaves.
             </p>
           ) : (
-            <p className="mt-1 text-xs text-slate-500">Your answers autosave as you work.</p>
+            <p className="mt-1 text-xs text-navy-500">Your answers autosave as you work.</p>
           )}
         </div>
-        <p className="text-xs text-slate-500">{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed (will retry on next change)' : ''}</p>
+        <p className="text-xs text-navy-500">{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed (will retry on next change)' : ''}</p>
       </div>
       {detail.questions.map((question, index) => {
         const answer = answers[question.id];
         return (
           <fieldset
             key={question.id}
-            className="space-y-3 rounded-md border border-slate-200 bg-white p-4"
+            className="space-y-3 rounded-md border border-navy-200 bg-white p-4"
           >
-            <legend className="px-1 text-sm font-medium text-slate-700">
-              Question {index + 1} · {question.points} {question.points === 1 ? "point" : "points"}
+            <legend className="px-1 text-sm font-medium text-navy-700">
+              Question {index + 1}, {question.points} {question.points === 1 ? "point" : "points"}
             </legend>
             {question.type !== "FILL_IN_BLANK" ? (
-              <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
+              <p className="whitespace-pre-wrap text-sm leading-6 text-navy-900">
                 {question.prompt}
               </p>
             ) : null}
@@ -1250,7 +1250,7 @@ function AssessmentTaker({
                 onChange={(event) =>
                   setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
                 }
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
                 aria-label={`Answer for question ${index + 1}`}
               />
             ) : null}
@@ -1284,7 +1284,7 @@ function AssessmentTaker({
           type="button"
           disabled={saveProgress.isPending || submit.isPending}
           onClick={() => saveProgress.mutate()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
           {saveProgress.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
           Save progress
@@ -1325,7 +1325,7 @@ function FillInBlankPrompt({
     return `${base}-${occurrence}`;
   };
   return (
-    <p className="whitespace-pre-wrap text-sm leading-8 text-slate-900">
+    <p className="whitespace-pre-wrap text-sm leading-8 text-navy-900">
       {parts.map((part) => {
         if (!/^(_{2,}|\[\s*blank\s*\]|\{\{\s*blank\s*\}\})$/i.test(part)) {
           return <span key={nextKey(part, "text")}>{part}</span>;
@@ -1338,7 +1338,7 @@ function FillInBlankPrompt({
             value={answers[currentBlank] ?? ""}
             onChange={(event) => onChange(currentBlank, event.target.value)}
             aria-label={`Answer for question ${questionNumber}, blank ${currentBlank + 1}`}
-            className="mx-1 inline-block w-40 rounded-md border border-slate-300 px-2 py-1 align-middle"
+            className="mx-1 inline-block w-40 rounded-md border border-navy-300 px-2 py-1 align-middle"
           />
         );
       })}
@@ -1365,7 +1365,7 @@ function AttemptHistory({
     enabled: canManage,
   });
   if (attempts.isPending) {
-    return <p className="mt-3 text-sm text-slate-500">Loading attempts...</p>;
+    return <p className="mt-3 text-sm text-navy-500">Loading attempts...</p>;
   }
   if (attempts.isError) {
     return (
@@ -1375,22 +1375,22 @@ function AttemptHistory({
     );
   }
   if (attempts.data.items.length === 0) {
-    return <p className="mt-3 text-sm text-slate-500">No attempts yet.</p>;
+    return <p className="mt-3 text-sm text-navy-500">No attempts yet.</p>;
   }
   return (
     <div className="mt-3 space-y-3 sm:ml-11">
       {attempts.data.items.map((attempt) => (
-        <div key={attempt.id} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+        <div key={attempt.id} className="rounded-md border border-navy-200 bg-navy-50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-medium text-navy-900">
                 {canManage ? attempt.student?.displayName : `Attempt ${attempt.attemptNo}`}
               </p>
               {canManage && attempt.student ? (
-                <p className="text-xs text-slate-500">{attempt.student.email}</p>
+                <p className="text-xs text-navy-500">{attempt.student.email}</p>
               ) : null}
-              <p className="text-xs text-slate-500">
-                {attempt.status} · Started {new Date(attempt.startedAt).toLocaleString()}
+              <p className="text-xs text-navy-500">
+                {attempt.status}, Started {new Date(attempt.startedAt).toLocaleString()}
               </p>
             </div>
             <span className="text-sm font-medium text-navy-800">
@@ -1400,7 +1400,7 @@ function AttemptHistory({
             </span>
           </div>
           {canManage && attempt.status === "IN_PROGRESS" ? (
-            <p className="mt-2 text-xs text-slate-500">Waiting for the student to submit.</p>
+            <p className="mt-2 text-xs text-navy-500">Waiting for the student to submit.</p>
           ) : null}
           {canManage && detail.isError ? (
             <p role="alert" className="mt-2 text-xs text-red-700">
@@ -1455,7 +1455,7 @@ function AttemptGrader({
     },
   });
   if (shortQuestions.length === 0) {
-    return <p className="mt-2 text-xs text-slate-500">All questions are auto-graded.</p>;
+    return <p className="mt-2 text-xs text-navy-500">All questions are auto-graded.</p>;
   }
   return (
     <div className="mt-2">
@@ -1474,14 +1474,14 @@ function AttemptGrader({
               scores[question.id] ?? (answer?.score === null ? "" : String(answer?.score ?? ""));
             const note = feedback[question.id] ?? answer?.feedback ?? "";
             return (
-              <div key={question.id} className="rounded border border-slate-200 bg-white p-3">
+              <div key={question.id} className="rounded border border-navy-200 bg-white p-3">
                 <p className="text-sm font-medium">{question.prompt}</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
+                <p className="mt-1 whitespace-pre-wrap text-sm text-navy-600">
                   Student answer: {displayAnswer(answer?.answer)}
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-[120px_1fr]">
                   <label className="space-y-1 text-xs">
-                    <span className="font-medium text-slate-600">Score / {question.points}</span>
+                    <span className="font-medium text-navy-600">Score / {question.points}</span>
                     <input
                       type="number"
                       min={0}
@@ -1491,11 +1491,11 @@ function AttemptGrader({
                       onChange={(event) =>
                         setScores((current) => ({ ...current, [question.id]: event.target.value }))
                       }
-                      className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                      className="w-full rounded-md border border-navy-300 px-2 py-1.5 text-sm"
                     />
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-medium text-slate-600">Feedback (optional)</span>
+                    <span className="font-medium text-navy-600">Feedback (optional)</span>
                     <input
                       value={note}
                       onChange={(event) =>
@@ -1504,7 +1504,7 @@ function AttemptGrader({
                           [question.id]: event.target.value,
                         }))
                       }
-                      className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                      className="w-full rounded-md border border-navy-300 px-2 py-1.5 text-sm"
                     />
                   </label>
                 </div>

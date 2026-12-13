@@ -1,7 +1,6 @@
 import type {
   AccountStatus,
   CreateAdminUserInput,
-  SystemRole,
   UpdateAdminUserInput,
 } from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +41,7 @@ const roles: AssignableRole[] = [
 ];
 const pageSizes = [25, 50, 100];
 const roleColors: Record<AssignableRole, string> = {
-  SYSTEM_ADMIN: "border-[#0F2744] bg-[#0F2744] text-white",
+  SYSTEM_ADMIN: "border-navy-900 bg-navy-900 text-white",
   ACADEMIC_REGISTRAR: "border-indigo-200 bg-indigo-50 text-indigo-800",
   EXAM_OFFICER: "border-amber-200 bg-amber-50 text-amber-900",
   INSTRUCTOR: "border-blue-200 bg-blue-50 text-blue-800",
@@ -399,55 +398,110 @@ export function AdminUsers() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#0F2744]">Users &amp; Roles</h2>
-          <p className="mt-1 text-sm text-slate-600">Manage account profiles, operational roles, and access status.</p>
+          <h2 className="page-title">Users and roles</h2>
+          <p className="page-lede mt-2">
+            Manage account profiles, operational roles, and access status.
+          </p>
         </div>
         {permissions.includes("user:create") ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setModal({ kind: "create" })} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white hover:bg-[#18385e]">
-              <UserRoundPlus aria-hidden="true" className="size-4" /> Create User
+            <button
+              type="button"
+              onClick={() => setModal({ kind: "create" })}
+              className="btn btn-primary"
+            >
+              <UserRoundPlus aria-hidden="true" className="size-4" /> Create user
             </button>
-            <button type="button" onClick={() => setModal({ kind: "import" })} className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] hover:bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setModal({ kind: "import" })}
+              className="btn btn-secondary"
+            >
               Import CSV
             </button>
           </div>
         ) : null}
       </header>
 
-      {notice ? <p role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p> : null}
+      {notice ? <p role="status" className="notice notice-success">{notice}</p> : null}
       {errorMessage ? (
-        <div role="alert" className="flex items-center justify-between border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="flex items-center justify-between notice notice-danger">
           <span>{errorMessage}</span>
           <button type="button" onClick={() => { create.reset(); importUsers.reset(); update.reset(); updateRoles.reset(); updateStatus.reset(); resetCredentials.reset(); validateImport.reset(); }} className="font-semibold underline">Dismiss</button>
         </div>
       ) : null}
 
-      <section className="border border-slate-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 xl:flex-row xl:items-center">
+      <section className="panel-surface overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-navy-200 p-4 xl:flex-row xl:items-center">
           <div className="relative min-w-56 flex-1">
-            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-navy-500"
+            />
             <input
               type="search"
               aria-label="Search users"
               placeholder="Search service number, name, or email"
               value={search}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-              className="min-h-11 w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-[#0F2744] focus:ring-2 focus:ring-slate-200"
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              className="field-control w-full pl-9"
             />
           </div>
-          <select aria-label="Filter by role" value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value as AssignableRole | ""); setPage(1); }} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">
+          <select
+            aria-label="Filter by role"
+            value={roleFilter}
+            onChange={(event) => {
+              setRoleFilter(event.target.value as AssignableRole | "");
+              setPage(1);
+            }}
+            className="field-control"
+          >
             <option value="">All roles</option>
-            {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+            {roles.map((role) => (
+              <option key={role} value={role}>
+                {roleLabels[role]}
+              </option>
+            ))}
           </select>
-          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as AccountStatus | ""); setPage(1); }} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value as AccountStatus | "");
+              setPage(1);
+            }}
+            className="field-control"
+          >
             <option value="">All statuses</option>
-            <option value="PENDING">Pending activation</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
+            <option value="PENDING">Pending activation</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SUSPENDED">Suspended</option>
+            <option value="TRANSFERRED">Transferred</option>
           </select>
-          {filtersActive ? <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-sm font-medium text-[#0F2744] underline">Clear Filters</button> : null}
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          {filtersActive ? (
+            <button type="button" onClick={clearFilters} className="btn btn-quiet min-h-11 px-2">
+              Clear filters
+            </button>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm text-navy-600">
             Rows per page
-            <select aria-label="Rows per page" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2 tabular-nums">
-              {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+              className="field-control min-h-10 w-auto px-2 tabular-nums"
+            >
+              {pageSizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -455,23 +509,25 @@ export function AdminUsers() {
         {users.isError ? (
           <div role="alert" className="px-4 py-12 text-center">
             <p className="text-sm text-red-700">{users.error instanceof Error ? users.error.message : "Could not load users."}</p>
-            <button type="button" onClick={() => void users.refetch()} className="mt-3 font-semibold text-[#0F2744] underline">Retry</button>
+            <button type="button" onClick={() => void users.refetch()} className="mt-3 font-semibold text-navy-900 underline">Retry</button>
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-4 py-3">Service No.</th>
-                    <th scope="col" className="px-4 py-3">Rank &amp; Full Name</th>
-                    <th scope="col" className="px-4 py-3">Assigned Role(s)</th>
-                    <th scope="col" className="px-4 py-3">Status</th>
-                    <th scope="col" className="px-4 py-3">Last Login (GMT)</th>
-                    <th scope="col" className="sticky right-0 bg-slate-50 px-4 py-3 text-right">Actions</th>
+                    <th scope="col">Service No.</th>
+                    <th scope="col">Rank &amp; Full Name</th>
+                    <th scope="col">Assigned Role(s)</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Last Login (GMT)</th>
+                    <th scope="col" className="sticky right-0 bg-navy-50 text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {users.data?.items.map((user) => {
                     const self = user.id === currentUser?.id;
                     const status = accountStatus(user);
@@ -491,25 +547,25 @@ export function AdminUsers() {
                         ? "text-amber-900"
                         : status === "ACTIVE"
                         ? "text-emerald-800"
-                        : "text-slate-700";
+                        : "text-navy-700";
                     const statusDotTone = locked || status === "SUSPENDED"
                       ? "bg-red-600"
                       : status === "PENDING"
                         ? "bg-amber-500"
                         : status === "ACTIVE"
                         ? "bg-emerald-600"
-                        : "bg-slate-500";
+                        : "bg-navy-500";
                     return (
-                      <tr key={user.id} className="hover:bg-slate-50">
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-700">{user.serviceNumber ?? "—"}</td>
+                      <tr key={user.id} className="hover:bg-navy-50">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-navy-700">{user.serviceNumber ?? "—"}</td>
                         <td className="min-w-52 px-4 py-3">
-                          <p className="font-medium text-slate-900">{user.rank ? `${user.rank} ` : ""}{user.displayName}</p>
-                          <p className="text-xs text-slate-500">{user.email}</p>
+                          <p className="font-medium text-navy-900">{user.rank ? `${user.rank} ` : ""}{user.displayName}</p>
+                          <p className="text-xs text-navy-500">{user.email}</p>
                         </td>
                         <td className="min-w-48 px-4 py-3">
                           <div className="flex flex-wrap gap-1">
                             {(user.roles.length ? user.roles : [user.systemRole]).map((role) => (
-                              <span key={role} className={`rounded border px-2 py-1 text-xs font-medium ${roleColors[role as AssignableRole] ?? "border-slate-300 bg-slate-100 text-slate-700"}`}>
+                              <span key={role} className={`rounded-sm border px-2 py-1 text-xs font-medium ${roleColors[role as AssignableRole] ?? "border-navy-300 bg-navy-100 text-navy-700"}`}>
                                 {roleLabels[role]}
                               </span>
                             ))}
@@ -521,7 +577,7 @@ export function AdminUsers() {
                             {statusLabel}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-slate-600">{formatLastLogin(user.lastLoginAt)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-navy-600">{formatLastLogin(user.lastLoginAt)}</td>
                         <td className={`sticky right-0 bg-white px-4 py-3 text-right ${openActionsUserId === user.id ? "z-30" : "z-0"}`}>
                           <details
                             open={openActionsUserId === user.id}
@@ -533,8 +589,8 @@ export function AdminUsers() {
                             }}
                             className="relative inline-block text-left"
                           >
-                            <summary aria-label={`Actions for ${user.displayName}`} className="grid size-9 cursor-pointer list-none place-items-center rounded border border-slate-300 text-lg hover:bg-slate-50">⋯</summary>
-                            <div className="absolute right-0 z-40 mt-1 w-48 border border-slate-200 bg-white py-1 shadow-lg">
+                            <summary aria-label={`Actions for ${user.displayName}`} className="grid size-9 cursor-pointer list-none place-items-center rounded-sm border border-navy-300 text-lg hover:bg-navy-50">⋯</summary>
+                            <div className="absolute right-0 z-40 mt-1 w-48 border border-navy-200 bg-white py-1 shadow-lg">
                               {permissions.includes("user:update") ? <MenuButton onClick={() => setModal({ kind: "edit", user })}>Edit profile</MenuButton> : null}
                               {permissions.includes("user:role_assign") ? <MenuButton disabled={self} title={self ? "You cannot modify your own roles" : undefined} onClick={() => setModal({ kind: "roles", user })}>Assign roles</MenuButton> : null}
                               {permissions.includes("user:status_change") ? <MenuButton disabled={self} onClick={() => setModal({ kind: "status", user })}>Account status</MenuButton> : null}
@@ -548,23 +604,23 @@ export function AdminUsers() {
                 </tbody>
               </table>
               {users.isPending ? (
-                <div className="space-y-3 p-4" aria-label="Loading users">
-                  {[0, 1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse bg-slate-100" />)}
+                <div role="status" className="space-y-3 p-4" aria-label="Loading users">
+                  {[0, 1, 2, 3].map((item) => <div key={item} className="h-12 skeleton bg-navy-100" />)}
                 </div>
               ) : null}
               {users.data?.items.length === 0 ? (
                 <div className="px-4 py-12 text-center">
-                  <p className="text-sm text-slate-600">No users match these filters.</p>
-                  {filtersActive ? <button type="button" onClick={clearFilters} className="mt-2 text-sm font-semibold text-[#0F2744] underline">Clear filters</button> : null}
+                  <p className="text-sm text-navy-600">No users match these filters.</p>
+                  {filtersActive ? <button type="button" onClick={clearFilters} className="mt-2 text-sm font-semibold text-navy-900 underline">Clear filters</button> : null}
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
-              <p className="text-xs text-slate-600">Showing <span className="tabular-nums">{firstItem}–{lastItem}</span> of <span className="tabular-nums">{total}</span></p>
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-navy-200 px-4 py-3 sm:flex-row">
+              <p className="text-xs text-navy-600">Showing <span className="tabular-nums">{firstItem}–{lastItem}</span> of <span className="tabular-nums">{total}</span></p>
               <div className="flex items-center gap-2">
-                <button type="button" disabled={page <= 1 || users.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="inline-flex min-h-10 items-center gap-1 rounded border border-slate-300 px-3 text-xs disabled:opacity-50"><ChevronLeft aria-hidden="true" className="size-4" /> Previous</button>
-                <span className="px-2 text-xs tabular-nums text-slate-600">Page {page} of {totalPages}</span>
-                <button type="button" disabled={page >= totalPages || users.isFetching} onClick={() => setPage((value) => value + 1)} className="inline-flex min-h-10 items-center gap-1 rounded border border-slate-300 px-3 text-xs disabled:opacity-50">Next <ChevronRight aria-hidden="true" className="size-4" /></button>
+                <button type="button" disabled={page <= 1 || users.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))} className="btn btn-secondary min-h-10 px-3 text-xs disabled:opacity-50"><ChevronLeft aria-hidden="true" className="size-4" /> Previous</button>
+                <span className="px-2 text-xs tabular-nums text-navy-600">Page {page} of {totalPages}</span>
+                <button type="button" disabled={page >= totalPages || users.isFetching} onClick={() => setPage((value) => value + 1)} className="btn btn-secondary min-h-10 px-3 text-xs disabled:opacity-50">Next <ChevronRight aria-hidden="true" className="size-4" /></button>
               </div>
             </div>
           </>
@@ -580,9 +636,9 @@ export function AdminUsers() {
               <RoleCheckboxes defaultValue={["STUDENT"]} />
             </fieldset>
             <label className="block text-sm">Reason (required for System Admin role)
-              <textarea name="reason" rows={2} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+              <textarea name="reason" rows={2} className="field-control mt-1 w-full" />
             </label>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1 accent-[#0F2744]" />I confirm this account creation and assigned roles are authorized.</label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1 accent-navy-900" />I confirm this account creation and assigned roles are authorized.</label>
             <ModalActions onCancel={closeModal} pending={create.isPending} submitLabel="Create User" />
           </form>
         </Dialog>
@@ -643,7 +699,7 @@ export function AdminUsers() {
             <label
               onDragOver={(event) => event.preventDefault()}
               onDrop={handleDrop}
-              className="block cursor-pointer rounded border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-700 hover:bg-slate-100"
+              className="block cursor-pointer rounded-sm border-2 border-dashed border-navy-300 bg-navy-50 p-8 text-center text-sm text-navy-700 hover:bg-navy-100"
             >
               Drop a .csv file here or <span className="font-semibold underline">choose file</span>
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => {
@@ -651,14 +707,14 @@ export function AdminUsers() {
                 if (file) handleCsvFile(file);
               }} />
             </label>
-            <button type="button" onClick={downloadTemplate} className="text-sm font-semibold text-[#0F2744] underline">Download Sample CSV Template</button>
-            <p className="text-xs text-slate-500">Use pipe-separated values in the roles column. Accepted headers: serviceNumber, rank, displayName, email, phone, roles, reason.</p>
-            {validateImport.isPending ? <p className="text-sm text-slate-600">Validating rows…</p> : null}
+            <button type="button" onClick={downloadTemplate} className="text-sm font-semibold text-navy-900 underline">Download Sample CSV Template</button>
+            <p className="text-xs text-navy-500">Use pipe-separated values in the roles column. Accepted headers: serviceNumber, rank, displayName, email, phone, roles, reason.</p>
+            {validateImport.isPending ? <p className="text-sm text-navy-600">Validating rows…</p> : null}
             {importPreviewRows.length ? (
-              <div className="max-h-64 overflow-auto border border-slate-200">
+              <div className="max-h-64 overflow-auto border border-navy-200">
                 <table className="min-w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-slate-100"><tr><th className="p-2">Row</th><th className="p-2">Service No.</th><th className="p-2">Name</th><th className="p-2">Role(s)</th><th className="p-2">Validation</th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">{importPreviewRows.map((row) => {
+                  <thead className="sticky top-0 bg-navy-100"><tr><th className="p-2">Row</th><th className="p-2">Service No.</th><th className="p-2">Name</th><th className="p-2">Role(s)</th><th className="p-2">Validation</th></tr></thead>
+                  <tbody className="divide-y divide-navy-100">{importPreviewRows.map((row) => {
                     const error = importRowErrors.find((entry) => entry.row === row.row);
                     return <tr key={`${row.serviceNumber}-${row.row}`} className={error ? "bg-red-50" : "bg-emerald-50/40"}>
                       <td className="p-2 font-mono tabular-nums">{row.row}</td><td className="p-2 font-mono">{row.serviceNumber}</td><td className="p-2">{row.displayName}</td><td className="p-2">{row.roles.join(", ")}</td><td className={`p-2 ${error ? "text-red-700" : "text-emerald-800"}`}>{error?.message ?? (validationReady ? "Valid" : "Checking")}</td>
@@ -667,7 +723,7 @@ export function AdminUsers() {
                 </table>
               </div>
             ) : null}
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={importAcknowledged} onChange={(event) => setImportAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this bulk account import is authorized.</label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={importAcknowledged} onChange={(event) => setImportAcknowledged(event.target.checked)} className="mt-1 accent-navy-900" />I confirm this bulk account import is authorized.</label>
             <ModalActions
               onCancel={closeModal}
               pending={importUsers.isPending}
@@ -681,14 +737,14 @@ export function AdminUsers() {
 
       {temporaryCredentials.length ? (
         <Dialog title="Temporary credentials — copy now" onClose={() => setTemporaryCredentials([])}>
-          <p className="mb-4 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="mb-4 notice notice-warning">
             These passwords are shown only once. Deliver them securely and ask each account holder to sign in promptly.
           </p>
           <div className="space-y-3">
             {temporaryCredentials.map((credential) => (
-              <div key={credential.email} className="border border-slate-200 p-3">
-                <p className="font-medium">{credential.displayName} · {credential.email}</p>
-                <code className="mt-2 block break-all rounded bg-slate-100 p-2 text-sm tabular-nums">{credential.password}</code>
+              <div key={credential.email} className="border border-navy-200 p-3">
+                <p className="font-medium">{credential.displayName}, {credential.email}</p>
+                <code className="mt-2 block break-all rounded-sm bg-navy-100 p-2 text-sm tabular-nums">{credential.password}</code>
                 <button type="button" onClick={() => {
                   if (!navigator.clipboard?.writeText) {
                     setNotice("Clipboard access is unavailable. Copy the password manually.");
@@ -698,13 +754,13 @@ export function AdminUsers() {
                     () => setNotice("Temporary password copied."),
                     () => setNotice("Could not access the clipboard. Copy the password manually."),
                   );
-                }} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#0F2744] underline">
+                }} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-navy-900 underline">
                   <Copy aria-hidden="true" className="size-4" /> Copy to Clipboard
                 </button>
               </div>
             ))}
           </div>
-          <div className="mt-5 flex justify-end"><button type="button" onClick={() => setTemporaryCredentials([])} className="rounded bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white">Done</button></div>
+          <div className="mt-5 flex justify-end"><button type="button" onClick={() => setTemporaryCredentials([])} className="btn btn-primary">Done</button></div>
         </Dialog>
       ) : null}
     </div>
@@ -715,18 +771,27 @@ function MenuButton({ children, onClick, disabled = false, title }: { children: 
   return <button type="button" title={title} disabled={disabled} onClick={(event) => {
     event.currentTarget.closest("details")?.removeAttribute("open");
     onClick();
-  }} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">{children}</button>;
+  }} className="block w-full px-3 py-2 text-left text-sm text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50">{children}</button>;
 }
 
 function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-slate-300 bg-white p-5 shadow-xl sm:p-6">
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <button
+        type="button"
+        aria-label="Close dialog"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-black/50"
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-navy-300 bg-white p-5 shadow-xl sm:p-6"
+      >
         <div className="mb-5 flex items-start justify-between gap-4">
-          <h3 className="text-lg font-semibold text-[#0F2744]">{title}</h3>
-          <button type="button" aria-label="Close dialog" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded border border-slate-300 hover:bg-slate-50"><X aria-hidden="true" className="size-4" /></button>
+          <h3 className="text-lg font-semibold text-navy-900">{title}</h3>
+          <button type="button" aria-label="Close dialog" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-sm border border-navy-300 hover:bg-navy-50"><X aria-hidden="true" className="size-4" /></button>
         </div>
         {children}
       </section>
@@ -743,24 +808,24 @@ function ProfileFields({ user }: { user?: AdminUser }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm">Service Number
-        <input name="serviceNumber" required defaultValue={user?.serviceNumber ?? ""} onChange={(event) => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} className="mt-1 w-full rounded border border-slate-300 px-3 py-2 uppercase" />
+        <input name="serviceNumber" required defaultValue={user?.serviceNumber ?? ""} onChange={(event) => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} className="field-control mt-1 w-full" />
       </label>
       <label className="text-sm">Rank
-        <select value={selectedRank} onChange={(event) => { setSelectedRank(event.target.value); setCustomRank(event.target.value === "Other"); }} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+        <select value={selectedRank} onChange={(event) => { setSelectedRank(event.target.value); setCustomRank(event.target.value === "Other"); }} className="field-control mt-1 w-full">
           <option value="">Select rank</option>{rankOptions.map((option) => <option key={option} value={option}>{option}</option>)}<option value="Other">Other / custom</option>
         </select>
         {customRank ? (
-          <input name="rank" required aria-label="Custom rank" value={customRankValue} onChange={(event) => setCustomRankValue(event.target.value)} className="mt-2 w-full rounded border border-slate-300 px-3 py-2" placeholder="Enter rank" />
+          <input name="rank" required aria-label="Custom rank" value={customRankValue} onChange={(event) => setCustomRankValue(event.target.value)} className="field-control mt-2 w-full" placeholder="Enter rank" />
         ) : <input type="hidden" name="rank" value={selectedRank} />}
       </label>
       <label className="text-sm">Full Name
-        <input name="displayName" required defaultValue={user?.displayName ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+        <input name="displayName" required defaultValue={user?.displayName ?? ""} className="field-control mt-1 w-full" />
       </label>
       <label className="text-sm">Email
-        <input name="email" type="email" required defaultValue={user?.email ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+        <input name="email" type="email" required defaultValue={user?.email ?? ""} className="field-control mt-1 w-full" />
       </label>
       <label className="text-sm sm:col-span-2">Phone
-        <input name="phone" type="tel" defaultValue={user?.phone ?? ""} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+        <input name="phone" type="tel" defaultValue={user?.phone ?? ""} className="field-control mt-1 w-full" />
       </label>
     </div>
   );
@@ -770,9 +835,9 @@ function RoleCheckboxes({ defaultValue, disabled = false }: { defaultValue?: Ass
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {roles.map((role) => (
-        <label key={role} className={`flex items-start gap-2 border border-slate-200 p-3 ${disabled ? "opacity-50" : ""}`}>
-          <input type="checkbox" name="roles" value={role} defaultChecked={defaultValue?.includes(role)} disabled={disabled} className="mt-1 accent-[#0F2744]" />
-          <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="block text-xs text-slate-500">{roleDescriptions[role]}</span></span>
+        <label key={role} className={`flex items-start gap-2 rounded-sm border border-navy-200 p-3 ${disabled ? "opacity-50" : ""}`}>
+          <input type="checkbox" name="roles" value={role} defaultChecked={defaultValue?.includes(role)} disabled={disabled} className="mt-1 accent-navy-900" />
+          <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="block text-xs text-navy-500">{roleDescriptions[role]}</span></span>
         </label>
       ))}
     </div>
@@ -801,9 +866,9 @@ function ModalActions({
   onSubmit?: () => void;
 }) {
   return (
-    <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-      <button type="button" onClick={onCancel} className="min-h-10 rounded border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-      <button type={onSubmit ? "button" : "submit"} onClick={onSubmit} disabled={pending || disabled} className="min-h-10 rounded bg-[#0F2744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Working…" : submitLabel}</button>
+    <div className="flex justify-end gap-2 border-t border-navy-200 pt-4">
+      <button type="button" onClick={onCancel} className="btn btn-secondary">Cancel</button>
+      <button type={onSubmit ? "button" : "submit"} onClick={onSubmit} disabled={pending || disabled} className="btn btn-primary disabled:opacity-50">{pending ? "Working…" : submitLabel}</button>
     </div>
   );
 }
@@ -827,17 +892,17 @@ function RolesDialog({
   return (
     <Dialog title={`Assign roles — ${user.displayName}`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(selected, reason); }} className="space-y-4">
-        {user.id ? <p className="text-sm text-slate-600">{user.displayName}</p> : null}
+        {user.id ? <p className="text-sm text-navy-600">{user.displayName}</p> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           {roles.map((role) => (
-            <label key={role} className="flex items-start gap-2 border border-slate-200 p-3">
-              <input type="checkbox" checked={selected.includes(role)} onChange={(event) => setSelected((value) => event.target.checked ? [...value, role] : value.filter((item) => item !== role))} className="mt-1 accent-[#0F2744]" />
-              <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="text-xs text-slate-500">{roleDescriptions[role]}</span></span>
+            <label key={role} className="flex items-start gap-2 rounded-sm border border-navy-200 p-3">
+              <input type="checkbox" checked={selected.includes(role)} onChange={(event) => setSelected((value) => event.target.checked ? [...value, role] : value.filter((item) => item !== role))} className="mt-1 accent-navy-900" />
+              <span><span className="block text-sm font-semibold">{roleLabels[role]}</span><span className="text-xs text-navy-500">{roleDescriptions[role]}</span></span>
             </label>
           ))}
         </div>
-        {requiresReason ? <label className="block text-sm">Reason for System Admin role <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={2} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label> : null}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this role change is authorized.</label>
+        {requiresReason ? <label className="block text-sm">Reason for System Admin role <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={2} className="field-control mt-1 w-full" /></label> : null}
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-navy-900" />I confirm this role change is authorized.</label>
         <ModalActions onCancel={onClose} pending={pending} submitLabel="Save Roles" disabled={!acknowledged || !selected.length || (requiresReason && !reason.trim())} />
       </form>
     </Dialog>
@@ -862,14 +927,14 @@ function StatusDialog({
     <Dialog title={`Account status — ${user.displayName}`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); if (status !== "PENDING") onSubmit(status, reason); }} className="space-y-4">
         <label className="block text-sm font-medium">Status
-          <select value={status} onChange={(event) => setStatus(event.target.value as AccountStatus)} className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2">
+          <select value={status} onChange={(event) => setStatus(event.target.value as AccountStatus)} className="field-control mt-1 w-full">
             {status === "PENDING" ? <option value="PENDING" disabled>Pending activation</option> : null}
             <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option>
           </select>
         </label>
-        {status === "SUSPENDED" ? <p className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Suspending immediately logs out active sessions.</p> : null}
-        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I understand this account access change.</label>
+        {status === "SUSPENDED" ? <p className="notice notice-warning">Suspending immediately logs out active sessions.</p> : null}
+        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="field-control mt-1 w-full" /></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-navy-900" />I understand this account access change.</label>
         <ModalActions onCancel={onClose} pending={pending} submitLabel="Confirm Status Change" disabled={!acknowledged || !reason.trim() || status === accountStatus(user)} />
       </form>
     </Dialog>
@@ -892,9 +957,9 @@ function ResetDialog({
   return (
     <Dialog title={`Reset credentials — ${user.displayName}`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(reason); }} className="space-y-4">
-        <p className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This creates a new temporary password, clears lockout counters, and immediately revokes active sessions.</p>
-        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></label>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-[#0F2744]" />I confirm this credential reset is authorized.</label>
+        <p className="notice notice-warning">This creates a new temporary password, clears lockout counters, and immediately revokes active sessions.</p>
+        <label className="block text-sm">Reason <textarea required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="field-control mt-1 w-full" /></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 accent-navy-900" />I confirm this credential reset is authorized.</label>
         <ModalActions onCancel={onClose} pending={pending} submitLabel="Reset Password & Clear Lockout" disabled={!acknowledged || !reason.trim()} />
       </form>
     </Dialog>

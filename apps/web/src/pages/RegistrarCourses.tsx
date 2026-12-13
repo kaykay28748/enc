@@ -88,8 +88,8 @@ export function RegistrarCourses() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-navy-600">Promotional training catalogue</p>
-          <h2 className="text-2xl font-semibold text-navy-950">
+          
+          <h2 className="page-title">
             Promotional Courses &amp; Subjects
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
@@ -122,7 +122,7 @@ export function RegistrarCourses() {
       {notice ? (
         <div
           role="status"
-          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="notice notice-success"
         >
           {notice}
         </div>
@@ -131,7 +131,7 @@ export function RegistrarCourses() {
       {loadError ? (
         <div
           role="alert"
-          className="border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="notice notice-danger"
         >
           {loadError instanceof Error ? loadError.message : "Unable to load course setup data."}
           <button type="button" onClick={retry} className="ml-3 font-semibold underline">
@@ -151,7 +151,7 @@ export function RegistrarCourses() {
           {courses.isLoading ? (
             <div role="status" aria-label="Loading promotional courses" className="space-y-2 p-5">
               {[0, 1, 2].map((item) => (
-                <div key={item} className="h-14 animate-pulse bg-slate-100" />
+                <div key={item} className="h-14 skeleton bg-navy-100" />
               ))}
             </div>
           ) : courses.data?.items.length ? (
@@ -164,12 +164,12 @@ export function RegistrarCourses() {
                   aria-pressed={selectedCourseId === course.id}
                   className={[
                     "flex w-full items-start justify-between gap-3 px-5 py-4 text-left",
-                    selectedCourseId === course.id ? "bg-navy-50" : "hover:bg-slate-50",
+                    selectedCourseId === course.id ? "bg-navy-50" : "hover:bg-navy-50",
                   ].join(" ")}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block whitespace-normal break-words font-semibold text-navy-950">
-                      {course.code} · {course.title}
+                      {course.code}, {course.title}
                     </span>
                     <span className="mt-1 block whitespace-normal break-words text-xs text-navy-600">
                       Duration: {formatDateRange(course.term.startsAt, course.term.endsAt)}
@@ -203,7 +203,7 @@ export function RegistrarCourses() {
               {subjects.isLoading ? (
                 <div role="status" aria-label="Loading course subjects" className="space-y-2 p-5">
                   {[0, 1].map((item) => (
-                    <div key={item} className="h-12 animate-pulse bg-slate-100" />
+                    <div key={item} className="h-12 skeleton bg-navy-100" />
                   ))}
                 </div>
               ) : subjects.data?.items.length ? (
@@ -357,7 +357,7 @@ function CourseDialog({
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
               placeholder="LSPC or POPC"
-              className="mt-1 min-h-10 w-full border border-navy-300 px-3 uppercase"
+              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
             />
           </label>
           <label className="block text-sm font-medium">
@@ -412,7 +412,7 @@ function CourseDialog({
           {error ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {error}
             </div>
@@ -524,13 +524,13 @@ function IntakeDialog({
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
               placeholder="Generated automatically if left blank"
-              className="mt-1 min-h-10 w-full border border-navy-300 px-3 uppercase"
+              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
             />
           </label>
           {error ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {error}
             </div>

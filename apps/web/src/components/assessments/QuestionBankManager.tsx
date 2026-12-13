@@ -149,11 +149,11 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
     .map((question, pageIndex) => ({ question, index: firstQuestionIndex + pageIndex }));
 
   return (
-    <section className="border-b border-slate-200 bg-slate-50 px-4 py-4">
+    <section className="border-b border-navy-200 bg-navy-50 px-4 py-4">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h4 className="font-semibold text-slate-900">Course question bank</h4>
-          <p className="mt-1 text-sm text-slate-600">
+          <h4 className="font-semibold text-navy-900">Course question bank</h4>
+          <p className="mt-1 text-sm text-navy-600">
             Import a Word document or text-based PDF locally, review every extracted question, then
             save it to a reusable pool. Scanned PDFs are not supported.
           </p>
@@ -162,7 +162,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           type="button"
           onClick={onClose}
           aria-label="Close question bank"
-          className="rounded-md border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+          className="rounded-md border border-navy-300 bg-white p-1.5 text-navy-600 hover:bg-navy-100"
         >
           <X aria-hidden="true" className="size-4" />
         </button>
@@ -170,14 +170,14 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Question pool</span>
+          <span className="font-medium text-navy-700">Question pool</span>
           <div className="flex gap-2">
             <select
               aria-label="Question pool"
               value={poolId}
               onChange={(event) => setPoolId(event.target.value)}
               disabled={pools.isPending || pools.data?.items.length === 0}
-              className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100"
+              className="min-w-0 flex-1 rounded-md border border-navy-300 bg-white px-3 py-2 disabled:bg-navy-100"
             >
               <option value="">Select a pool</option>
               {pools.data?.items.map((pool) => (
@@ -218,20 +218,20 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           }}
         >
           <label className="space-y-1 text-sm">
-            <span className="font-medium text-slate-700">New pool</span>
+            <span className="font-medium text-navy-700">New pool</span>
             <input
               aria-label="New pool name"
               maxLength={120}
               value={poolName}
               onChange={(event) => setPoolName(event.target.value)}
               placeholder="e.g. Midterm review"
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
             />
           </label>
           <button
             type="submit"
             disabled={!poolName.trim() || createPool.isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 disabled:opacity-50"
           >
             <Plus aria-hidden="true" className="size-4" />
             Create
@@ -240,7 +240,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       </div>
 
       {pools.isPending ? (
-        <p className="mt-3 text-sm text-slate-500">Loading question pools...</p>
+        <p className="mt-3 text-sm text-navy-500">Loading question pools...</p>
       ) : null}
       {deletePool.isError ? (
         <p role="alert" className="mt-3 text-sm text-red-700">
@@ -255,11 +255,11 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
         </p>
       ) : null}
       {pools.isSuccess && pools.data.items.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600">Create a pool before importing questions.</p>
+        <p className="mt-3 text-sm text-navy-600">Create a pool before importing questions.</p>
       ) : null}
 
       <div className="mt-4">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-100">
           <FileUp aria-hidden="true" className="size-4" />
           Choose .docx or PDF
           <input
@@ -270,7 +270,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
             className="sr-only"
           />
         </label>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-navy-500">
           Use numbered question headings (for example, “Question 1:”), one option per line like “A.
           Choice”, and “Answer: B”. Add optional “Type: MCQ_MULTI” and “Points: 2” lines. For
           fill-in-the-blank, put “_____” in the prompt; separate accepted alternatives with | and
@@ -294,13 +294,13 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
         </p>
       ) : null}
       {isImporting ? (
-        <p className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+        <p className="mt-3 flex items-center gap-2 text-sm text-navy-600">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Reading document locally...
         </p>
       ) : null}
       {warnings.length ? (
-        <ul className="mt-3 list-inside list-disc rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <ul className="notice notice-warning mt-3 list-inside list-disc">
           {warnings.map((warning, index) => (
             <li key={`${index}-${warning}`}>{warning}</li>
           ))}
@@ -309,12 +309,12 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
 
       {questions.length ? (
         <div className="mt-4 space-y-3">
-          <p className="text-sm font-medium text-slate-800">
+          <p className="text-sm font-medium text-navy-800">
             Review and correct {questions.length} extracted{" "}
             {questions.length === 1 ? "question" : "questions"} before saving.
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-navy-600">
               Showing {firstQuestionIndex + 1}–
               {Math.min(firstQuestionIndex + questionsPerPage, questions.length)} of{" "}
               {questions.length} questions.
@@ -325,18 +325,18 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   type="button"
                   disabled={questionPage === 0}
                   onClick={() => setQuestionPage((page) => Math.max(0, page - 1))}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+                  className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-slate-600">
+                <span className="text-sm text-navy-600">
                   Page {questionPage + 1} of {pageCount}
                 </span>
                 <button
                   type="button"
                   disabled={questionPage >= pageCount - 1}
                   onClick={() => setQuestionPage((page) => Math.min(pageCount - 1, page + 1))}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+                  className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -346,19 +346,19 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           {visibleQuestions.map(({ question, index }) => (
             <fieldset
               key={question.key}
-              className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2"
+              className="grid gap-3 rounded-md border border-navy-200 bg-white p-3 sm:grid-cols-2"
             >
-              <legend className="px-1 text-sm font-medium text-slate-700">
+              <legend className="px-1 text-sm font-medium text-navy-700">
                 Question {index + 1}
               </legend>
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-slate-700">Question type</span>
+                <span className="font-medium text-navy-700">Question type</span>
                 <select
                   value={question.type}
                   onChange={(event) =>
                     updateQuestion(index, { type: event.target.value as QuestionType | "" })
                   }
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                 >
                   <option value="">Choose a type</option>
                   {questionTypes.map((option) => (
@@ -369,46 +369,46 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                 </select>
               </label>
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-slate-700">Points</span>
+                <span className="font-medium text-navy-700">Points</span>
                 <input
                   type="number"
                   min={1}
                   max={1000}
                   value={question.points}
                   onChange={(event) => updateQuestion(index, { points: event.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2"
+                  className="w-full rounded-md border border-navy-300 px-3 py-2"
                 />
               </label>
               <label className="space-y-1 text-sm sm:col-span-2">
-                <span className="font-medium text-slate-700">Prompt</span>
+                <span className="font-medium text-navy-700">Prompt</span>
                 <textarea
                   rows={2}
                   maxLength={5000}
                   value={question.prompt}
                   onChange={(event) => updateQuestion(index, { prompt: event.target.value })}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2"
+                  className="w-full rounded-md border border-navy-300 px-3 py-2"
                 />
               </label>
               {question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI" ? (
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Options (one per line)</span>
+                  <span className="font-medium text-navy-700">Options (one per line)</span>
                   <textarea
                     rows={4}
                     value={question.options}
                     onChange={(event) => updateQuestion(index, { options: event.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 px-3 py-2"
                   />
                 </label>
               ) : null}
               {question.type === "MCQ_SINGLE" ? (
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Correct option</span>
+                  <span className="font-medium text-navy-700">Correct option</span>
                   <select
                     value={question.correctAnswer}
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="">Choose the correct option</option>
                     {splitLines(question.options).map((option) => (
@@ -421,7 +421,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
               ) : null}
               {question.type === "MCQ_MULTI" ? (
                 <fieldset className="space-y-1 text-sm">
-                  <legend className="font-medium text-slate-700">Correct options</legend>
+                  <legend className="font-medium text-navy-700">Correct options</legend>
                   {splitLines(question.options).map((option) => (
                     <label key={option} className="flex items-center gap-2">
                       <input
@@ -442,13 +442,13 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
               ) : null}
               {question.type === "TRUE_FALSE" ? (
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium text-slate-700">Correct answer</span>
+                  <span className="font-medium text-navy-700">Correct answer</span>
                   <select
                     value={question.correctAnswer}
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="">Choose an answer</option>
                     <option value="true">True</option>
@@ -458,7 +458,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
               ) : null}
               {question.type === "FILL_IN_BLANK" ? (
                 <label className="space-y-1 text-sm sm:col-span-2">
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-navy-700">
                     Accepted answers (one line per blank; alternatives separated by |)
                   </span>
                   <textarea
@@ -467,10 +467,10 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-slate-300 px-3 py-2"
+                    className="w-full rounded-md border border-navy-300 px-3 py-2"
                     placeholder={"Paris | City of Light"}
                   />
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-navy-500">
                     Answers are matched without regard to case or extra spaces.
                   </span>
                 </label>

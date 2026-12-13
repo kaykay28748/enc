@@ -38,7 +38,7 @@ export function RegistrarAssignments() {
     return (
       <div
         role="status"
-        className="panel-surface h-64 animate-pulse bg-slate-100"
+        className="panel-surface h-64 skeleton bg-navy-100"
         aria-label="Loading assignments"
       />
     );
@@ -47,7 +47,7 @@ export function RegistrarAssignments() {
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load assignments.{" "}
         <button
@@ -67,8 +67,8 @@ export function RegistrarAssignments() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-sm text-navy-600">Instructional staffing</p>
-        <h2 className="text-2xl font-semibold">Instructor assignments</h2>
+        
+        <h2 className="page-title">Instructor assignments</h2>
       </div>
       <div className="panel-surface p-4">
         <label className="block max-w-md text-sm font-medium">
@@ -81,7 +81,7 @@ export function RegistrarAssignments() {
             <option value="">Select course</option>
             {courses.data?.items.map((course) => (
               <option key={course.id} value={course.id}>
-                {course.code} · {course.title}
+                {course.code}, {course.title}
               </option>
             ))}
           </select>
@@ -97,7 +97,7 @@ export function RegistrarAssignments() {
             <section key={module.id} className="panel-surface p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase text-navy-500">
+                  <p className="text-xs font-semibold text-navy-500">
                     Subject {module.position + 1}
                   </p>
                   <h3 className="mt-1 font-semibold">{module.title}</h3>
@@ -127,7 +127,7 @@ export function RegistrarAssignments() {
                     </div>
                   ))
                 ) : (
-                  <div className="border-l-4 border-amber-500 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+                  <div className="notice notice-warning">
                     No instructor assigned
                   </div>
                 )}
@@ -240,7 +240,7 @@ function InstructorModal({
                         {instructor.displayName}
                       </b>
                       <small className="text-navy-600">
-                        {instructor.serviceNumber ?? "No service number"} · {workload} active
+                        {instructor.serviceNumber ?? "No service number"}, {workload} active
                         subjects
                       </small>
                     </span>
@@ -259,7 +259,7 @@ function InstructorModal({
           {error ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {error}
             </div>

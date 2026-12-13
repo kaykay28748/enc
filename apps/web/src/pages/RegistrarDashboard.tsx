@@ -22,7 +22,7 @@ export function RegistrarDashboard() {
         aria-label="Loading registrar dashboard"
       >
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="panel-surface h-28 animate-pulse bg-slate-100" />
+          <div key={i} className="panel-surface h-28 skeleton bg-navy-100" />
         ))}
       </div>
     );
@@ -31,7 +31,7 @@ export function RegistrarDashboard() {
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load registrar summary.{" "}
         <button
@@ -55,8 +55,8 @@ export function RegistrarDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-navy-600">Academic operations</p>
-          <h2 className="text-2xl font-semibold text-navy-950">Registrar overview</h2>
+          
+          <h2 className="page-title">Registrar overview</h2>
         </div>
         <Link
           to="/registrar/courses"
@@ -94,7 +94,7 @@ export function RegistrarDashboard() {
                   <div className="flex justify-between gap-3">
                     <div>
                       <p className="font-semibold">
-                        {course.code} · {course.title}
+                        {course.code}, {course.title}
                       </p>
                       <p className="mt-1 text-sm text-navy-600">
                         {course.enrollmentCount} enrolled
@@ -122,11 +122,11 @@ export function RegistrarDashboard() {
                   <div>
                     <p className="font-semibold">{exam.examTitle}</p>
                     <p className="mt-1 text-sm text-navy-600">
-                      {exam.course.code} · {formatDate(exam.startAt)} GMT · {exam.venue}
+                      {exam.course.code}, {formatDate(exam.startAt)} GMT, {exam.venue}
                     </p>
                     <p className="mt-1 text-xs font-semibold">
                       {exam.lockStatus === "APPROVED_LOCKED" ? "Locked" : "Draft"}
-                      {exam.hasConflict ? " · Conflict" : ""}
+                      {exam.hasConflict ? ", Conflict" : ""}
                     </p>
                   </div>
                 </div>

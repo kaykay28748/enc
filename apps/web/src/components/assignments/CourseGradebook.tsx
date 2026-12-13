@@ -98,23 +98,23 @@ export function CourseGradebook({
 
   return (
     <section className="panel-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Grades</h3>
-          <p className="text-sm text-slate-500">Points-based grades for active enrolled students.</p>
-          {canSubmitResults ? <p className="mt-1 text-xs text-slate-500">Submission: <span className="font-semibold text-slate-700">{String((submission.data as any)?.status ?? "DRAFT")}</span>{(submission.data as any)?.reviewNote ? ` — ${(submission.data as any).reviewNote}` : ""}</p> : null}
+          <p className="text-sm text-navy-500">Points-based grades for active enrolled students.</p>
+          {canSubmitResults ? <p className="mt-1 text-xs text-navy-500">Submission: <span className="font-semibold text-navy-700">{String((submission.data as any)?.status ?? "DRAFT")}</span>{(submission.data as any)?.reviewNote ? ` — ${(submission.data as any).reviewNote}` : ""}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search student" className="rounded-md border border-slate-300 py-2 pl-8 pr-3 text-sm" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-navy-500" />
+            <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search student" className="rounded-md border border-navy-300 py-2 pl-8 pr-3 text-sm" />
           </label>
           {canSubmitResults ? <button type="button" onClick={()=>submitResults.mutate()} disabled={submitResults.isPending || ["SUBMITTED","VERIFIED","APPROVED","LOCKED","PUBLISHED"].includes(String((submission.data as any)?.status ?? ""))} className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">Submit to Exam Officer</button> : null}
           <button
             type="button"
             onClick={exportCsv}
             disabled={!gradebook.data}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
           >
             <Download aria-hidden="true" className="size-4" />
             Export CSV
@@ -123,7 +123,7 @@ export function CourseGradebook({
       </div>
 
       {gradebook.isPending ? (
-        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-navy-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading gradebook
         </div>
@@ -142,23 +142,23 @@ export function CourseGradebook({
 
       {gradebook.data ? (
         gradebook.data.items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">
+          <p className="px-4 py-10 text-center text-sm text-navy-500">
             No graded items yet. Create an assignment or assessment to start grading.
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50">
+            <table className="min-w-full divide-y divide-navy-200 text-sm">
+              <thead className="bg-navy-50">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium text-slate-600">Student</th>
+                  <th className="px-4 py-3 text-left font-medium text-navy-600">Student</th>
                   {gradebook.data.items.map((item) => (
-                    <th key={item.id} className="px-4 py-3 text-left font-medium text-slate-600">
+                    <th key={item.id} className="px-4 py-3 text-left font-medium text-navy-600">
                       <div>{item.title}</div>
-                      <div className="text-xs font-normal text-slate-400 tabular-nums">
+                      <div className="text-xs font-normal text-navy-500 tabular-nums">
                         {item.points} pts
                       </div>
                       <div className="mt-2">
-                        <p className="mb-1 text-xs font-normal text-slate-500">
+                        <p className="mb-1 text-xs font-normal text-navy-500">
                           {item.releasedToStudents
                             ? "Released to students"
                             : "Hidden from students"}
@@ -172,7 +172,7 @@ export function CourseGradebook({
                               releasedToStudents: !item.releasedToStudents,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded border border-navy-300 px-2 py-1 text-xs font-medium text-navy-700 hover:bg-white disabled:opacity-50"
                         >
                           {item.releasedToStudents ? (
                             <>
@@ -191,12 +191,12 @@ export function CourseGradebook({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-navy-100">
                 {filteredStudents.length === 0 ? (
                   <tr>
                     <td
                       colSpan={gradebook.data.items.length + 1}
-                      className="px-4 py-8 text-center text-slate-500"
+                      className="px-4 py-8 text-center text-navy-500"
                     >
                       No matching students.
                     </td>
@@ -205,24 +205,24 @@ export function CourseGradebook({
                   filteredStudents.map((student) => (
                     <tr key={student.id}>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900">{student.displayName}</div>
-                        <div className="text-xs text-slate-500">{student.email}</div>
+                        <div className="font-medium text-navy-900">{student.displayName}</div>
+                        <div className="text-xs text-navy-500">{student.email}</div>
                       </td>
                       {gradebook.data.items.map((item) => {
                         const grade = item.grades.find((g) => g.studentId === student.id);
                         return (
-                          <td key={item.id} className="px-4 py-3 text-slate-700 tabular-nums">
+                          <td key={item.id} className="px-4 py-3 text-navy-700 tabular-nums">
                             <div className="flex flex-col gap-1">
                               <span>
                                 {grade ? (
                                   `${grade.score} / ${item.points}`
                                 ) : (
-                                  <span className="text-slate-400">-</span>
+                                  <span className="text-navy-500">-</span>
                                 )}
                               </span>
                               {grade?.overrideReason ? (
                                 <span
-                                  className="w-fit rounded bg-gold-50 px-1.5 py-0.5 text-[11px] font-medium text-gold-800"
+                                  className="w-fit rounded bg-gold-50 px-1.5 py-0.5 text-xs font-medium text-gold-800"
                                   title={`${grade.overrideReason}${
                                     grade.overriddenBy
                                       ? ` \u2014 ${grade.overriddenBy.displayName}`
@@ -245,7 +245,7 @@ export function CourseGradebook({
                                       currentScore: grade?.score ?? null,
                                     })
                                   }
-                                  className="inline-flex w-fit items-center gap-1 rounded border border-slate-300 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                  className="inline-flex w-fit items-center gap-1 rounded border border-navy-300 px-1.5 py-0.5 text-xs font-medium text-navy-600 hover:bg-navy-50"
                                 >
                                   <PencilLine aria-hidden="true" className="size-3" />
                                   Override
@@ -270,21 +270,21 @@ export function CourseGradebook({
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h4 className="font-semibold text-navy-900">Override grade</h4>
-                <p className="text-sm text-slate-500">
-                  {target.studentName} &middot; {target.itemTitle} ({target.points} pts)
+                <p className="text-sm text-navy-500">
+                  {target.studentName}, {target.itemTitle} ({target.points} pts)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setTarget(null)}
                 aria-label="Close"
-                className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100"
+                className="grid size-8 place-items-center rounded-md text-navy-500 hover:bg-navy-100"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
             </div>
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-navy-700">
                 Score
                 <input
                   type="number"
@@ -293,17 +293,17 @@ export function CourseGradebook({
                   step="0.5"
                   value={score}
                   onChange={(event) => setScore(event.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-navy-700">
                 Reason
                 <textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   rows={3}
                   placeholder="Explain why this grade is being overridden"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
                 />
               </label>
               {override.isError ? (
@@ -317,7 +317,7 @@ export function CourseGradebook({
                 <button
                   type="button"
                   onClick={() => setTarget(null)}
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
                 >
                   Cancel
                 </button>

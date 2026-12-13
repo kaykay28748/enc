@@ -108,10 +108,10 @@ export function SectionManager({ courseId }: SectionManagerProps) {
 
   return (
     <section className="panel-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Sections</h3>
-          <p className="text-sm text-slate-500">Group enrollments by lab, cohort, or meeting.</p>
+          <p className="text-sm text-navy-500">Group enrollments by lab, cohort, or meeting.</p>
         </div>
         <button
           type="button"
@@ -129,11 +129,11 @@ export function SectionManager({ courseId }: SectionManagerProps) {
             event.preventDefault();
             submitName();
           }}
-          className="border-b border-slate-200 bg-slate-50 px-4 py-4"
+          className="border-b border-navy-200 bg-navy-50 px-4 py-4"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label htmlFor={nameId} className="flex-1 space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Section name</span>
+              <span className="font-medium text-navy-700">Section name</span>
               <input
                 id={nameId}
                 required
@@ -141,7 +141,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="e.g. Lab A"
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <div className="flex items-center gap-2">
@@ -158,7 +158,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
               <button
                 type="button"
                 onClick={closeEditor}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
               >
                 <X aria-hidden="true" className="size-4" />
                 Cancel
@@ -188,14 +188,14 @@ export function SectionManager({ courseId }: SectionManagerProps) {
       ) : null}
 
       {sections.isPending ? (
-        <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-slate-500">
+        <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-navy-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading sections
         </div>
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-navy-100">
           {items.map((section) => (
             <li
               key={section.id}
@@ -207,7 +207,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 </span>
                 <div>
                   <p className="font-medium">{section.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-navy-500">
                     {section.enrollmentCount}{" "}
                     {section.enrollmentCount === 1 ? "enrollment" : "enrollments"}
                   </p>
@@ -217,7 +217,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 <button
                   type="button"
                   onClick={() => openEditor(section)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                 >
                   <Pencil aria-hidden="true" className="size-3.5" />
                   Edit
@@ -247,7 +247,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
       ) : null}
 
       {sections.isSuccess && items.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-slate-500">
+        <p className="px-4 py-8 text-center text-sm text-navy-500">
           No sections yet. Add one to organize enrollment.
         </p>
       ) : null}

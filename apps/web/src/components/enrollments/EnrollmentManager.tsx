@@ -166,10 +166,10 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
 
   return (
     <section className="panel-surface overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 border-b border-navy-200 px-4 py-3 lg:flex-row lg:items-center">
         <div className="flex-1">
           <h3 className="font-semibold">Course roster</h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-navy-500">
             {readOnly
               ? "View enrolled students and co-instructors for this course."
               : "Enroll users, assign sections, and control course access."}
@@ -192,13 +192,13 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
       </div>
 
       {showAdd ? (
-        <div className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-4">
+        <div className="space-y-4 border-b border-navy-200 bg-navy-50 px-4 py-4">
           {selectedUser ? (
             <div className="flex flex-col gap-3 rounded-md border border-navy-200 bg-navy-50 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-navy-950">{selectedUser.displayName}</p>
                 <p className="text-xs text-navy-800">
-                  {selectedUser.email} · {roleLabels[selectedUser.systemRole]}
+                  {selectedUser.email}, {roleLabels[selectedUser.systemRole]}
                 </p>
               </div>
               <button
@@ -211,13 +211,13 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             </div>
           ) : (
             <div className="space-y-2">
-              <label htmlFor={candidateSearchId} className="text-sm font-medium text-slate-700">
+              <label htmlFor={candidateSearchId} className="text-sm font-medium text-navy-700">
                 Find an active user
               </label>
               <div className="relative">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-navy-500"
                 />
                 <input
                   id={candidateSearchId}
@@ -225,12 +225,12 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                   value={candidateSearch}
                   onChange={(event) => setCandidateSearch(event.target.value)}
                   placeholder="Search by name or email"
-                  className="w-full rounded-md border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                  className="w-full rounded-md border border-navy-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 />
               </div>
 
               {candidates.isPending ? (
-                <div className="flex items-center gap-2 py-3 text-sm text-slate-500">
+                <div className="flex items-center gap-2 py-3 text-sm text-navy-500">
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                   Searching users
                 </div>
@@ -245,27 +245,27 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               ) : null}
 
               {candidates.isSuccess && candidateItems.length === 0 ? (
-                <p className="py-2 text-sm text-slate-500">
+                <p className="py-2 text-sm text-navy-500">
                   No active, unenrolled users match this search.
                 </p>
               ) : null}
 
               {candidateItems.length > 0 ? (
-                <ul className="max-h-56 divide-y divide-slate-200 overflow-y-auto rounded-md border border-slate-200 bg-white">
+                <ul className="max-h-56 divide-y divide-navy-200 overflow-y-auto rounded-md border border-navy-200 bg-white">
                   {candidateItems.map((candidate) => (
                     <li key={candidate.id}>
                       <button
                         type="button"
                         onClick={() => chooseCandidate(candidate)}
-                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-navy-50"
                       >
                         <span>
-                          <span className="block font-medium text-slate-900">
+                          <span className="block font-medium text-navy-900">
                             {candidate.displayName}
                           </span>
-                          <span className="block text-xs text-slate-500">{candidate.email}</span>
+                          <span className="block text-xs text-navy-500">{candidate.email}</span>
                         </span>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                        <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                           {roleLabels[candidate.systemRole]}
                         </span>
                       </button>
@@ -279,12 +279,12 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
           {selectedUser ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-slate-700">Course role</span>
+                <span className="font-medium text-navy-700">Course role</span>
                 <select
                   value={newRole}
                   onChange={(event) => setNewRole(event.target.value as CourseRole)}
                   disabled={selectedUser.systemRole === "STUDENT"}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
+                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                 >
                   {courseRoles
                     .filter(
@@ -299,11 +299,11 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               </label>
 
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-slate-700">Section</span>
+                <span className="font-medium text-navy-700">Section</span>
                 <select
                   value={newSectionId}
                   onChange={(event) => setNewSectionId(event.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 >
                   <option value="">No section</option>
                   {sectionsList.map((section) => (
@@ -336,11 +336,11 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 border-b border-navy-200 px-4 py-3 lg:flex-row lg:items-center">
         <div className="relative flex-1">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-navy-500"
           />
           <input
             type="search"
@@ -351,7 +351,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               setSearch(event.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </div>
         <select
@@ -361,7 +361,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             setStatusFilter(event.target.value as EnrollmentStatus | "");
             setPage(1);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          className="rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All statuses</option>
           {enrollmentStatuses.map((status) => (
@@ -377,7 +377,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             setRoleFilter(event.target.value as CourseRole | "");
             setPage(1);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          className="rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All roles</option>
           {courseRoles.map((role) => (
@@ -411,8 +411,8 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
+          <table className="min-w-full divide-y divide-navy-200 text-sm">
+            <thead className="bg-navy-50 text-left text-xs font-medium text-navy-500">
               <tr>
                 <th scope="col" className="px-4 py-3">
                   User
@@ -433,17 +433,17 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-navy-100">
               {items.map((enrollment) => {
                 const rowPending = updatePendingId === enrollment.id;
                 const roleLocked = enrollment.user.systemRole === "STUDENT";
 
                 return (
-                  <tr key={enrollment.id} className="hover:bg-slate-50/70">
+                  <tr key={enrollment.id} className="hover:bg-navy-50/70">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{enrollment.user.displayName}</p>
-                      <p className="text-xs text-slate-500">{enrollment.user.email}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">
+                      <p className="font-medium text-navy-900">{enrollment.user.displayName}</p>
+                      <p className="text-xs text-navy-500">{enrollment.user.email}</p>
+                      <p className="mt-0.5 text-xs text-navy-500">
                         System role: {roleLabels[enrollment.user.systemRole]}
                       </p>
                     </td>
@@ -458,7 +458,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                           onChange={(event) =>
                             updateRow(enrollment, { role: event.target.value as CourseRole })
                           }
-                          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
+                          className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                         >
                           {courseRoles
                             .filter((role) => role !== "INSTRUCTOR" || !roleLocked)
@@ -481,7 +481,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                           onChange={(event) =>
                             updateRow(enrollment, { sectionId: event.target.value || null })
                           }
-                          className="min-w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-slate-100"
+                          className="min-w-36 rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                         >
                           <option value="">No section</option>
                           {sectionsList.map((section) => (
@@ -495,10 +495,10 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                     <td className="px-4 py-3">
                       <span
                         className={[
-                          "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
+                          "inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-medium",
                           enrollment.status === "ACTIVE"
                             ? "bg-emerald-50 text-emerald-700"
-                            : "bg-slate-100 text-slate-600",
+                            : "bg-navy-100 text-navy-600",
                         ].join(" ")}
                       >
                         {enrollmentStatusLabels[enrollment.status]}
@@ -514,7 +514,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                               status: enrollment.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {rowPending ? (
                             <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
@@ -530,7 +530,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
           </table>
 
           {enrollments.isSuccess && items.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-slate-500">
+            <div className="px-4 py-10 text-center text-sm text-navy-500">
               {search || statusFilter || roleFilter
                 ? "No enrollments match these filters."
                 : readOnly
@@ -540,7 +540,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
           ) : null}
 
           {enrollments.isPending ? (
-            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-navy-500">
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               Loading roster
             </div>
@@ -548,8 +548,8 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
         </div>
       )}
 
-      <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
-        <p className="text-xs text-slate-500">
+      <div className="flex flex-col items-center justify-between gap-3 border-t border-navy-200 px-4 py-3 sm:flex-row">
+        <p className="text-xs text-navy-500">
           <Users aria-hidden="true" className="mr-1 inline size-3.5 align-[-2px]" />
           Showing {firstItem}-{lastItem} of {total}
         </p>
@@ -558,19 +558,19 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             type="button"
             disabled={page <= 1 || enrollments.isFetching}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft aria-hidden="true" className="size-3.5" />
             Previous
           </button>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-navy-500">
             Page {page} of {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages || enrollments.isFetching}
             onClick={() => setPage((current) => current + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
             <ChevronRight aria-hidden="true" className="size-3.5" />

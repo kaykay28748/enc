@@ -36,7 +36,7 @@ function toUtcIso(value: string) {
 }
 
 function JsonValue({ value }: { value: unknown }) {
-  return <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-800">{JSON.stringify(value, null, 2) ?? "No data"}</pre>;
+  return <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded border border-navy-200 bg-navy-50 p-3 text-xs leading-5 text-navy-800">{JSON.stringify(value, null, 2) ?? "No data"}</pre>;
 }
 
 export function AdminAuditLogs() {
@@ -98,60 +98,60 @@ export function AdminAuditLogs() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#0F2744]">Audit Logs</h2>
-          <p className="mt-1 text-sm text-slate-600">Immutable, read-only record of administrative and security events.</p>
+          <h2 className="page-title">Audit logs</h2>
+          <p className="page-lede mt-2">Immutable, read-only record of administrative and security events.</p>
         </div>
-        <button type="button" onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744] disabled:opacity-50">
+        <button type="button" onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending} className="btn btn-secondary disabled:opacity-50">
           <ArrowDownToLine aria-hidden="true" className="size-4" /> {exportMutation.isPending ? "Exporting…" : "Export Filtered CSV"}
         </button>
       </header>
 
-      {notice ? <p role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p> : null}
-      {exportMutation.isError ? <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{exportMutation.error instanceof Error ? exportMutation.error.message : "Export failed."} <button type="button" onClick={() => exportMutation.mutate()} className="ml-2 font-semibold underline">Retry</button></div> : null}
+      {notice ? <p role="status" className="notice notice-success">{notice}</p> : null}
+      {exportMutation.isError ? <div role="alert" className="notice notice-danger">{exportMutation.error instanceof Error ? exportMutation.error.message : "Export failed."} <button type="button" onClick={() => exportMutation.mutate()} className="ml-2 font-semibold underline">Retry</button></div> : null}
 
-      <section className="border border-slate-200 bg-white">
-        <div className="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-2 xl:grid-cols-5">
-          <label className="text-xs font-semibold text-slate-600">From (GMT)
-            <input type="datetime-local" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="mt-1 min-h-10 w-full rounded border border-slate-300 px-2 text-sm font-normal" />
+      <section className="panel-surface overflow-hidden">
+        <div className="grid gap-3 border-b border-navy-200 p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <label className="field-label">From (GMT)
+            <input type="datetime-local" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="field-control mt-1 w-full" />
           </label>
-          <label className="text-xs font-semibold text-slate-600">To (GMT)
-            <input type="datetime-local" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="mt-1 min-h-10 w-full rounded border border-slate-300 px-2 text-sm font-normal" />
+          <label className="field-label">To (GMT)
+            <input type="datetime-local" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="field-control mt-1 w-full" />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Actor search
+          <label className="field-label">Actor search
             <div className="relative mt-1">
-              <Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" />
-              <input value={actor} onChange={(event) => { setActor(event.target.value); setPage(1); }} className="min-h-10 w-full rounded border border-slate-300 pl-8 text-sm font-normal" placeholder="Name or email" />
+              <Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-navy-500" />
+              <input value={actor} onChange={(event) => { setActor(event.target.value); setPage(1); }} className="field-control w-full pl-8" placeholder="Name or email" />
             </div>
           </label>
-          <div className="text-xs font-semibold text-slate-600">
+          <div className="field-label">
             <span>Action Type</span>
             <details className="group relative mt-1">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded border border-slate-300 bg-white px-3 text-left text-sm font-normal text-slate-800 hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2744]">
+              <summary className="field-control flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-left font-normal text-navy-800">
                 <span className="truncate">{actionSummary}</span>
-                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-navy-500 transition-transform group-open:rotate-180" />
               </summary>
-              <div className="absolute left-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto border border-slate-300 bg-white text-slate-800 shadow-lg">
-                <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2">
-                  <span className="text-xs font-medium text-slate-500">
+              <div className="absolute left-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto border border-navy-300 bg-white text-navy-800 shadow-lg">
+                <div className="sticky top-0 flex items-center justify-between border-b border-navy-200 bg-white px-3 py-2">
+                  <span className="text-xs font-medium text-navy-500">
                     {actions.length ? `${actions.length} selected` : "Choose event types"}
                   </span>
                   <button
                     type="button"
                     disabled={actions.length === 0}
                     onClick={() => { setActions([]); setPage(1); }}
-                    className="text-xs font-semibold text-[#0F2744] underline disabled:text-slate-400 disabled:no-underline"
+                    className="text-xs font-semibold text-navy-900 underline disabled:text-navy-500 disabled:no-underline"
                   >
                     Clear
                   </button>
                 </div>
                 {actionGroups.map((group) => (
-                  <fieldset key={group.label} className="border-b border-slate-100 px-3 py-2 last:border-b-0">
-                    <legend className="pb-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                  <fieldset key={group.label} className="border-b border-navy-100 px-3 py-2 last:border-b-0">
+                    <legend className="pb-1 text-xs font-semibold text-navy-500">
                       {group.label}
                     </legend>
                     <div className="space-y-1">
                       {group.options.map((option) => (
-                        <label key={option.value} className="flex cursor-pointer items-center gap-2 py-1 text-sm font-normal text-slate-700">
+                        <label key={option.value} className="flex cursor-pointer items-center gap-2 py-1 text-sm font-normal text-navy-700">
                           <input
                             type="checkbox"
                             checked={actions.includes(option.value)}
@@ -163,7 +163,7 @@ export function AdminAuditLogs() {
                               );
                               setPage(1);
                             }}
-                            className="size-4 accent-[#0F2744]"
+                            className="size-4 accent-navy-900"
                           />
                           {option.label}
                         </label>
@@ -174,10 +174,10 @@ export function AdminAuditLogs() {
               </div>
             </details>
           </div>
-          <label className="text-xs font-semibold text-slate-600">Target Entity ID
-            <input value={targetId} onChange={(event) => { setTargetId(event.target.value); setPage(1); }} className="mt-1 min-h-10 w-full rounded border border-slate-300 px-3 text-sm font-normal" placeholder="Target ID" />
+          <label className="field-label">Target Entity ID
+            <input value={targetId} onChange={(event) => { setTargetId(event.target.value); setPage(1); }} className="field-control mt-1 w-full" placeholder="Target ID" />
           </label>
-          {filtersActive ? <button type="button" onClick={clearFilters} className="text-left text-sm font-semibold text-[#0F2744] underline sm:col-span-2 xl:col-span-5">Clear Filters</button> : null}
+          {filtersActive ? <button type="button" onClick={clearFilters} className="btn btn-quiet min-h-11 justify-start px-0 text-left sm:col-span-2 xl:col-span-5">Clear Filters</button> : null}
         </div>
 
         {logs.isError ? (
@@ -188,34 +188,34 @@ export function AdminAuditLogs() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <table className="data-table">
+                <thead className="bg-navy-50 text-xs font-semibold text-navy-600">
                   <tr><th className="px-4 py-3">Timestamp (GMT)</th><th className="px-4 py-3">Actor (Rank, Name &amp; Role)</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Target Type &amp; ID</th><th className="px-4 py-3">Summary</th><th className="px-4 py-3">Inspect</th></tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-navy-100">
                   {logs.data?.items.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50">
+                    <tr key={item.id} className="hover:bg-navy-50">
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums">{new Date(item.timestamp).toISOString().replace("T", " ").slice(0, 19)}</td>
                       <td className="min-w-48 px-4 py-3">
                         <p>{[item.actor.rank, item.actor.displayName].filter(Boolean).join(" ") || "System"}</p>
-                        <p className="text-xs text-slate-500">{item.actor.role ?? item.actor.email ?? "—"}</p>
+                        <p className="text-xs text-navy-500">{item.actor.role ?? item.actor.email ?? "—"}</p>
                       </td>
-                      <td className="px-4 py-3"><span className="inline-flex rounded border border-slate-300 bg-slate-50 px-2 py-1 text-xs">{item.action}</span></td>
-                      <td className="min-w-40 px-4 py-3"><span>{item.targetType}</span><span className="block break-all font-mono text-xs tabular-nums text-slate-500">{item.targetId}</span></td>
-                      <td className="min-w-48 px-4 py-3 text-slate-700">{item.summary}</td>
-                      <td className="px-4 py-3"><button type="button" onClick={() => setSelected(item)} className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Inspect</button></td>
+                      <td className="px-4 py-3"><span className="inline-flex rounded-sm border border-navy-300 bg-navy-50 px-2 py-1 text-xs">{item.action}</span></td>
+                      <td className="min-w-40 px-4 py-3"><span>{item.targetType}</span><span className="block break-all font-mono text-xs tabular-nums text-navy-500">{item.targetId}</span></td>
+                      <td className="min-w-48 px-4 py-3 text-navy-700">{item.summary}</td>
+                      <td className="px-4 py-3"><button type="button" onClick={() => setSelected(item)} className="btn btn-secondary min-h-9 px-3 py-1.5 text-xs">Inspect</button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {logs.isPending ? <div aria-label="Loading audit logs" className="space-y-2 p-4">{[0, 1, 2].map((row) => <div key={row} className="h-10 animate-pulse bg-slate-100" />)}</div> : null}
-              {logs.data?.items.length === 0 ? <div className="px-4 py-12 text-center text-sm text-slate-600">No audit entries match the selected filters.{filtersActive ? <button type="button" onClick={clearFilters} className="ml-2 font-semibold text-[#0F2744] underline">Clear filters</button> : null}</div> : null}
+              {logs.isPending ? <div role="status" aria-label="Loading audit logs" className="space-y-2 p-4">{[0, 1, 2].map((row) => <div key={row} className="h-10 skeleton bg-navy-100" />)}</div> : null}
+              {logs.data?.items.length === 0 ? <div className="px-4 py-12 text-center text-sm text-navy-600">No audit entries match the selected filters.{filtersActive ? <button type="button" onClick={clearFilters} className="ml-2 font-semibold text-navy-900 underline">Clear filters</button> : null}</div> : null}
             </div>
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-              <span className="tabular-nums">Page {page} of {totalPages} · {total} events</span>
+            <div className="flex items-center justify-between border-t border-navy-200 px-4 py-3 text-xs text-navy-600">
+              <span className="tabular-nums">Page {page} of {totalPages}, {total} events</span>
               <div className="flex gap-2">
-                <button type="button" disabled={page <= 1 || logs.isFetching} onClick={() => setPage((value) => value - 1)} className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-3 disabled:opacity-50"><ChevronLeftIcon />Previous</button>
-                <button type="button" disabled={page >= totalPages || logs.isFetching} onClick={() => setPage((value) => value + 1)} className="inline-flex min-h-9 items-center gap-1 rounded border border-slate-300 px-3 disabled:opacity-50">Next<ChevronRightIcon /></button>
+                <button type="button" disabled={page <= 1 || logs.isFetching} onClick={() => setPage((value) => value - 1)} className="btn btn-secondary min-h-9 px-3 disabled:opacity-50"><ChevronLeftIcon />Previous</button>
+                <button type="button" disabled={page >= totalPages || logs.isFetching} onClick={() => setPage((value) => value + 1)} className="btn btn-secondary min-h-9 px-3 disabled:opacity-50">Next<ChevronRightIcon /></button>
               </div>
             </div>
           </>
@@ -234,11 +234,22 @@ function AuditDrawer({ event, onClose }: { event: AuditLog; onClose: () => void 
   const [copyState, setCopyState] = useState("");
   const json = JSON.stringify({ beforeState: event.beforeState, afterState: event.afterState }, null, 2);
   return (
-    <div className="fixed inset-0 z-50 bg-black/40" onMouseDown={(mouseEvent) => { if (mouseEvent.target === mouseEvent.currentTarget) onClose(); }}>
-      <aside role="dialog" aria-modal="true" aria-label="Audit event details" className="ml-auto flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-slate-300 bg-white shadow-xl">
-        <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
-          <div><h3 className="font-semibold text-[#0F2744]">Audit event details</h3><p className="font-mono text-xs tabular-nums text-slate-500">{event.id}</p></div>
-          <button type="button" onClick={onClose} aria-label="Close details" className="grid size-9 place-items-center rounded border border-slate-300"><X aria-hidden="true" className="size-4" /></button>
+    <div className="fixed inset-0 z-50">
+      <button
+        type="button"
+        aria-label="Close details"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-black/40"
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Audit event details"
+        className="relative ml-auto flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-navy-300 bg-white shadow-xl"
+      >
+        <div className="sticky top-0 flex items-center justify-between border-b border-navy-200 bg-white px-5 py-4">
+          <div><h3 className="font-semibold text-navy-900">Audit event details</h3><p className="font-mono text-xs tabular-nums text-navy-500">{event.id}</p></div>
+          <button type="button" onClick={onClose} aria-label="Close details" className="grid size-9 place-items-center rounded-sm border border-navy-300"><X aria-hidden="true" className="size-4" /></button>
         </div>
         <div className="space-y-5 p-5">
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -257,12 +268,12 @@ function AuditDrawer({ event, onClose }: { event: AuditLog; onClose: () => void 
                   return;
                 }
                 void navigator.clipboard.writeText(json).then(() => setCopyState("JSON copied."), () => setCopyState("Clipboard access failed."));
-              }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2744] underline"><Copy aria-hidden="true" className="size-3.5" />Copy JSON</button>
+              }} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 underline"><Copy aria-hidden="true" className="size-3.5" />Copy JSON</button>
             </div>
-            {copyState ? <p role="status" className="mb-2 text-xs text-slate-600">{copyState}</p> : null}
+            {copyState ? <p role="status" className="mb-2 text-xs text-navy-600">{copyState}</p> : null}
             <div className="grid gap-3 md:grid-cols-2">
-              <div><p className="mb-1 text-xs font-semibold uppercase text-slate-600">Before State</p><JsonValue value={event.beforeState} /></div>
-              <div><p className="mb-1 text-xs font-semibold uppercase text-slate-600">After State</p><JsonValue value={event.afterState} /></div>
+              <div><p className="mb-1 text-xs font-semibold text-navy-600">Before State</p><JsonValue value={event.beforeState} /></div>
+              <div><p className="mb-1 text-xs font-semibold text-navy-600">After State</p><JsonValue value={event.afterState} /></div>
             </div>
           </div>
         </div>
@@ -272,5 +283,5 @@ function AuditDrawer({ event, onClose }: { event: AuditLog; onClose: () => void 
 }
 
 function Detail({ label, value, tabular = false }: { label: string; value: string | null; tabular?: boolean }) {
-  return <div className="min-w-0 border border-slate-200 p-3"><dt className="text-xs font-semibold text-slate-500">{label}</dt><dd className={`mt-1 break-words text-sm text-slate-800 ${tabular ? "font-mono tabular-nums" : ""}`}>{value ?? "—"}</dd></div>;
+  return <div className="min-w-0 border border-navy-200 p-3"><dt className="text-xs font-semibold text-navy-500">{label}</dt><dd className={`mt-1 break-words text-sm text-navy-800 ${tabular ? "font-mono tabular-nums" : ""}`}>{value ?? "—"}</dd></div>;
 }

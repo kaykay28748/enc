@@ -201,11 +201,14 @@ export function Courses() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
-          {canManage
-            ? "Organize academic terms and the courses taught within them."
-            : "Browse the courses available to you."}
-        </p>
+        <div>
+          <h2 className="page-title">Courses</h2>
+          <p className="page-lede mt-2">
+            {canManage
+              ? "Organize academic terms and the courses taught within them."
+              : "Browse the courses available to you."}
+          </p>
+        </div>
         <div className="flex items-center gap-2 rounded-md border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
           <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
           <span className="tabular-nums">
@@ -216,25 +219,25 @@ export function Courses() {
 
       {isAdmin ? (
         <section className="panel-surface overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-4 py-3">
             <div>
               <h3 className="font-semibold">Terms</h3>
-              <p className="text-sm text-slate-500">Academic periods that courses belong to.</p>
+              <p className="text-sm text-navy-500">Academic periods that courses belong to.</p>
             </div>
             <div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-2 text-sm text-slate-600">
+              <label className="inline-flex items-center gap-2 text-sm text-navy-600">
                 <input
                   type="checkbox"
                   checked={showArchivedTerms}
                   onChange={(event) => setShowArchivedTerms(event.target.checked)}
-                  className="rounded border-slate-300"
+                  className="rounded-sm border-navy-300"
                 />
                 Show archived
               </label>
               <button
                 type="button"
                 onClick={openNewTerm}
-                className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+                className="btn btn-primary"
               >
                 <Plus aria-hidden="true" className="size-4" />
                 Add term
@@ -273,14 +276,14 @@ export function Courses() {
           ) : null}
 
           {terms.isPending ? (
-            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-navy-500">
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               Loading terms
             </div>
           ) : null}
 
           {termItems.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-navy-100">
               {termItems.map((term) => (
                 <li
                   key={term.id}
@@ -294,24 +297,24 @@ export function Courses() {
                       <p className="font-medium">
                         {term.name}
                         {term.archivedAt ? (
-                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                          <span className="ml-2 rounded-sm bg-navy-100 px-2 py-0.5 text-xs font-medium text-navy-600">
                             Archived
                           </span>
                         ) : null}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-navy-500">
                         {formatDateRange(term.startsAt, term.endsAt)}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 sm:justify-end">
-                    <span className="text-xs text-slate-500 tabular-nums">
+                    <span className="text-xs text-navy-500 tabular-nums">
                       {term.courseCount} {term.courseCount === 1 ? "course" : "courses"}
                     </span>
                     <button
                       type="button"
                       onClick={() => openTermEditor(term)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                     >
                       <Pencil aria-hidden="true" className="size-3.5" />
                       Edit
@@ -329,7 +332,7 @@ export function Courses() {
                           archiveTermMutation.mutate({ termId: term.id, archived: nextArchived });
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
                     >
                       {term.archivedAt ? (
                         <ArchiveRestore aria-hidden="true" className="size-3.5" />
@@ -345,7 +348,7 @@ export function Courses() {
           ) : null}
 
           {terms.isSuccess && termItems.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-slate-500">
+            <div className="px-4 py-10 text-center text-sm text-navy-500">
               No terms yet. Add one to start creating courses.
             </div>
           ) : null}
@@ -353,11 +356,11 @@ export function Courses() {
       ) : null}
 
       <section className="panel-surface overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 border-b border-navy-200 px-4 py-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-navy-500"
             />
             <input
               type="search"
@@ -368,7 +371,7 @@ export function Courses() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-md border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="field-control w-full pl-9"
             />
           </div>
 
@@ -379,7 +382,7 @@ export function Courses() {
               setTermFilter(event.target.value);
               setPage(1);
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="field-control"
           >
             <option value="">All terms</option>
             {termItems.map((term) => (
@@ -397,7 +400,7 @@ export function Courses() {
                 setStatusFilter(event.target.value as "active" | "archived" | "all");
                 setPage(1);
               }}
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="field-control"
             >
               <option value="active">Active</option>
               <option value="archived">Archived</option>
@@ -411,7 +414,7 @@ export function Courses() {
               disabled={termItems.length === 0}
               onClick={openNewCourse}
               title={termItems.length === 0 ? "Create a term first" : undefined}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="size-4" />
               New course
@@ -461,8 +464,8 @@ export function Courses() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
+            <table className="min-w-full divide-y divide-navy-200 text-sm">
+              <thead className="bg-navy-50 text-left text-xs font-medium text-navy-500">
                 <tr>
                   <th scope="col" className="px-4 py-3">
                     Course
@@ -484,9 +487,9 @@ export function Courses() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-navy-100">
                 {courses.data?.items.map((course) => (
-                  <tr key={course.id} className="hover:bg-slate-50/70">
+                  <tr key={course.id} className="hover:bg-navy-50/70">
                     <td className="px-4 py-3">
                       <p className="font-medium">
                         <Link
@@ -499,35 +502,35 @@ export function Courses() {
                           {course.title}
                         </Link>
                         {course.archivedAt ? (
-                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                          <span className="ml-2 rounded-sm bg-navy-100 px-2 py-0.5 text-xs font-medium text-navy-600">
                             Archived
                           </span>
                         ) : null}
                       </p>
                       {course.description ? (
-                        <p className="mt-1 line-clamp-1 max-w-md text-xs text-slate-500">
+                        <p className="mt-1 line-clamp-1 max-w-md text-xs text-navy-500">
                           {course.description}
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{course.term.name}</td>
+                    <td className="px-4 py-3 text-navy-600">{course.term.name}</td>
                     <td className="px-4 py-3">
-                      <p className="text-slate-700">
+                      <p className="text-navy-700">
                         {course.instructor?.displayName ?? "Unassigned"}
                       </p>
                       {course.instructor ? (
-                        <p className="text-xs text-slate-500">{course.instructor.email}</p>
+                        <p className="text-xs text-navy-500">{course.instructor.email}</p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">{course.sectionCount}</td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">
+                    <td className="px-4 py-3 text-navy-600 tabular-nums">{course.sectionCount}</td>
+                    <td className="px-4 py-3 text-navy-600 tabular-nums">
                       {course.enrollmentCount}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           to={`/courses/${course.id}`}
-                          className="inline-flex items-center rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="inline-flex items-center rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                         >
                           Open
                         </Link>
@@ -535,7 +538,7 @@ export function Courses() {
                           <button
                             type="button"
                             onClick={() => openCourseEditor(course)}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                           >
                             <Pencil aria-hidden="true" className="size-3.5" />
                             Edit
@@ -555,7 +558,7 @@ export function Courses() {
                                 });
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
                           >
                             {course.archivedAt ? (
                               <ArchiveRestore aria-hidden="true" className="size-3.5" />
@@ -586,7 +589,7 @@ export function Courses() {
             ) : null}
 
             {courses.isPending ? (
-              <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
+              <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-navy-500">
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                 Loading courses
               </div>
@@ -594,8 +597,8 @@ export function Courses() {
           </div>
         )}
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row">
-          <p className="text-xs text-slate-500 tabular-nums">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-navy-200 px-4 py-3 sm:flex-row">
+          <p className="text-xs text-navy-500 tabular-nums">
             Showing {firstItem}-{lastItem} of {total}
           </p>
           <div className="flex items-center gap-2">
@@ -603,19 +606,19 @@ export function Courses() {
               type="button"
               disabled={page <= 1 || courses.isFetching}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft aria-hidden="true" className="size-3.5" />
               Previous
             </button>
-            <span className="text-xs text-slate-500 tabular-nums">
+            <span className="text-xs text-navy-500 tabular-nums">
               Page {page} of {totalPages}
             </span>
             <button
               type="button"
               disabled={page >= totalPages || courses.isFetching}
               onClick={() => setPage((current) => current + 1)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
               <ChevronRight aria-hidden="true" className="size-3.5" />

@@ -71,13 +71,13 @@ export function ExamOfficerReports() {
   if (reports.isLoading) {
     return (
       <div role="status" aria-label="Loading exam officer reports" className="space-y-6">
-        <div className="panel-surface h-24 animate-pulse bg-slate-100" />
+        <div className="panel-surface h-24 skeleton bg-navy-100" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="panel-surface h-28 animate-pulse bg-slate-100" />
+            <div key={i} className="panel-surface h-28 skeleton bg-navy-100" />
           ))}
         </div>
-        <div className="panel-surface h-72 animate-pulse bg-slate-100" />
+        <div className="panel-surface h-72 skeleton bg-navy-100" />
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function ExamOfficerReports() {
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load exam officer reports.
         <button
@@ -146,11 +146,10 @@ export function ExamOfficerReports() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-navy-600">Examination governance</p>
-          <h2 className="text-2xl font-semibold text-navy-950">Examination reports</h2>
+          <h2 className="page-title">Examination reports</h2>
           <p className="mt-1 text-xs text-navy-600">
             Generated {formatGMT(data.generatedAt)}
-            {data.filters.termName ? ` · Term: ${data.filters.termName}` : " · All terms"}
+            {data.filters.termName ? `, Term: ${data.filters.termName}` : ", All terms"}
           </p>
         </div>
         <button
@@ -213,7 +212,7 @@ export function ExamOfficerReports() {
               key={row.status}
               className="rounded-md border border-navy-200 bg-navy-50 px-3 py-3"
             >
-              <p className="text-xs font-semibold tracking-wide text-navy-600 uppercase">
+              <p className="text-xs font-semibold text-navy-600">
                 {STATUS_LABEL[row.status] ?? row.status}
               </p>
               <p className="mt-1 text-xl font-semibold text-navy-950 tabular-nums">{row.count}</p>
@@ -239,7 +238,7 @@ export function ExamOfficerReports() {
               key={g.grade}
               className="rounded-md border border-navy-200 bg-navy-50 px-3 py-3 text-center"
             >
-              <p className="text-xs font-semibold tracking-wide text-navy-600 uppercase">
+              <p className="text-xs font-semibold text-navy-600">
                 {g.grade}
               </p>
               <p className="mt-1 text-xl font-semibold text-navy-950 tabular-nums">{g.count}</p>
@@ -259,7 +258,7 @@ export function ExamOfficerReports() {
         {data.courseBreakdown.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Course</th>
                   <th className="px-5 py-3">Term</th>
@@ -314,7 +313,7 @@ export function ExamOfficerReports() {
         {data.studentPerformance.length ? (
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="sticky top-0 bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Student</th>
                   <th className="px-5 py-3">Course</th>
@@ -371,7 +370,7 @@ export function ExamOfficerReports() {
         {data.missingGrades.length ? (
           <div className="max-h-[28rem] overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="sticky top-0 bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Student</th>
                   <th className="px-5 py-3">Course</th>
@@ -418,7 +417,7 @@ export function ExamOfficerReports() {
         {data.examScheduleReports.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Exam</th>
                   <th className="px-5 py-3">Course</th>
@@ -441,7 +440,7 @@ export function ExamOfficerReports() {
                     <td className="px-5 py-3 text-navy-700">
                       <p>{formatGMT(row.startAt)}</p>
                       <p className="text-xs text-navy-600">
-                        {row.durationMinutes} minutes · ends {formatGMT(row.endAt)}
+                        {row.durationMinutes} minutes, ends {formatGMT(row.endAt)}
                       </p>
                     </td>
                     <td className="px-5 py-3 text-navy-700">{row.venue}</td>
@@ -473,7 +472,7 @@ export function ExamOfficerReports() {
         {data.correctionReports.length ? (
           <div className="max-h-[28rem] overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="sticky top-0 bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Student</th>
                   <th className="px-5 py-3">Course</th>
@@ -491,7 +490,7 @@ export function ExamOfficerReports() {
                     <td className="px-5 py-3">
                       <p className="font-semibold text-navy-900">{row.courseCode}</p>
                       <p className="text-navy-600">
-                        {row.courseTitle} · {row.termName}
+                        {row.courseTitle}, {row.termName}
                       </p>
                     </td>
                     <td className="px-5 py-3 text-navy-700">
@@ -527,7 +526,7 @@ export function ExamOfficerReports() {
         {data.publicationReports.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Course</th>
                   <th className="px-5 py-3">Term</th>
@@ -575,7 +574,7 @@ export function ExamOfficerReports() {
         {data.sessionSummaries.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-navy-50 text-left text-xs tracking-wide text-navy-600 uppercase">
+              <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
                   <th className="px-5 py-3">Session</th>
                   <th className="px-5 py-3 text-right">Courses</th>

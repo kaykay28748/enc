@@ -61,7 +61,7 @@ export function RegistrarEnrollments() {
     return (
       <div
         role="status"
-        className="panel-surface h-64 animate-pulse bg-slate-100"
+        className="panel-surface h-64 skeleton bg-navy-100"
         aria-label="Loading enrollments"
       />
     );
@@ -70,7 +70,7 @@ export function RegistrarEnrollments() {
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load courses.{" "}
         <button type="button" onClick={() => void courses.refetch()} className="underline">
@@ -83,7 +83,7 @@ export function RegistrarEnrollments() {
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load roster.{" "}
         <button type="button" onClick={() => void roster.refetch()} className="underline">
@@ -100,8 +100,8 @@ export function RegistrarEnrollments() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-navy-600">Course roster</p>
-          <h2 className="text-2xl font-semibold">Candidate enrollments</h2>
+          
+          <h2 className="page-title">Candidate enrollments</h2>
         </div>
         {courseId ? (
           <button
@@ -117,7 +117,7 @@ export function RegistrarEnrollments() {
       {notice ? (
         <div
           role="status"
-          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm"
+          className="notice notice-success"
         >
           {notice}
         </div>
@@ -136,7 +136,7 @@ export function RegistrarEnrollments() {
             <option value="">Select course</option>
             {courses.data?.items.map((course) => (
               <option key={course.id} value={course.id}>
-                {course.code} · {course.title}
+                {course.code}, {course.title}
               </option>
             ))}
           </select>
@@ -191,7 +191,7 @@ export function RegistrarEnrollments() {
       ) : data?.items.length ? (
         <div className="panel-surface overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-navy-50 text-xs uppercase text-navy-600">
+            <thead className="bg-navy-50 text-xs text-navy-600">
               <tr>
                 <th className="px-4 py-3">Candidate</th>
                 <th className="px-4 py-3">Role</th>
@@ -370,7 +370,7 @@ function AddCandidatesModal({
           {enroll.isError ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {enroll.error instanceof Error ? enroll.error.message : "Enrollment failed."}
             </div>

@@ -16,18 +16,18 @@ export function ExamOfficerResultsApproval() {
     if (action==="reopen") return reopenExamOfficerResultSubmission(id, note||"Reopened by Exam Officer");
   }, onSuccess: async ()=>{ await qc.invalidateQueries({queryKey:["exam-officer","results-submissions"]}); } });
   const items = (((q.data as any)?.items ?? []));
-  return <div className="space-y-4"><div><p className="text-sm text-navy-600">Examination workflow</p><h2 className="text-2xl font-semibold text-navy-950">Results verification & approval</h2></div>
-    {q.isError ? <div className="panel-surface border-red-200 bg-red-50 p-4 text-sm text-red-800">Unable to load. <button className="underline" onClick={()=>void q.refetch()}>Retry</button></div> : null}
+  return <div className="space-y-4"><div><h2 className="page-title">Results verification and approval</h2></div>
+    {q.isError ? <div className="notice notice-danger">Unable to load. <button type="button" className="underline" onClick={()=>void q.refetch()}>Retry</button></div> : null}
     <div className="space-y-3">{items.map((s:any)=>{ const note=noteById[s.id]??""; const setNote=(v:string)=>setNoteById(p=>({...p,[s.id]:v})); return <div key={s.id} className="panel-surface p-4 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium text-navy-950">{s.course?.code} {s.course?.title}</p><p className="text-sm text-navy-600">{s.term?.name} � {s.status}</p></div><p className="text-xs text-navy-500">Submitted: {s.submittedAt?new Date(s.submittedAt).toLocaleString():"�"}</p></div>
       <textarea className="w-full border border-navy-300 px-3 py-2 text-sm" rows={2} placeholder="Note (required for return/reopen)" value={note} onChange={(e)=>setNote(e.target.value)} />
       <div className="flex flex-wrap gap-2 text-sm">
-        <button disabled={act.isPending || !["SUBMITTED","RESUBMITTED"].includes(s.status)} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"verify"})}>Verify</button>
-        <button disabled={act.isPending || !["SUBMITTED","RESUBMITTED","VERIFIED"].includes(s.status) || !note.trim()} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"return"})}>Return</button>
-        <button disabled={act.isPending || s.status!=="VERIFIED"} className="bg-navy-900 text-white px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"approve"})}>Approve</button>
-        <button disabled={act.isPending || s.status!=="APPROVED"} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"lock"})}>Lock</button>
-        <button disabled={act.isPending || !["APPROVED","LOCKED"].includes(s.status)} className="border border-emerald-300 text-emerald-800 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"publish"})}>Publish</button>
-        <button disabled={act.isPending || !["APPROVED","LOCKED","PUBLISHED"].includes(s.status) || !note.trim()} className="border border-red-200 text-red-700 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"reopen"})}>Reopen</button>
+        <button type="button" disabled={act.isPending || !["SUBMITTED","RESUBMITTED"].includes(s.status)} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"verify"})}>Verify</button>
+        <button type="button" disabled={act.isPending || !["SUBMITTED","RESUBMITTED","VERIFIED"].includes(s.status) || !note.trim()} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"return"})}>Return</button>
+        <button type="button" disabled={act.isPending || s.status!=="VERIFIED"} className="bg-navy-900 text-white px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"approve"})}>Approve</button>
+        <button type="button" disabled={act.isPending || s.status!=="APPROVED"} className="border border-navy-300 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"lock"})}>Lock</button>
+        <button type="button" disabled={act.isPending || !["APPROVED","LOCKED"].includes(s.status)} className="border border-emerald-300 text-emerald-800 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"publish"})}>Publish</button>
+        <button type="button" disabled={act.isPending || !["APPROVED","LOCKED","PUBLISHED"].includes(s.status) || !note.trim()} className="border border-red-200 text-red-700 px-3 py-1.5 disabled:opacity-50" onClick={()=>act.mutate({id:s.id,action:"reopen"})}>Reopen</button>
       </div>
       {act.isError ? <p className="text-sm text-red-700">{(act.error as Error).message}</p> : null}
     </div>; })}{!q.isLoading && items.length===0 ? <div className="panel-surface p-6 text-sm text-navy-600">No course result submissions.</div> : null}</div>

@@ -19,13 +19,14 @@ export function Quizzes() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
-          Select a course to take an assessment, review attempts, or manage question banks.
-        </p>
+        <div>
+          <h2 className="page-title">Quizzes</h2>
+          <p className="page-lede mt-2">Select a course to take an assessment, review attempts, or manage question banks.</p>
+        </div>
         {selectedCourse ? (
           <Link
             to={`/courses/${selectedCourse.id}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
+            className="btn btn-secondary shrink-0"
           >
             Open course workspace
           </Link>
@@ -41,7 +42,7 @@ export function Quizzes() {
       {courses.isError ? (
         <div
           role="alert"
-          className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]"
+          className="notice notice-danger"
         >
           <p>
             {courses.error instanceof Error
@@ -71,7 +72,7 @@ export function Quizzes() {
             <select
               value={selectedCourse.id}
               onChange={(event) => setSelectedCourseId(event.target.value)}
-              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2.5 text-navy-900 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="field-control w-full"
             >
               {items.map((course) => (
                 <option key={course.id} value={course.id}>

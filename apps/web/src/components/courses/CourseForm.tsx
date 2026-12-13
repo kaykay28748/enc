@@ -54,7 +54,7 @@ export function CourseForm({
 
         onSubmit(input);
       }}
-      className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-5"
+      className="space-y-4 border-b border-navy-200 bg-navy-50 px-4 py-5"
     >
       <div className="flex items-center justify-between gap-4">
         <h3 id={titleId} className="font-semibold">
@@ -63,7 +63,7 @@ export function CourseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium text-slate-600 hover:text-navy-900"
+          className="text-sm font-medium text-navy-600 hover:text-navy-900"
         >
           Cancel
         </button>
@@ -71,12 +71,12 @@ export function CourseForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Term</span>
+          <span className="font-medium text-navy-700">Term</span>
           <select
             required
             value={termId}
             onChange={(event) => setTermId(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           >
             {terms.map((term) => (
               <option key={term.id} value={term.id}>
@@ -87,7 +87,7 @@ export function CourseForm({
         </label>
 
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Course code</span>
+          <span className="font-medium text-navy-700">Course code</span>
           <input
             required
             minLength={2}
@@ -96,30 +96,30 @@ export function CourseForm({
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="CS-101"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 uppercase outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
         <label className="space-y-1 text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Title</span>
+          <span className="font-medium text-navy-700">Title</span>
           <input
             required
             maxLength={160}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Introduction to Computer Science"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
         {canAssignInstructor ? (
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span className="font-medium text-slate-700">Instructor</span>
+            <span className="font-medium text-navy-700">Instructor</span>
             <select
               required
               value={instructorId}
               onChange={(event) => setInstructorId(event.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
             >
               {course?.instructor &&
               !instructors.some((instructor) => instructor.id === course.instructorId) ? (
@@ -137,14 +137,14 @@ export function CourseForm({
         ) : null}
 
         <label className="space-y-1 text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Description</span>
+          <span className="font-medium text-navy-700">Description</span>
           <textarea
             rows={3}
             maxLength={5000}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What students will learn in this course"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
       </div>

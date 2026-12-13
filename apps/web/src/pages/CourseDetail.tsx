@@ -68,7 +68,7 @@ export function CourseDetail() {
   if (course.isError) {
     return (
       <div className="panel-surface px-4 py-12 text-center">
-        <p className="text-sm text-[#991b1b]">
+        <p className="text-sm text-red-800">
           {course.error instanceof Error ? course.error.message : "Could not load this course."}
         </p>
         <button
@@ -130,7 +130,7 @@ export function CourseDetail() {
             </span>
             <span className="text-white/75">{item.term.name}</span>
             {item.archivedAt ? (
-              <span className="border border-white/20 px-2 py-0.5 text-[11px] font-medium text-white/75">
+              <span className="border border-white/20 px-2 py-0.5 text-xs font-medium text-white/75">
                 Archived
               </span>
             ) : null}
@@ -156,7 +156,7 @@ export function CourseDetail() {
 
         <dl className="grid gap-px border-t border-navy-200 bg-navy-200 text-sm sm:grid-cols-2 xl:grid-cols-4">
           <div className="bg-white px-5 py-4">
-            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+            <dt className="text-xs font-medium text-navy-500">
               Instructor
             </dt>
             <dd className="mt-2 font-medium text-navy-900">
@@ -167,7 +167,7 @@ export function CourseDetail() {
             ) : null}
           </div>
           <div className="bg-white px-5 py-4">
-            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+            <dt className="text-xs font-medium text-navy-500">
               Term dates
             </dt>
             <dd className="mt-2 font-medium text-navy-900 tabular-nums">
@@ -175,11 +175,11 @@ export function CourseDetail() {
             </dd>
           </div>
           <div className="bg-white px-5 py-4">
-            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">Sections</dt>
+            <dt className="text-xs font-medium text-navy-500">Sections</dt>
             <dd className="mt-2 font-medium text-navy-900 tabular-nums">{item.sectionCount}</dd>
           </div>
           <div className="bg-white px-5 py-4">
-            <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+            <dt className="text-xs font-medium text-navy-500">
               Enrollments
             </dt>
             <dd className="mt-2 font-medium text-navy-900 tabular-nums">{item.enrollmentCount}</dd>
@@ -224,7 +224,7 @@ export function CourseDetail() {
               { label: "Pending grading", value: (gradebook.data?.items ?? []).reduce((n, g) => n, 0) },
             ].map((c) => (
               <div key={c.label} className="panel-surface p-4">
-                <p className="text-xs font-medium tracking-wide text-navy-500 uppercase">{c.label}</p>
+                <p className="text-xs font-medium text-navy-500">{c.label}</p>
                 <p className="mt-2 text-2xl font-semibold text-navy-900 tabular-nums">{c.value}</p>
               </div>
             ))}
@@ -282,9 +282,9 @@ export function CourseDetail() {
             </div>
           </div>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Course code</dt><dd className="mt-1 font-mono text-navy-900">{item.code}</dd></div>
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Official title</dt><dd className="mt-1 text-navy-900">{item.title}</dd></div>
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-navy-500">Academic term</dt><dd className="mt-1 text-navy-900">{item.term.name}</dd></div>
+            <div><dt className="text-xs font-medium text-navy-500">Course code</dt><dd className="mt-1 font-mono text-navy-900">{item.code}</dd></div>
+            <div><dt className="text-xs font-medium text-navy-500">Official title</dt><dd className="mt-1 text-navy-900">{item.title}</dd></div>
+            <div><dt className="text-xs font-medium text-navy-500">Academic term</dt><dd className="mt-1 text-navy-900">{item.term.name}</dd></div>
           </dl>
           <div className="mt-5">
             <label htmlFor="course-desc" className="block text-sm font-medium text-navy-800">Course description / syllabus</label>

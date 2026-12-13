@@ -65,8 +65,8 @@ export function RegistrarStudents() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-sm text-navy-600">Candidate records</p>
-        <h2 className="text-2xl font-semibold text-navy-950">Student Registration</h2>
+        
+        <h2 className="page-title">Student registration</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
           Save a candidate profile before assigning them to a promotional course. This does not
           create login credentials; System Admin activates the account separately.
@@ -76,7 +76,7 @@ export function RegistrarStudents() {
       {notice ? (
         <div
           role="status"
-          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="notice notice-success"
         >
           {notice}
         </div>
@@ -98,7 +98,7 @@ export function RegistrarStudents() {
                 maxLength={40}
                 value={serviceNumber}
                 onChange={(event) => setServiceNumber(event.target.value.toUpperCase())}
-                className="mt-1 min-h-10 w-full border border-navy-300 px-3 font-mono uppercase"
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3 font-mono"
                 autoComplete="off"
               />
             </label>
@@ -156,7 +156,7 @@ export function RegistrarStudents() {
           {register.isError ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {register.error instanceof Error
                 ? register.error.message
@@ -201,7 +201,7 @@ export function RegistrarStudents() {
         {students.isLoading ? (
           <div role="status" aria-label="Loading candidate directory" className="space-y-2 p-5">
             {[0, 1, 2].map((item) => (
-              <div key={item} className="h-12 animate-pulse bg-slate-100" />
+              <div key={item} className="h-12 skeleton bg-navy-100" />
             ))}
           </div>
         ) : students.isError ? (
@@ -219,7 +219,7 @@ export function RegistrarStudents() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-navy-50 text-xs uppercase text-navy-600">
+                <thead className="bg-navy-50 text-xs text-navy-600">
                   <tr>
                     <th className="px-4 py-3">Service No.</th>
                     <th className="px-4 py-3">Rank &amp; full name</th>

@@ -1,4 +1,4 @@
-﻿import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -19,13 +19,14 @@ export function Assignments() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-[70ch] text-sm leading-6 text-navy-600">
-          Select a course to review instructions, submit work, or grade submissions.
-        </p>
+        <div>
+          <h2 className="page-title">Assignments</h2>
+          <p className="page-lede mt-2">Select a course to review instructions, submit work, or grade submissions.</p>
+        </div>
         {selected ? (
           <Link
             to={`/courses/${selected.id}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-800 hover:bg-navy-50"
+            className="btn btn-secondary shrink-0"
           >
             Open course workspace
           </Link>
@@ -39,7 +40,7 @@ export function Assignments() {
         </div>
       ) : null}
       {courses.isError ? (
-        <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]">
+        <div className="notice notice-danger">
           <p>
             {courses.error instanceof Error ? courses.error.message : "Could not load courses."}
           </p>
@@ -56,7 +57,7 @@ export function Assignments() {
       {items.length > 0 && selected ? (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="panel-surface p-2">
-            <p className="px-3 py-2 text-xs font-semibold tracking-wide text-navy-500 uppercase">
+            <p className="px-3 py-2 text-xs font-semibold text-navy-500">
               Courses
             </p>
             <ul className="space-y-1">
@@ -91,7 +92,7 @@ export function Assignments() {
 
           <div className="min-w-0 space-y-4">
             <div>
-              <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase tabular-nums">
+              <p className="text-xs font-semibold text-navy-500 tabular-nums">
                 {selected.code}
               </p>
               <h3 className="text-xl font-semibold tracking-tight text-navy-900">

@@ -113,7 +113,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
     return (
       <div
         role="status"
-        className="panel-surface h-64 animate-pulse bg-slate-100"
+        className="panel-surface h-64 skeleton bg-navy-100"
         aria-label="Loading exam schedules"
       />
     );
@@ -122,7 +122,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
     return (
       <div
         role="alert"
-        className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        className="notice notice-danger"
       >
         Unable to load exam schedules.{" "}
         <button
@@ -146,8 +146,8 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-navy-600">Assessment calendar</p>
-          <h2 className="text-2xl font-semibold">Exam schedule</h2>
+          
+          <h2 className="page-title">Exam schedule</h2>
         </div>
         <button
           type="button"
@@ -162,7 +162,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
       {notice ? (
         <div
           role="status"
-          className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm"
+          className="notice notice-success"
         >
           {notice}
         </div>
@@ -178,7 +178,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
             <option value="">All courses</option>
             {courses.data?.items.map((course) => (
               <option key={course.id} value={course.id}>
-                {course.code} · {course.title}
+                {course.code}, {course.title}
               </option>
             ))}
           </select>
@@ -187,7 +187,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
       {items.length ? (
         <div className="panel-surface overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-navy-50 text-xs uppercase text-navy-600">
+            <thead className="bg-navy-50 text-xs text-navy-600">
               <tr>
                 <th className="px-4 py-3">Exam</th>
                 <th className="px-4 py-3">Window (GMT)</th>
@@ -202,13 +202,13 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
                   <td className="px-4 py-4">
                     <p className="font-semibold">{exam.examTitle}</p>
                     <p className="text-xs text-navy-600">
-                      {exam.course.code} · {exam.course.title}
+                      {exam.course.code}, {exam.course.title}
                     </p>
                   </td>
                   <td className="px-4 py-4 whitespace-nowrap">
                     <p>{formatGMT(exam.startAt)}</p>
                     <p className="text-xs text-navy-600">
-                      {exam.durationMinutes} minutes · ends {formatGMT(exam.endAt)}
+                      {exam.durationMinutes} minutes, ends {formatGMT(exam.endAt)}
                     </p>
                   </td>
                   <td className="px-4 py-4">{exam.venue}</td>
@@ -306,7 +306,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
       {lock.isError ? (
         <div
           role="alert"
-          className="border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="notice notice-danger"
         >
           {lock.error instanceof Error ? lock.error.message : "Could not update the lock."}
         </div>
@@ -317,7 +317,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
             <div className="border-b border-navy-200 px-5 py-4">
               <h3 className="font-semibold">Unlock exam schedule</h3>
               <p className="mt-1 text-sm text-navy-600">
-                {unlockTarget.course.code} &middot; {unlockTarget.examTitle}
+                {unlockTarget.course.code}, {unlockTarget.examTitle}
               </p>
             </div>
             <div className="space-y-4 p-5">
@@ -532,9 +532,9 @@ function ExamModal({
               </select>
             </label>
           ) : (
-            <div className="border-l-4 border-navy-700 bg-navy-50 px-3 py-2 text-sm">
+            <div className="border border-navy-700 bg-navy-50 px-3 py-2 text-sm">
               <b>{exam!.examTitle}</b>
-              {locked ? " · Approved and locked" : ""}
+              {locked ? ", Approved and locked" : ""}
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -585,7 +585,7 @@ function ExamModal({
           {editing ? (
             <div className="space-y-2">
               {locked && requireReason ? (
-                <div className="border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <div className="notice notice-warning">
                   This approved/locked exam is within 2 hours. A reason is required. It will be
                   recorded with the schedule change; notification delivery is unavailable, so
                   notification remains manual.
@@ -606,7 +606,7 @@ function ExamModal({
           {error ? (
             <div
               role="alert"
-              className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="notice notice-danger"
             >
               {error}
             </div>

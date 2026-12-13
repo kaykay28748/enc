@@ -57,8 +57,8 @@ export function ExamOfficerApprovals() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-sm text-navy-600">Assessment governance</p>
-        <h2 className="text-2xl font-semibold text-navy-950">Assessment approvals</h2>
+        
+        <h2 className="page-title">Assessment approvals</h2>
         <p className="mt-1 max-w-[70ch] text-sm text-navy-600">
           Review submitted assessments, then approve to publish or reject with a note so the
           instructor can revise.
@@ -86,7 +86,7 @@ export function ExamOfficerApprovals() {
       {review.isError ? (
         <div
           role="alert"
-          className="border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="notice notice-danger"
         >
           {review.error instanceof Error ? review.error.message : "Could not review assessment."}
         </div>
@@ -99,7 +99,7 @@ export function ExamOfficerApprovals() {
         </div>
       ) : null}
       {assessments.isError ? (
-        <div className="panel-surface border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">
+        <div className="notice notice-danger">
           Unable to load assessments.{" "}
           <button
             type="button"
@@ -114,7 +114,7 @@ export function ExamOfficerApprovals() {
       {assessments.data ? (
         items.length === 0 ? (
           <div className="panel-surface px-5 py-12 text-center text-sm text-navy-600">
-            <ClipboardCheck aria-hidden="true" className="mx-auto mb-2 size-6 text-navy-400" />
+            <ClipboardCheck aria-hidden="true" className="mx-auto mb-2 size-6 text-navy-500" />
             No assessments in this view.
           </div>
         ) : (
@@ -126,15 +126,15 @@ export function ExamOfficerApprovals() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-navy-900">{assessment.title}</h3>
                       <StatusBadge status={assessment.status} />
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                         {assessment.points} pts
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                         {assessment.questionCount ?? 0} questions
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-navy-600">
-                      {assessment.course.code} &middot; {assessment.course.title}
+                      {assessment.course.code}, {assessment.course.title}
                     </p>
                     <p className="mt-1 text-xs text-navy-500">
                       Updated {formatDate(assessment.updatedAt)}
@@ -191,7 +191,7 @@ export function ExamOfficerApprovals() {
                 {rejecting.status === "PUBLISHED" ? "Unpublish assessment" : "Reject assessment"}
               </h3>
               <p className="mt-1 text-sm text-navy-600">
-                {rejecting.course.code} &middot; {rejecting.title}
+                {rejecting.course.code}, {rejecting.title}
               </p>
             </div>
             <div className="space-y-4 p-5">
@@ -239,20 +239,20 @@ export function ExamOfficerApprovals() {
 function StatusBadge({ status }: { status: ExamOfficerAssessment["status"] }) {
   if (status === "PUBLISHED") {
     return (
-      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+      <span className="rounded-sm bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
         Published
       </span>
     );
   }
   if (status === "PENDING_APPROVAL") {
     return (
-      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+      <span className="rounded-sm bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
         Awaiting approval
       </span>
     );
   }
   return (
-    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+    <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs font-medium text-navy-600">
       Draft
     </span>
   );

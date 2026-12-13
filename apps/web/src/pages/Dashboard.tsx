@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Users } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import { SystemAdminDashboard } from "./SystemAdminDashboard";
@@ -45,9 +45,9 @@ function dueStatus(value: string | null) {
   if (!value) return { label: "Scheduled", className: "border-navy-200 bg-navy-50 text-navy-700" };
   const ms = new Date(value).getTime() - Date.now();
   if (ms < 0)
-    return { label: "Overdue", className: "border-[#fecaca] bg-[#fef2f2] text-[#991b1b]" };
+    return { label: "Overdue", className: "border-red-200 bg-red-50 text-red-800" };
   if (ms < 1000 * 60 * 60 * 48)
-    return { label: "Due soon", className: "border-[#fde68a] bg-[#fffbeb] text-[#92400e]" };
+    return { label: "Due soon", className: "border-amber-200 bg-amber-50 text-amber-900" };
   return { label: "Upcoming", className: "border-navy-200 bg-navy-50 text-navy-700" };
 }
 
@@ -198,22 +198,22 @@ export function Dashboard() {
   const systemStatus = health.isSuccess
     ? {
         label: "Operational",
-        valueClass: "text-[#065f46]",
-        dot: "bg-[#059669]",
-        banner: "border-[#a7f3d0] bg-[#ecfdf5] text-[#065f46]",
+        valueClass: "text-emerald-800",
+        dot: "bg-emerald-600",
+        banner: "notice notice-success",
       }
     : health.isError
       ? {
           label: "Unavailable",
-          valueClass: "text-[#991b1b]",
-          dot: "bg-[#dc2626]",
-          banner: "border-[#fecaca] bg-[#fef2f2] text-[#991b1b]",
+          valueClass: "text-red-800",
+          dot: "bg-red-600",
+          banner: "notice notice-danger",
         }
       : {
           label: "Checking",
           valueClass: "text-navy-700",
           dot: "bg-navy-400",
-          banner: "border-navy-200 bg-navy-50 text-navy-700",
+          banner: "notice notice-info",
         };
 
   const summary = isSystemAdmin
@@ -258,15 +258,6 @@ export function Dashboard() {
     })
     .slice(0, 6);
 
-  const headline = isSystemAdmin
-    ? "System administration"
-    : isRegistrar
-      ? "Course and enrollment coordination"
-      : isExamOfficer
-        ? "Assessment oversight"
-        : isInstructor
-          ? "Instruction workspace"
-          : "Next action";
   const subhead = isSystemAdmin
     ? "Monitor platform access and account readiness. Academic content and grades remain outside this role."
     : isRegistrar
@@ -292,23 +283,22 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       <section className="panel-surface overflow-hidden">
-        <div className="flex flex-col gap-4 border-l-4 border-gold-400 px-5 py-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase">{headline}</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-navy-900">
+            <h2 className="page-title">
               {resumeCourse && !isSystemAdmin
                 ? isStudent
                   ? `Continue: ${resumeCourse.title}`
                   : resumeCourse.title
                 : `Welcome, ${firstName}`}
             </h2>
-            <p className="mt-1 max-w-[70ch] text-sm leading-6 text-navy-600">
+            <p className="page-lede mt-2 max-w-[68ch]">
               {resumeCourse && !isSystemAdmin ? (
                 <>
                   <span className="font-mono text-xs text-navy-700 tabular-nums">{resumeCourse.code}</span>
-                  <span className="text-navy-300"> - </span>
+                  <span className="text-navy-500"> — </span>
                   {resumeCourse.term.name}
-                  <span className="text-navy-300"> - </span>
+                  <span className="text-navy-500"> — </span>
                   {resumeCourse.instructor?.displayName ?? "Unassigned"}
                   <span className="mt-1 block">{subhead}</span>
                 </>
@@ -318,15 +308,15 @@ export function Dashboard() {
             </p>
           </div>
           {isSystemAdmin ? (
-            <Link to="/admin" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+            <Link to="/admin" className="btn btn-primary shrink-0">
               Manage users <Users aria-hidden="true" className="size-4" />
             </Link>
           ) : resumeCourse ? (
-            <Link to={`/courses/${resumeCourse.id}`} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+            <Link to={`/courses/${resumeCourse.id}`} className="btn btn-primary shrink-0">
               {isStudent ? "Continue" : "Open course"} <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           ) : (
-            <Link to="/courses" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800">
+            <Link to="/courses" className="btn btn-primary shrink-0">
               Go to courses <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           )}
@@ -336,7 +326,7 @@ export function Dashboard() {
         <dl className="grid divide-y divide-navy-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {summary.map((item) => (
             <div key={item.label} className="px-5 py-4">
-              <dt className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+              <dt className="text-xs font-medium text-navy-500">
                 {item.label}
               </dt>
               <dd
@@ -356,11 +346,11 @@ export function Dashboard() {
       </section>
 
       {!isAdmin ? (
-        <div className={`flex items-center gap-2 border px-3 py-2 text-sm ${systemStatus.banner}`}>
+        <div className={`flex items-center gap-2 ${systemStatus.banner}`}>
           <span aria-hidden="true" className={`size-2 rounded-full ${systemStatus.dot}`} />
           <span className="font-medium">System {systemStatus.label.toLowerCase()}</span>
           {health.isError ? (
-            <span className="text-[#991b1b]/80">� Check that the API is running.</span>
+            <span className="text-red-800/80">Check that the API is running.</span>
           ) : null}
         </div>
       ) : null}
@@ -384,12 +374,12 @@ export function Dashboard() {
             <div className="p-5">
               <div className="space-y-3">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 animate-pulse bg-navy-100" />
+                  <div key={i} className="h-10 skeleton bg-navy-100" />
                 ))}
               </div>
             </div>
           ) : upcoming.isError ? (
-            <div className="px-5 py-8 text-sm text-[#991b1b]">
+            <div className="px-5 py-8 text-sm text-red-800">
               Could not load upcoming work.{" "}
               <button
                 type="button"
@@ -411,16 +401,16 @@ export function Dashboard() {
               <table className="min-w-full divide-y divide-navy-200 text-sm">
                 <thead className="bg-navy-50 text-left">
                   <tr>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
                       Item
                     </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
                       Course
                     </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
                       Due
                     </th>
-                    <th className="px-5 py-3 text-xs font-semibold tracking-wide text-navy-600 uppercase">
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
                       Status
                     </th>
                   </tr>
@@ -442,7 +432,7 @@ export function Dashboard() {
                         </td>
                         <td className="px-5 py-3">
                           <span
-                            className={`inline-flex border px-2 py-0.5 text-[11px] font-medium ${status.className}`}
+                            className={`inline-flex border px-2 py-0.5 text-xs font-medium ${status.className}`}
                           >
                             {status.label}
                           </span>
@@ -473,11 +463,11 @@ export function Dashboard() {
           {courses.isPending ? (
             <div className="p-5 space-y-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-12 animate-pulse bg-navy-100" />
+                <div key={i} className="h-12 skeleton bg-navy-100" />
               ))}
             </div>
           ) : courses.isError ? (
-            <div className="px-5 py-8 text-sm text-[#991b1b]">
+            <div className="px-5 py-8 text-sm text-red-800">
               Could not load courses.{" "}
               <button
                 type="button"
@@ -505,13 +495,13 @@ export function Dashboard() {
                     className="flex items-start justify-between gap-4 px-5 py-4 hover:bg-navy-50"
                   >
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] font-medium text-navy-500 tabular-nums">
+                      <p className="font-mono text-xs font-medium text-navy-500 tabular-nums">
                         {course.code}
                       </p>
                       <p className="mt-1 text-sm font-medium text-navy-900">{course.title}</p>
                       <p className="mt-1 text-xs text-navy-500">{course.term.name}</p>
                     </div>
-                    <ArrowRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-400" />
+                    <ArrowRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-500" />
                   </Link>
                 </li>
               ))}

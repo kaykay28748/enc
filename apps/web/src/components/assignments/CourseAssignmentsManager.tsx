@@ -107,10 +107,10 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
 
   return (
     <section className="panel-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-200 px-4 py-3">
         <div>
           <h3 className="font-semibold">Assignment list</h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-navy-500">
             {canManage
               ? "Create assignments and grade submissions."
               : "Submit work and view your grades."}
@@ -135,47 +135,47 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
             if (!title.trim()) return;
             save.mutate({ id: editor.assignment?.id });
           }}
-          className="space-y-3 border-b border-slate-200 bg-slate-50 px-4 py-4"
+          className="space-y-3 border-b border-navy-200 bg-navy-50 px-4 py-4"
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm sm:col-span-2">
-              <span className="font-medium text-slate-700">Title</span>
+              <span className="font-medium text-navy-700">Title</span>
               <input
                 required
                 maxLength={160}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm sm:col-span-2">
-              <span className="font-medium text-slate-700">Instructions</span>
+              <span className="font-medium text-navy-700">Instructions</span>
               <textarea
                 rows={4}
                 maxLength={10000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Due date (optional)</span>
+              <span className="font-medium text-navy-700">Due date (optional)</span>
               <input
                 type="datetime-local"
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Points</span>
+              <span className="font-medium text-navy-700">Points</span>
               <input
                 type="number"
                 min={1}
                 max={10000}
                 value={points}
                 onChange={(e) => setPoints(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
           </div>
@@ -193,7 +193,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setEditor(null)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
             >
               <X aria-hidden="true" className="size-4" />
               Cancel
@@ -206,7 +206,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
         <p className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
       ) : null}
       {assignments.isPending ? (
-        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
+        <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-navy-500">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Loading assignments
         </div>
@@ -220,7 +220,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-navy-200">
           {items.map((a) => (
             <li key={a.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start gap-3">
@@ -229,49 +229,49 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-slate-900">{a.title}</p>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                    <p className="font-medium text-navy-900">{a.title}</p>
+                    <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
                       {a.points} pts
                     </span>
                     {a.mySubmission ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                      <span className="rounded-sm bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                         Submitted
                       </span>
                     ) : isStudent && a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                      <span className="rounded-sm bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
                         Past due
                       </span>
                     ) : isStudent ? (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      <span className="rounded-sm bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
                         Not submitted
                       </span>
                     ) : null}
                     {a.mySubmission?.grade ? (
-                      <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
+                      <span className="rounded-sm bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-800">
                         Graded: {a.mySubmission.grade.score}/{a.points}
                       </span>
                     ) : null}
                   </div>
                   {a.dueAt ? (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-navy-500">
                       <CalendarClock aria-hidden="true" className="size-3.5" />
                       Due {new Date(a.dueAt).toLocaleString()}
                     </p>
                   ) : (
-                    <p className="mt-1 text-xs text-slate-500">No due date</p>
+                    <p className="mt-1 text-xs text-navy-500">No due date</p>
                   )}
                   {a.description ? (
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-navy-600">
                       {a.description}
                     </p>
                   ) : null}
                   {canManage ? (
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-2 text-xs text-navy-500">
                       {a.submissionCount ?? 0} submissions, {a.gradedCount ?? 0} graded
                     </p>
                   ) : null}
                   {a.mySubmission?.grade?.feedback ? (
-                    <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                    <p className="mt-2 rounded-md bg-navy-50 px-3 py-2 text-sm text-navy-700">
                       <span className="font-medium">Feedback:</span> {a.mySubmission.grade.feedback}
                     </p>
                   ) : null}
@@ -289,7 +289,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         setSubmissionText(local ?? a.mySubmission?.content ?? "");
                         setDraftSavedAt(null);
                       }}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="rounded-md border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
                     >
                       {a.mySubmission ? "View / resubmit" : !!a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? "Closed" : "Open assignment"}
                     </button>
@@ -299,14 +299,14 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       <button
                         type="button"
                         onClick={() => setGradeOpen(gradeOpen === a.id ? null : a.id)}
-                        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="rounded-md border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50"
                       >
                         {gradeOpen === a.id ? "Hide grading" : "Grade"}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEdit(a)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -334,13 +334,13 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                     localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText);
                     submit.mutate(a.id);
                   }}
-                  className="mt-3 space-y-3 rounded-md border border-navy-100 bg-slate-50 p-4 sm:ml-11"
+                  className="mt-3 space-y-3 rounded-md border border-navy-100 bg-navy-50 p-4 sm:ml-11"
                 >
                   {a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? (
                     <p className="text-sm text-amber-800">The due date has passed. Submissions may be closed.</p>
                   ) : null}
                   <label className="space-y-1 text-sm block">
-                    <span className="font-medium text-slate-700">Your submission</span>
+                    <span className="font-medium text-navy-700">Your submission</span>
                     <textarea
                       rows={6}
                       maxLength={50000}
@@ -351,7 +351,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, v);
                         setDraftSavedAt(new Date().toLocaleTimeString());
                       }}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                      className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                       placeholder="Paste text or a link to your work..."
                     />
                   </label>
@@ -370,18 +370,18 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       type="button"
                       disabled={saveDraft.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())}
                       onClick={() => { localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText); saveDraft.mutate(a.id); setDraftSavedAt(new Date().toLocaleTimeString()); }}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white disabled:opacity-50"
+                      className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white disabled:opacity-50"
                     >
                       {saveDraft.isPending ? 'Saving...' : 'Save draft'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setOpenSubmission(null)}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+                      className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
                     >
                       Close
                     </button>
-                    <span className="text-xs text-slate-500">{draftSavedAt ? `Draft saved locally ${draftSavedAt}` : 'Draft autosaves on this device.'}</span>
+                    <span className="text-xs text-navy-500">{draftSavedAt ? `Draft saved locally ${draftSavedAt}` : 'Draft autosaves on this device.'}</span>
                   </div>
                   {saveDraft.isError ? <p className="text-sm text-red-700">{saveDraft.error instanceof Error ? saveDraft.error.message : 'Could not save draft.'}</p> : null}
                 </form>
@@ -396,7 +396,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
       ) : null}
 
       {assignments.isSuccess && items.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-slate-500">
+        <p className="px-4 py-10 text-center text-sm text-navy-500">
           {canManage ? "No assignments yet." : "No assignments have been posted yet."}
         </p>
       ) : null}
@@ -452,11 +452,11 @@ function SubmissionGrader({
   });
 
   if (subs.isPending)
-    return <div className="mt-3 text-sm text-slate-500 sm:ml-11">Loading submissions...</div>;
+    return <div className="mt-3 text-sm text-navy-500 sm:ml-11">Loading submissions...</div>;
   if (subs.isError)
     return <div className="mt-3 text-sm text-red-700 sm:ml-11">Could not load submissions.</div>;
   if (subs.data.items.length === 0)
-    return <div className="mt-3 text-sm text-slate-500 sm:ml-11">No submissions yet.</div>;
+    return <div className="mt-3 text-sm text-navy-500 sm:ml-11">No submissions yet.</div>;
 
   return (
     <div className="mt-3 space-y-3 sm:ml-11">
@@ -466,12 +466,12 @@ function SubmissionGrader({
           feedback: s.grade?.feedback ?? "",
         };
         return (
-          <div key={s.id} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <div key={s.id} className="rounded-md border border-navy-200 bg-navy-50 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium text-slate-900">{s.student.displayName}</p>
-                <p className="text-xs text-slate-500">
-                  {s.student.email} · Submitted {new Date(s.submittedAt).toLocaleString()}
+                <p className="text-sm font-medium text-navy-900">{s.student.displayName}</p>
+                <p className="text-xs text-navy-500">
+                  {s.student.email}, Submitted {new Date(s.submittedAt).toLocaleString()}
                 </p>
               </div>
               {s.grade ? (
@@ -483,11 +483,11 @@ function SubmissionGrader({
               )}
             </div>
             {s.content ? (
-              <p className="mt-2 whitespace-pre-wrap rounded bg-white px-3 py-2 text-sm text-slate-700">
+              <p className="mt-2 whitespace-pre-wrap rounded bg-white px-3 py-2 text-sm text-navy-700">
                 {s.content}
               </p>
             ) : (
-              <p className="mt-2 text-sm text-slate-400">No text content.</p>
+              <p className="mt-2 text-sm text-navy-500">No text content.</p>
             )}
             <div className="mt-3 grid gap-2 sm:grid-cols-[120px_1fr_auto]">
               <label className="text-sm">
@@ -502,7 +502,7 @@ function SubmissionGrader({
                     setDrafts((d) => ({ ...d, [s.studentId]: { ...draft, score: e.target.value } }))
                   }
                   placeholder={`Score / ${points}`}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
                 />
               </label>
               <label className="text-sm">
@@ -516,7 +516,7 @@ function SubmissionGrader({
                     }))
                   }
                   placeholder="Feedback (optional)"
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
                 />
               </label>
               <button

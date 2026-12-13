@@ -35,7 +35,7 @@ export function TermForm({
           endsAt: fromDateTimeLocal(endsAt),
         });
       }}
-      className="space-y-4 border-b border-slate-200 bg-slate-50 px-4 py-5"
+      className="space-y-4 border-b border-navy-200 bg-navy-50 px-4 py-5"
     >
       <div className="flex items-center justify-between gap-4">
         <h3 id={titleId} className="font-semibold">
@@ -44,7 +44,7 @@ export function TermForm({
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium text-slate-600 hover:text-navy-900"
+          className="text-sm font-medium text-navy-600 hover:text-navy-900"
         >
           Cancel
         </button>
@@ -52,37 +52,37 @@ export function TermForm({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Name</span>
+          <span className="font-medium text-navy-700">Name</span>
           <input
             required
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Fall 2026"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Starts</span>
+          <span className="font-medium text-navy-700">Starts</span>
           <input
             required
             type="datetime-local"
             value={startsAt}
             onChange={(event) => setStartsAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Ends</span>
+          <span className="font-medium text-navy-700">Ends</span>
           <input
             required
             type="datetime-local"
             min={startsAt || undefined}
             value={endsAt}
             onChange={(event) => setEndsAt(event.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
       </div>
