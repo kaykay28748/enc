@@ -22,7 +22,7 @@ function formatGMT(value: string) {
 }
 
 function formatOptionalGMT(value: string | null) {
-  return value ? formatGMT(value) : "—";
+  return value ? formatGMT(value) : "â€”";
 }
 
 function missingGradeFields(row: {
@@ -289,9 +289,9 @@ export function ExamOfficerReports() {
                     >
                       {row.incompleteCount}
                     </td>
-                    <td className="px-5 py-3 text-right tabular-nums">{row.averageScore ?? "—"}</td>
+                    <td className="px-5 py-3 text-right tabular-nums">{row.averageScore ?? "â€”"}</td>
                     <td className="px-5 py-3 text-right tabular-nums">
-                      {row.passRate !== null ? `${row.passRate}%` : "—"}
+                      {row.passRate !== null ? `${row.passRate}%` : "â€”"}
                     </td>
                   </tr>
                 ))}
@@ -339,9 +339,9 @@ export function ExamOfficerReports() {
                     <td className="px-5 py-3 text-navy-700">
                       {STATUS_LABEL[row.status] ?? row.status}
                     </td>
-                    <td className="px-5 py-3 text-right tabular-nums">{row.totalScore ?? "—"}</td>
+                    <td className="px-5 py-3 text-right tabular-nums">{row.totalScore ?? "â€”"}</td>
                     <td className="px-5 py-3 text-right font-semibold tabular-nums">
-                      {row.finalGrade ?? "—"}
+                      {row.finalGrade ?? "â€”"}
                     </td>
                     <td className="px-5 py-3">
                       {row.isComplete ? (
@@ -497,10 +497,10 @@ export function ExamOfficerReports() {
                       {STATUS_LABEL[row.status] ?? row.status}
                     </td>
                     <td className="px-5 py-3 tabular-nums text-navy-700">
-                      {row.currentScore ?? "—"} / {row.currentGrade ?? "—"}
+                      {row.currentScore ?? "â€”"} / {row.currentGrade ?? "â€”"}
                     </td>
                     <td className="px-5 py-3 tabular-nums text-navy-700">
-                      {row.requestedScore ?? "—"} / {row.requestedGrade ?? "—"}
+                      {row.requestedScore ?? "â€”"} / {row.requestedGrade ?? "â€”"}
                     </td>
                     <td className="px-5 py-3 text-navy-700">
                       {formatOptionalGMT(row.requestedAt)}
@@ -602,9 +602,9 @@ export function ExamOfficerReports() {
                     >
                       {row.incompleteRecords}
                     </td>
-                    <td className="px-5 py-3 text-right tabular-nums">{row.averageScore ?? "—"}</td>
+                    <td className="px-5 py-3 text-right tabular-nums">{row.averageScore ?? "â€”"}</td>
                     <td className="px-5 py-3 text-right tabular-nums">
-                      {row.passRate !== null ? `${row.passRate}%` : "—"}
+                      {row.passRate !== null ? `${row.passRate}%` : "â€”"}
                     </td>
                   </tr>
                 ))}

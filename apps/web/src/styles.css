@@ -131,6 +131,25 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+@keyframes login-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-reveal {
+  animation: login-fade-up 520ms var(--ease-out) both;
+}
+
+.login-reveal-delay {
+  animation-delay: 120ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -56,64 +56,60 @@ export function Login() {
 
   return (
     <main className="min-h-screen bg-navy-50 text-navy-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-        <header className="flex items-center justify-between gap-6 border-b border-navy-200 pb-5">
-          <img
-            src="/images/eastern-naval-command-logo.png"
-            alt="Eastern Naval Command"
-            width={470}
-            height={124}
-            className="h-9 w-auto sm:h-10"
-          />
-          <img
-            src="/images/ltslogo.png"
-            alt="Leadership Training School crest"
-            width={167}
-            height={163}
-            className="h-11 w-auto object-contain sm:h-12"
-          />
-        </header>
-
-        <div className="grid flex-1 content-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-20 lg:py-14">
-          <section aria-label="Leadership Training School" className="max-w-xl">
-            <div className="flex items-start gap-4 sm:gap-5">
+      <header className="bg-navy-950 text-white">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-5 py-4 sm:px-8 lg:px-12">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="shrink-0 rounded-sm bg-white p-1.5">
               <img
                 src="/images/ltslogo.png"
-                alt=""
-                aria-hidden="true"
+                alt="Leadership Training School crest"
                 width={167}
                 height={163}
-                className="mt-1 h-[72px] w-[72px] shrink-0 object-contain sm:h-[84px] sm:w-[84px]"
+                className="h-11 w-auto object-contain sm:h-12"
               />
-              <div className="min-w-0">
-                <p className="text-[2rem] leading-[1.1] font-semibold tracking-tight text-navy-950 sm:text-[2.75rem]">
-                  Leadership Training School
-                </p>
-                <p className="mt-3 text-base text-navy-700 sm:text-lg">Eastern Naval Command</p>
-              </div>
             </div>
+            <div className="min-w-0">
+              <p className="text-xl font-semibold leading-tight tracking-tight text-white sm:text-2xl">
+                Leadership Training School
+              </p>
+              <p className="mt-1 text-sm text-white/70">Eastern Naval Command</p>
+            </div>
+          </div>
+          <div className="hidden shrink-0 rounded-sm bg-white px-3 py-2 sm:block">
+            <img
+              src="/images/eastern-naval-command-logo.png"
+              alt="Eastern Naval Command"
+              width={470}
+              height={124}
+              className="h-9 w-auto object-contain sm:h-10"
+            />
+          </div>
+        </div>
+      </header>
 
-            <p className="mt-8 max-w-md text-lg leading-8 text-navy-700">
+      <div className="mx-auto flex w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
+
+        <div className="grid flex-1 content-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-14">
+          <section aria-label="Leadership Training School" className="mx-auto max-w-2xl text-center lg:pt-8">
+            <p className="login-reveal mx-auto max-w-2xl text-[2rem] leading-[1.2] font-semibold tracking-tight text-balance text-navy-950 sm:text-5xl sm:leading-[1.15]">
               Learning, training materials, assessments and academic records.
             </p>
 
-            <div className="mt-10 border-t border-navy-200 pt-6">
-              <p className="max-w-md text-sm leading-7 text-navy-600">
-                Sign in with the account assigned by the Leadership Training School.
-              </p>
-            </div>
+            <p className="login-reveal login-reveal-delay mx-auto mt-8 max-w-xl text-lg leading-8 text-navy-700 sm:text-xl">
+              Sign in with the account assigned by the Leadership Training School.
+            </p>
           </section>
 
           <section aria-labelledby="sign-in-heading" className="w-full lg:justify-self-end">
-            <div className="border border-navy-200 bg-white px-6 py-7 sm:px-8 sm:py-8">
+            <div className="border border-navy-200 border-t-2 border-t-navy-900 bg-white px-5 py-6 sm:px-6">
               <p className="text-sm font-medium text-navy-600">Leadership Training School</p>
               <h1
                 id="sign-in-heading"
-                className="mt-2 text-[2rem] font-semibold tracking-tight text-navy-950"
+                className="mt-2 text-[1.75rem] font-semibold tracking-tight text-navy-950"
               >
                 Sign in
               </h1>
-              <p className="mt-3 text-base leading-7 text-navy-600">
+              <p className="mt-2 text-sm leading-6 text-navy-600">
                 Use your institutional account to continue.
               </p>
 
@@ -150,9 +146,9 @@ export function Login() {
                     event.preventDefault();
                     passwordSignIn.mutate({ email: accountEmail, password });
                   }}
-                  className="mt-8"
+                  className="mt-6"
                 >
-                  <div className="space-y-5">
+                  <div className="space-y-4">
                     <div>
                       <label htmlFor="account-email" className="field-label">
                         Email or institutional account
@@ -216,7 +212,7 @@ export function Login() {
                   <button
                     type="submit"
                     disabled={passwordSignIn.isPending}
-                    className="btn btn-primary mt-6 min-h-12 w-full disabled:opacity-60"
+                    className="btn btn-primary mt-5 min-h-11 w-full disabled:opacity-60"
                   >
                     {passwordSignIn.isPending ? (
                       <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
