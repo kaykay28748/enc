@@ -59,7 +59,7 @@ export function TermForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Fall 2026"
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -70,7 +70,7 @@ export function TermForm({
             type="datetime-local"
             value={startsAt}
             onChange={(event) => setStartsAt(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -82,7 +82,7 @@ export function TermForm({
             min={startsAt || undefined}
             value={endsAt}
             onChange={(event) => setEndsAt(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
       </div>
@@ -97,7 +97,7 @@ export function TermForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-sm bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Saving" : term ? "Save changes" : `Create ${entityLabel}`}
         </button>

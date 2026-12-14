@@ -116,7 +116,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
         <button
           type="button"
           onClick={openNewSection}
-          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+          className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
         >
           <Plus aria-hidden="true" className="size-4" />
           Add section
@@ -141,14 +141,14 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="e.g. Lab A"
-                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={isSaving || !name.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving ? (
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -158,7 +158,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
               <button
                 type="button"
                 onClick={closeEditor}
-                className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
               >
                 <X aria-hidden="true" className="size-4" />
                 Cancel
@@ -202,7 +202,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
               className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                <span className="grid size-8 place-items-center rounded-sm bg-navy-50 text-navy-700">
                   <Layers aria-hidden="true" className="size-4" />
                 </span>
                 <div>
@@ -217,7 +217,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                 <button
                   type="button"
                   onClick={() => openEditor(section)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                 >
                   <Pencil aria-hidden="true" className="size-3.5" />
                   Edit
@@ -231,7 +231,7 @@ export function SectionManager({ courseId }: SectionManagerProps) {
                       ? "Move enrollments before deleting this section"
                       : undefined
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {deletingId === section.id ? (
                     <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />

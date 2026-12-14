@@ -193,7 +193,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
           <button
             type="button"
             onClick={openNewModule}
-            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+            className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
           >
             <Plus aria-hidden="true" className="size-4" />
             Add module
@@ -222,14 +222,14 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
               value={moduleTitle}
               onChange={(e) => setModuleTitle(e.target.value)}
               placeholder="e.g. Week 1: Navigation basics"
-              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
             />
           </label>
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={busy || !moduleTitle.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
             >
               {saveModule.isPending ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -239,7 +239,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
             <button
               type="button"
               onClick={() => setModuleEditor(null)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
             >
               <X aria-hidden="true" className="size-4" />
               Cancel
@@ -315,7 +315,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         type="button"
                         disabled={busy || moduleIndex === 0}
                         onClick={() => moveModule(moduleIndex, -1)}
-                        className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                        className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                         aria-label={`Move ${module.title} up`}
                       >
                         <ArrowUp aria-hidden="true" className="size-3.5" />
@@ -324,7 +324,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         type="button"
                         disabled={busy || moduleIndex === modules.length - 1}
                         onClick={() => moveModule(moduleIndex, 1)}
-                        className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                        className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                         aria-label={`Move ${module.title} down`}
                       >
                         <ArrowDown aria-hidden="true" className="size-3.5" />
@@ -332,7 +332,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                       <button
                         type="button"
                         onClick={() => openEditModule(module)}
-                        className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                        className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -344,7 +344,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                           if (window.confirm(`Delete "${module.title}" and all its lessons?`))
                             removeModule.mutate(module.id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
                       >
                         <Trash2 aria-hidden="true" className="size-3.5" />
                         Delete
@@ -360,10 +360,10 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         {module.lessons.map((lesson, lessonIndex) => (
                           <li
                             key={lesson.id}
-                            className="rounded-md border border-navy-200 bg-white px-3 py-3"
+                            className="rounded-sm border border-navy-200 bg-white px-3 py-3"
                           >
                             <div className="flex flex-wrap items-start gap-3">
-                              <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-navy-100 text-navy-700">
+                              <span className="mt-0.5 grid size-7 place-items-center rounded-sm bg-navy-100 text-navy-700">
                                 <BookOpenText aria-hidden="true" className="size-4" />
                               </span>
                               <div className="min-w-0 flex-1">
@@ -397,7 +397,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                     type="button"
                                     disabled={busy || lessonIndex === 0}
                                     onClick={() => moveLesson(module, lessonIndex, -1)}
-                                    className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                                    className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                                     aria-label={`Move ${lesson.title} up`}
                                   >
                                     <ArrowUp aria-hidden="true" className="size-3.5" />
@@ -406,7 +406,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                     type="button"
                                     disabled={busy || lessonIndex === module.lessons.length - 1}
                                     onClick={() => moveLesson(module, lessonIndex, 1)}
-                                    className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                                    className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                                     aria-label={`Move ${lesson.title} down`}
                                   >
                                     <ArrowDown aria-hidden="true" className="size-3.5" />
@@ -414,7 +414,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                   <button
                                     type="button"
                                     onClick={() => openEditLesson(module.id, lesson)}
-                                    className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                                    className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                                   >
                                     <Pencil aria-hidden="true" className="size-3.5" />
                                     Edit
@@ -429,7 +429,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                           lessonId: lesson.id,
                                         });
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                                    className="inline-flex items-center gap-1 rounded-sm border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
                                   >
                                     <Trash2 aria-hidden="true" className="size-3.5" />
                                     Delete
@@ -462,7 +462,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                             status: lessonStatus,
                           });
                         }}
-                        className="mt-3 space-y-3 rounded-md border border-navy-100 bg-white p-4"
+                        className="mt-3 space-y-3 rounded-sm border border-navy-100 bg-white p-4"
                       >
                         <div className="grid gap-3 sm:grid-cols-2">
                           <label className="space-y-1 text-sm sm:col-span-2">
@@ -472,7 +472,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                               maxLength={160}
                               value={lessonTitle}
                               onChange={(e) => setLessonTitle(e.target.value)}
-                              className="w-full rounded-md border border-navy-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                              className="w-full rounded-sm border border-navy-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                             />
                           </label>
                           <label className="space-y-1 text-sm sm:col-span-2">
@@ -482,7 +482,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                               maxLength={50000}
                               value={lessonContent}
                               onChange={(e) => setLessonContent(e.target.value)}
-                              className="w-full rounded-md border border-navy-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                              className="w-full rounded-sm border border-navy-300 px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                               placeholder="Write the lesson text..."
                             />
                           </label>
@@ -493,7 +493,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                               onChange={(e) =>
                                 setLessonStatus(e.target.value as "DRAFT" | "PUBLISHED")
                               }
-                              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                              className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                             >
                               <option value="DRAFT">Draft</option>
                               <option value="PUBLISHED">Published</option>
@@ -504,7 +504,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                           <button
                             type="submit"
                             disabled={busy || !lessonTitle.trim()}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                           >
                             {saveLesson.isPending ? (
                               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -514,7 +514,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                           <button
                             type="button"
                             onClick={() => setLessonEditor(null)}
-                            className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
+                            className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
                           >
                             Cancel
                           </button>
@@ -526,7 +526,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                       <button
                         type="button"
                         onClick={() => openNewLesson(module.id)}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
                       >
                         <FilePlus2 aria-hidden="true" className="size-4" />
                         Add lesson

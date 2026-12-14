@@ -179,7 +179,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
           <button
             type="button"
             onClick={showAdd ? closeAddForm : openAddForm}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+            className="inline-flex items-center justify-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
           >
             {showAdd ? (
               <X aria-hidden="true" className="size-4" />
@@ -194,7 +194,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
       {showAdd ? (
         <div className="space-y-4 border-b border-navy-200 bg-navy-50 px-4 py-4">
           {selectedUser ? (
-            <div className="flex flex-col gap-3 rounded-md border border-navy-200 bg-navy-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-sm border border-navy-200 bg-navy-50 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-navy-950">{selectedUser.displayName}</p>
                 <p className="text-xs text-navy-800">
@@ -225,7 +225,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                   value={candidateSearch}
                   onChange={(event) => setCandidateSearch(event.target.value)}
                   placeholder="Search by name or email"
-                  className="w-full rounded-md border border-navy-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                  className="w-full rounded-sm border border-navy-300 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 />
               </div>
 
@@ -251,7 +251,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               ) : null}
 
               {candidateItems.length > 0 ? (
-                <ul className="max-h-56 divide-y divide-navy-200 overflow-y-auto rounded-md border border-navy-200 bg-white">
+                <ul className="max-h-56 divide-y divide-navy-200 overflow-y-auto rounded-sm border border-navy-200 bg-white">
                   {candidateItems.map((candidate) => (
                     <li key={candidate.id}>
                       <button
@@ -284,7 +284,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                   value={newRole}
                   onChange={(event) => setNewRole(event.target.value as CourseRole)}
                   disabled={selectedUser.systemRole === "STUDENT"}
-                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
+                  className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                 >
                   {courseRoles
                     .filter(
@@ -303,7 +303,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                 <select
                   value={newSectionId}
                   onChange={(event) => setNewSectionId(event.target.value)}
-                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                  className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                 >
                   <option value="">No section</option>
                   {sectionsList.map((section) => (
@@ -323,7 +323,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               type="button"
               disabled={!selectedUser || createMutation.isPending}
               onClick={submitEnrollment}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {createMutation.isPending ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -351,7 +351,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
               setSearch(event.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-navy-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </div>
         <select
@@ -361,7 +361,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             setStatusFilter(event.target.value as EnrollmentStatus | "");
             setPage(1);
           }}
-          className="rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          className="rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All statuses</option>
           {enrollmentStatuses.map((status) => (
@@ -377,7 +377,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             setRoleFilter(event.target.value as CourseRole | "");
             setPage(1);
           }}
-          className="rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+          className="rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
         >
           <option value="">All roles</option>
           {courseRoles.map((role) => (
@@ -458,7 +458,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                           onChange={(event) =>
                             updateRow(enrollment, { role: event.target.value as CourseRole })
                           }
-                          className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
+                          className="rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                         >
                           {courseRoles
                             .filter((role) => role !== "INSTRUCTOR" || !roleLocked)
@@ -481,7 +481,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                           onChange={(event) =>
                             updateRow(enrollment, { sectionId: event.target.value || null })
                           }
-                          className="min-w-36 rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
+                          className="min-w-36 rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100 disabled:bg-navy-100"
                         >
                           <option value="">No section</option>
                           {sectionsList.map((section) => (
@@ -514,7 +514,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
                               status: enrollment.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {rowPending ? (
                             <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
@@ -558,7 +558,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             type="button"
             disabled={page <= 1 || enrollments.isFetching}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
-            className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft aria-hidden="true" className="size-3.5" />
             Previous
@@ -570,7 +570,7 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
             type="button"
             disabled={page >= totalPages || enrollments.isFetching}
             onClick={() => setPage((current) => current + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
             <ChevronRight aria-hidden="true" className="size-3.5" />

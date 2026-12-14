@@ -13,7 +13,7 @@ function ResultCard({ courseId, code, title }: { courseId: string; code: string;
       {q.isPending ? <p className="mt-3 text-sm text-navy-500 flex items-center gap-2"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Loading...</p> : q.isError ? (
         <p className="mt-3 text-sm text-red-700">Could not load official result.</p>
       ) : published && s?.myRecord ? (
-        <div className="mt-3 rounded-md bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
+        <div className="mt-3 rounded-sm bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
           <p className="font-medium">Published final result</p>
           <p className="mt-1">Grade: <span className="font-semibold">{s.myRecord.finalGrade ?? "-"}</span>{s.myRecord.totalScore != null ? ` (${s.myRecord.totalScore}%)` : ""}</p>
           {s.myRecord.remark ? <p className="mt-1 text-emerald-800">{s.myRecord.remark}</p> : null}

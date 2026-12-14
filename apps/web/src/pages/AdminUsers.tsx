@@ -590,7 +590,7 @@ export function AdminUsers() {
                             className="relative inline-block text-left"
                           >
                             <summary aria-label={`Actions for ${user.displayName}`} className="grid size-9 cursor-pointer list-none place-items-center rounded-sm border border-navy-300 text-lg hover:bg-navy-50">⋯</summary>
-                            <div className="absolute right-0 z-40 mt-1 w-48 border border-navy-200 bg-white py-1 shadow-lg">
+                            <div className="absolute right-0 z-40 mt-1 w-48 border border-navy-200 bg-white py-1">
                               {permissions.includes("user:update") ? <MenuButton onClick={() => setModal({ kind: "edit", user })}>Edit profile</MenuButton> : null}
                               {permissions.includes("user:role_assign") ? <MenuButton disabled={self} title={self ? "You cannot modify your own roles" : undefined} onClick={() => setModal({ kind: "roles", user })}>Assign roles</MenuButton> : null}
                               {permissions.includes("user:status_change") ? <MenuButton disabled={self} onClick={() => setModal({ kind: "status", user })}>Account status</MenuButton> : null}
@@ -787,7 +787,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-navy-300 bg-white p-5 shadow-xl sm:p-6"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-navy-300 bg-white p-5 sm:p-6"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h3 className="text-lg font-semibold text-navy-900">{title}</h3>

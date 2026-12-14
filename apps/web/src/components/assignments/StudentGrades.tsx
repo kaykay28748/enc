@@ -45,7 +45,7 @@ export function StudentGrades({ courseId }: { courseId: string }) {
           <h3 className="font-semibold">My grades</h3>
           <p className="text-sm text-navy-500">Your scores and feedback for this course.</p>
         </div>
-        <div className="rounded-md bg-navy-50 px-4 py-3 text-sm">
+        <div className="rounded-sm bg-navy-50 px-4 py-3 text-sm">
           <p className="text-navy-500">Course grade</p>
           <p className="mt-1 font-semibold text-navy-900 tabular-nums">
             {percent !== null ? `${percent.toFixed(2)}%` : "Not yet available"}

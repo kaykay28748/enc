@@ -107,7 +107,7 @@ export function RegistrarEnrollments() {
           <button
             type="button"
             onClick={() => setAdd(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-navy-900 px-4 text-sm font-semibold text-white"
+            className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-navy-900 px-4 text-sm font-semibold text-white"
           >
             <UserPlus className="size-4" />
             Add candidates

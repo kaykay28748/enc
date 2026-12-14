@@ -162,7 +162,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           type="button"
           onClick={onClose}
           aria-label="Close question bank"
-          className="rounded-md border border-navy-300 bg-white p-1.5 text-navy-600 hover:bg-navy-100"
+          className="rounded-sm border border-navy-300 bg-white p-1.5 text-navy-600 hover:bg-navy-100"
         >
           <X aria-hidden="true" className="size-4" />
         </button>
@@ -177,7 +177,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
               value={poolId}
               onChange={(event) => setPoolId(event.target.value)}
               disabled={pools.isPending || pools.data?.items.length === 0}
-              className="min-w-0 flex-1 rounded-md border border-navy-300 bg-white px-3 py-2 disabled:bg-navy-100"
+              className="min-w-0 flex-1 rounded-sm border border-navy-300 bg-white px-3 py-2 disabled:bg-navy-100"
             >
               <option value="">Select a pool</option>
               {pools.data?.items.map((pool) => (
@@ -198,7 +198,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   );
                   if (confirmed) deletePool.mutate(selectedPool.id);
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
               >
                 {deletePool.isPending ? (
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -225,13 +225,13 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
               value={poolName}
               onChange={(event) => setPoolName(event.target.value)}
               placeholder="e.g. Midterm review"
-              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+              className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
             />
           </label>
           <button
             type="submit"
             disabled={!poolName.trim() || createPool.isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 disabled:opacity-50"
           >
             <Plus aria-hidden="true" className="size-4" />
             Create
@@ -259,7 +259,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       ) : null}
 
       <div className="mt-4">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-100">
           <FileUp aria-hidden="true" className="size-4" />
           Choose .docx or PDF
           <input
@@ -325,7 +325,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   type="button"
                   disabled={questionPage === 0}
                   onClick={() => setQuestionPage((page) => Math.max(0, page - 1))}
-                  className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
+                  className="rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
                 >
                   Previous
                 </button>
@@ -336,7 +336,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   type="button"
                   disabled={questionPage >= pageCount - 1}
                   onClick={() => setQuestionPage((page) => Math.min(pageCount - 1, page + 1))}
-                  className="rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
+                  className="rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-sm text-navy-700 disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -346,7 +346,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           {visibleQuestions.map(({ question, index }) => (
             <fieldset
               key={question.key}
-              className="grid gap-3 rounded-md border border-navy-200 bg-white p-3 sm:grid-cols-2"
+              className="grid gap-3 rounded-sm border border-navy-200 bg-white p-3 sm:grid-cols-2"
             >
               <legend className="px-1 text-sm font-medium text-navy-700">
                 Question {index + 1}
@@ -358,7 +358,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   onChange={(event) =>
                     updateQuestion(index, { type: event.target.value as QuestionType | "" })
                   }
-                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                  className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                 >
                   <option value="">Choose a type</option>
                   {questionTypes.map((option) => (
@@ -376,7 +376,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   max={1000}
                   value={question.points}
                   onChange={(event) => updateQuestion(index, { points: event.target.value })}
-                  className="w-full rounded-md border border-navy-300 px-3 py-2"
+                  className="w-full rounded-sm border border-navy-300 px-3 py-2"
                 />
               </label>
               <label className="space-y-1 text-sm sm:col-span-2">
@@ -386,7 +386,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                   maxLength={5000}
                   value={question.prompt}
                   onChange={(event) => updateQuestion(index, { prompt: event.target.value })}
-                  className="w-full rounded-md border border-navy-300 px-3 py-2"
+                  className="w-full rounded-sm border border-navy-300 px-3 py-2"
                 />
               </label>
               {question.type === "MCQ_SINGLE" || question.type === "MCQ_MULTI" ? (
@@ -396,7 +396,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                     rows={4}
                     value={question.options}
                     onChange={(event) => updateQuestion(index, { options: event.target.value })}
-                    className="w-full rounded-md border border-navy-300 px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 px-3 py-2"
                   />
                 </label>
               ) : null}
@@ -408,7 +408,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="">Choose the correct option</option>
                     {splitLines(question.options).map((option) => (
@@ -448,7 +448,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="">Choose an answer</option>
                     <option value="true">True</option>
@@ -467,7 +467,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-navy-300 px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 px-3 py-2"
                     placeholder={"Paris | City of Light"}
                   />
                   <span className="block text-xs text-navy-500">
@@ -499,7 +499,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           type="button"
           disabled={!poolId || !questions.length || saveQuestions.isPending}
           onClick={saveImportedQuestions}
-          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
         >
           {saveQuestions.isPending ? (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />

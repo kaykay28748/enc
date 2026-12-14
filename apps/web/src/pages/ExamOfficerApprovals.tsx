@@ -72,7 +72,7 @@ export function ExamOfficerApprovals() {
             type="button"
             onClick={() => setTab(item.value)}
             className={[
-              "min-h-10 rounded-md border px-3 text-sm font-medium",
+              "min-h-10 rounded-sm border px-3 text-sm font-medium",
               tab === item.value
                 ? "border-navy-900 bg-navy-900 text-white"
                 : "border-navy-300 bg-white text-navy-800 hover:bg-navy-50",
@@ -143,7 +143,7 @@ export function ExamOfficerApprovals() {
                         : ""}
                     </p>
                     {assessment.approvalNote ? (
-                      <p className="mt-2 rounded border-l-2 border-navy-300 bg-navy-50 px-3 py-2 text-xs text-navy-700">
+                      <p className="mt-2 rounded-sm border border-navy-200 bg-navy-50 px-3 py-2 text-xs text-navy-700">
                         Review note: {assessment.approvalNote}
                       </p>
                     ) : null}
@@ -154,7 +154,7 @@ export function ExamOfficerApprovals() {
                         type="button"
                         disabled={review.isPending}
                         onClick={() => review.mutate({ assessment, decision: "APPROVE" })}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
                       >
                         <CheckCircle2 aria-hidden="true" className="size-4" />
                         Approve &amp; publish
@@ -169,7 +169,7 @@ export function ExamOfficerApprovals() {
                           setNote("");
                           review.reset();
                         }}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-red-300 px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-red-300 px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                       >
                         <XCircle aria-hidden="true" className="size-4" />
                         {assessment.status === "PUBLISHED" ? "Unpublish" : "Reject"}

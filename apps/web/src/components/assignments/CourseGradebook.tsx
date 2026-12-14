@@ -107,14 +107,14 @@ export function CourseGradebook({
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-navy-500" />
-            <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search student" className="rounded-md border border-navy-300 py-2 pl-8 pr-3 text-sm" />
+            <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search student" className="rounded-sm border border-navy-300 py-2 pl-8 pr-3 text-sm" />
           </label>
-          {canSubmitResults ? <button type="button" onClick={()=>submitResults.mutate()} disabled={submitResults.isPending || ["SUBMITTED","VERIFIED","APPROVED","LOCKED","PUBLISHED"].includes(String((submission.data as any)?.status ?? ""))} className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">Submit to Exam Officer</button> : null}
+          {canSubmitResults ? <button type="button" onClick={()=>submitResults.mutate()} disabled={submitResults.isPending || ["SUBMITTED","VERIFIED","APPROVED","LOCKED","PUBLISHED"].includes(String((submission.data as any)?.status ?? ""))} className="rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">Submit to Exam Officer</button> : null}
           <button
             type="button"
             onClick={exportCsv}
             disabled={!gradebook.data}
-            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
           >
             <Download aria-hidden="true" className="size-4" />
             Export CSV
@@ -266,7 +266,7 @@ export function CourseGradebook({
 
       {target ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-sm bg-white p-5 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h4 className="font-semibold text-navy-900">Override grade</h4>
@@ -278,7 +278,7 @@ export function CourseGradebook({
                 type="button"
                 onClick={() => setTarget(null)}
                 aria-label="Close"
-                className="grid size-8 place-items-center rounded-md text-navy-500 hover:bg-navy-100"
+                className="grid size-8 place-items-center rounded-sm text-navy-500 hover:bg-navy-100"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
@@ -293,7 +293,7 @@ export function CourseGradebook({
                   step="0.5"
                   value={score}
                   onChange={(event) => setScore(event.target.value)}
-                  className="mt-1 w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-sm border border-navy-300 px-3 py-2 text-sm"
                 />
               </label>
               <label className="block text-sm font-medium text-navy-700">
@@ -303,7 +303,7 @@ export function CourseGradebook({
                   onChange={(event) => setReason(event.target.value)}
                   rows={3}
                   placeholder="Explain why this grade is being overridden"
-                  className="mt-1 w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-sm border border-navy-300 px-3 py-2 text-sm"
                 />
               </label>
               {override.isError ? (
@@ -317,7 +317,7 @@ export function CourseGradebook({
                 <button
                   type="button"
                   onClick={() => setTarget(null)}
-                  className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
+                  className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
                 >
                   Cancel
                 </button>
@@ -325,7 +325,7 @@ export function CourseGradebook({
                   type="button"
                   onClick={submitOverride}
                   disabled={override.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                 >
                   {override.isPending ? (
                     <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />

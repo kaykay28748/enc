@@ -209,7 +209,7 @@ export function Courses() {
               : "Browse the courses available to you."}
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-md border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
+        <div className="flex items-center gap-2 rounded-sm border border-navy-200 bg-white px-3 py-2 text-sm text-navy-600">
           <BookOpen aria-hidden="true" className="size-4 text-navy-600" />
           <span className="tabular-nums">
             {total} {total === 1 ? "course" : "courses"}
@@ -290,7 +290,7 @@ export function Courses() {
                   className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                    <span className="mt-0.5 grid size-8 place-items-center rounded-sm bg-navy-50 text-navy-700">
                       <CalendarDays aria-hidden="true" className="size-4" />
                     </span>
                     <div>
@@ -314,7 +314,7 @@ export function Courses() {
                     <button
                       type="button"
                       onClick={() => openTermEditor(term)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                     >
                       <Pencil aria-hidden="true" className="size-3.5" />
                       Edit
@@ -332,7 +332,7 @@ export function Courses() {
                           archiveTermMutation.mutate({ termId: term.id, archived: nextArchived });
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
                     >
                       {term.archivedAt ? (
                         <ArchiveRestore aria-hidden="true" className="size-3.5" />
@@ -530,7 +530,7 @@ export function Courses() {
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           to={`/courses/${course.id}`}
-                          className="inline-flex items-center rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                          className="inline-flex items-center rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                         >
                           Open
                         </Link>
@@ -538,7 +538,7 @@ export function Courses() {
                           <button
                             type="button"
                             onClick={() => openCourseEditor(course)}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                           >
                             <Pencil aria-hidden="true" className="size-3.5" />
                             Edit
@@ -558,7 +558,7 @@ export function Courses() {
                                 });
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-40"
                           >
                             {course.archivedAt ? (
                               <ArchiveRestore aria-hidden="true" className="size-3.5" />
@@ -606,7 +606,7 @@ export function Courses() {
               type="button"
               disabled={page <= 1 || courses.isFetching}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft aria-hidden="true" className="size-3.5" />
               Previous
@@ -618,7 +618,7 @@ export function Courses() {
               type="button"
               disabled={page >= totalPages || courses.isFetching}
               onClick={() => setPage((current) => current + 1)}
-              className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
               <ChevronRight aria-hidden="true" className="size-3.5" />

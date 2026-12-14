@@ -336,7 +336,7 @@ export function Dashboard() {
                 ].join(" ")}
               >
                 {item.dot ? (
-                  <span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} />
+                  <span aria-hidden="true" className={`size-2 ${item.dot}`} />
                 ) : null}
                 <span>{item.value}</span>
               </dd>
@@ -347,7 +347,7 @@ export function Dashboard() {
 
       {!isAdmin ? (
         <div className={`flex items-center gap-2 ${systemStatus.banner}`}>
-          <span aria-hidden="true" className={`size-2 rounded-full ${systemStatus.dot}`} />
+          <span aria-hidden="true" className={`size-2 ${systemStatus.dot}`} />
           <span className="font-medium">System {systemStatus.label.toLowerCase()}</span>
           {health.isError ? (
             <span className="text-red-800/80">Check that the API is running.</span>

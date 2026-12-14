@@ -26,7 +26,7 @@ function StatusIndicator({ status }: { status: string }) {
   const tone = statusTone(status);
   return (
     <span className={`inline-flex items-center gap-2 text-sm font-medium ${tone.text}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${tone.dot}`} />
+      <span aria-hidden="true" className={`size-2 ${tone.dot}`} />
       {statusLabel(status)}
     </span>
   );

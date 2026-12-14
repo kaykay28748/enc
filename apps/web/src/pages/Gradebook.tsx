@@ -34,7 +34,7 @@ function CourseResultSubmissionPanel({ courseId, canSubmit }: { courseId: string
         <p className="text-sm font-medium text-navy-900">Course Results Submission</p>
         <p className="text-sm text-navy-600">Status: <span className="font-semibold">{s?.status ?? "DRAFT"}</span>{s?.reviewNote ? ` ? Note: ${s.reviewNote}` : ""}</p>
       </div>
-      <button type="button" disabled={submit.isPending || ["APPROVED","LOCKED","PUBLISHED","SUBMITTED","VERIFIED","UNDER_REVIEW"].includes(s?.status)} onClick={()=>submit.mutate()} className="min-h-10 rounded-md bg-navy-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit to Exam Officer</button>
+      <button type="button" disabled={submit.isPending || ["APPROVED","LOCKED","PUBLISHED","SUBMITTED","VERIFIED","UNDER_REVIEW"].includes(s?.status)} onClick={()=>submit.mutate()} className="min-h-10 rounded-sm bg-navy-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit to Exam Officer</button>
     </div>
     {submit.isError ? <p className="text-sm text-red-700">{(submit.error as Error).message}</p> : null}
   </div>;
@@ -97,7 +97,7 @@ export function Gradebook() {
                 const active = course.id === selected.id;
                 return (
                   <li key={course.id}>
-                    <button type="button" onClick={() => setSelectedId(course.id)} className={["flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm", active ? "bg-navy-50 text-navy-900" : "text-navy-700 hover:bg-navy-50"].join(" ")}>
+                    <button type="button" onClick={() => setSelectedId(course.id)} className={["flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm", active ? "bg-navy-50 text-navy-900" : "text-navy-700 hover:bg-navy-50"].join(" ")}>
                       <BookOpenCheck aria-hidden="true" className="size-4 shrink-0" />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{course.code}</span>

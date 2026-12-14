@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookOpen,
@@ -288,10 +288,10 @@ export function CourseDetail() {
           </dl>
           <div className="mt-5">
             <label htmlFor="course-desc" className="block text-sm font-medium text-navy-800">Course description / syllabus</label>
-            <textarea id="course-desc" value={desc} onChange={(e) => setDesc(e.target.value)} disabled={!canManage} rows={10} className="mt-2 w-full rounded-md border border-navy-200 px-3 py-2 text-sm text-navy-900 disabled:bg-navy-50" placeholder="Describe the purpose, learning outcomes, outline/syllabus, and expectations for this course." />
+            <textarea id="course-desc" value={desc} onChange={(e) => setDesc(e.target.value)} disabled={!canManage} rows={10} className="mt-2 w-full rounded-sm border border-navy-200 px-3 py-2 text-sm text-navy-900 disabled:bg-navy-50" placeholder="Describe the purpose, learning outcomes, outline/syllabus, and expectations for this course." />
             {canManage ? (
               <div className="mt-3 flex items-center gap-3">
-                <button type="button" onClick={() => saveDesc.mutate()} disabled={saveDesc.isPending} className="inline-flex min-h-10 items-center rounded-md bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-60">{saveDesc.isPending ? "Saving..." : "Save course information"}</button>
+                <button type="button" onClick={() => saveDesc.mutate()} disabled={saveDesc.isPending} className="inline-flex min-h-10 items-center rounded-sm bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-60">{saveDesc.isPending ? "Saving..." : "Save course information"}</button>
                 {saveDesc.isSuccess ? <span className="text-sm text-emerald-700">Saved.</span> : null}
                 {saveDesc.isError ? <span className="text-sm text-red-700">{saveDesc.error instanceof Error ? saveDesc.error.message : "Could not save."}</span> : null}
               </div>

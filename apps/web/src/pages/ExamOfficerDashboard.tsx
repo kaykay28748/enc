@@ -27,7 +27,7 @@ export function ExamOfficerDashboard() {
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="page-title">Exam officer overview</h2></div>
-      <div className="flex gap-2"><Link to="/exam-officer/approvals" className="min-h-11 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white">Assessment approvals</Link><Link to="/exam-officer/results-approval" className="min-h-11 rounded-md border border-navy-300 px-4 py-2.5 text-sm font-semibold text-navy-900">Results approval</Link></div>
+      <div className="flex gap-2"><Link to="/exam-officer/approvals" className="min-h-11 rounded-sm bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white">Assessment approvals</Link><Link to="/exam-officer/results-approval" className="min-h-11 rounded-sm border border-navy-300 px-4 py-2.5 text-sm font-semibold text-navy-900">Results approval</Link></div>
     </div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({label,value,icon:Icon,to}) => <Link key={label} to={to} className="panel-surface p-5 hover:bg-navy-50"><div className="flex items-start justify-between"><div><p className="text-sm text-navy-600">{label}</p><p className="mt-2 text-3xl font-semibold text-navy-950 tabular-nums">{value}</p></div><Icon aria-hidden="true" className="size-5 text-navy-500" /></div></Link>)}</div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{secondary.map(({label,value}) => <section key={label} className="panel-surface px-5 py-4"><p className="text-xs font-medium text-navy-500">{label}</p><p className="mt-1 text-2xl font-semibold text-navy-900 tabular-nums">{value}</p></section>)}</div>

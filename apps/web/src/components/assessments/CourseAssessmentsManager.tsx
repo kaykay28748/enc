@@ -149,7 +149,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setQuestionBankOpen((open) => !open)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50"
             >
               <Library aria-hidden="true" className="size-4" />
               {questionBankOpen ? "Hide question bank" : "Question bank"}
@@ -157,7 +157,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setEditorId("new")}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
             >
               <Plus aria-hidden="true" className="size-4" />
               Create quiz
@@ -230,7 +230,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
           {items.map((assessment) => (
             <li key={assessment.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start gap-3">
-                <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                <span className="mt-0.5 grid size-8 place-items-center rounded-sm bg-navy-50 text-navy-700">
                   <ClipboardCheck aria-hidden="true" className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -290,7 +290,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                       type="button"
                       disabled={!isAssessmentOpen(assessment) || start.isPending}
                       onClick={() => start.mutate(assessment.id)}
-                      className="rounded-md bg-navy-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                      className="rounded-sm bg-navy-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                     >
                       {start.isPending ? "Opening..." : "Start / continue"}
                     </button>
@@ -300,7 +300,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                     onClick={() =>
                       setAttemptsFor(attemptsFor === assessment.id ? null : assessment.id)
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                    className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                   >
                     <Eye aria-hidden="true" className="size-3.5" />
                     {attemptsFor === assessment.id
@@ -316,7 +316,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                           type="button"
                           disabled={submitForApproval.isPending}
                           onClick={() => submitForApproval.mutate(assessment.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50 disabled:opacity-40"
                         >
                           Submit for approval
                         </button>
@@ -330,7 +330,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                             : undefined
                         }
                         onClick={() => setEditorId(assessment.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -343,7 +343,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                             remove.mutate(assessment.id);
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
                       >
                         <Trash2 aria-hidden="true" className="size-3.5" />
                         Delete
@@ -376,7 +376,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setActiveAttempt(null)}
-              className="rounded-md border border-navy-300 p-1.5 text-navy-600 hover:bg-white"
+              className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-white"
               aria-label="Close assessment"
             >
               <X aria-hidden="true" className="size-4" />
@@ -551,7 +551,7 @@ function AssessmentEditor({
             maxLength={160}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
@@ -561,7 +561,7 @@ function AssessmentEditor({
             maxLength={20000}
             value={instructions}
             onChange={(event) => setInstructions(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -570,7 +570,7 @@ function AssessmentEditor({
             type="datetime-local"
             value={availableAt}
             onChange={(event) => setAvailableAt(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -579,7 +579,7 @@ function AssessmentEditor({
             type="datetime-local"
             value={dueAt}
             onChange={(event) => setDueAt(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -590,7 +590,7 @@ function AssessmentEditor({
             max={600}
             value={timeLimit}
             onChange={(event) => setTimeLimit(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -602,7 +602,7 @@ function AssessmentEditor({
             required
             value={attemptsAllowed}
             onChange={(event) => setAttemptsAllowed(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -612,7 +612,7 @@ function AssessmentEditor({
             onChange={(event) =>
               setStatus(event.target.value as "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED")
             }
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           >
             <option value="DRAFT">Draft</option>
             <option value="PENDING_APPROVAL">Pending approval</option>
@@ -651,7 +651,7 @@ function AssessmentEditor({
           <button
             type="button"
             onClick={() => setQuestions((current) => [...current, emptyQuestion()])}
-            className="inline-flex items-center gap-1 rounded-md border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+            className="inline-flex items-center gap-1 rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
           >
             <Plus aria-hidden="true" className="size-3.5" />
             Add question
@@ -663,7 +663,7 @@ function AssessmentEditor({
           return (
             <fieldset
               key={question.key}
-              className="space-y-3 rounded-md border border-navy-200 bg-white p-3"
+              className="space-y-3 rounded-sm border border-navy-200 bg-white p-3"
             >
               <legend className="px-1 text-sm font-medium text-navy-700">
                 Question {index + 1}
@@ -680,7 +680,7 @@ function AssessmentEditor({
                         correctAnswer: type === "TRUE_FALSE" ? "true" : "",
                       });
                     }}
-                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                   >
                     {questionTypes.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -698,7 +698,7 @@ function AssessmentEditor({
                     required
                     value={question.points}
                     onChange={(event) => updateQuestion(index, { points: event.target.value })}
-                    className="w-full rounded-md border border-navy-300 px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 px-3 py-2"
                   />
                 </label>
                 <label className="space-y-1 text-sm sm:col-span-2">
@@ -709,7 +709,7 @@ function AssessmentEditor({
                     maxLength={5000}
                     value={question.prompt}
                     onChange={(event) => updateQuestion(index, { prompt: event.target.value })}
-                    className="w-full rounded-md border border-navy-300 px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 px-3 py-2"
                   />
                 </label>
               </div>
@@ -722,7 +722,7 @@ function AssessmentEditor({
                       rows={4}
                       value={question.options}
                       onChange={(event) => updateQuestion(index, { options: event.target.value })}
-                      className="w-full rounded-md border border-navy-300 px-3 py-2"
+                      className="w-full rounded-sm border border-navy-300 px-3 py-2"
                       placeholder={"First option\nSecond option"}
                     />
                   </label>
@@ -734,7 +734,7 @@ function AssessmentEditor({
                         onChange={(event) =>
                           updateQuestion(index, { correctAnswer: event.target.value })
                         }
-                        className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                        className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                       >
                         <option value="">Choose the correct option</option>
                         {keyedOptions.map(({ value, key }) => (
@@ -748,7 +748,7 @@ function AssessmentEditor({
                     <fieldset className="space-y-1 text-sm">
                       <legend className="font-medium text-navy-700">Correct options</legend>
                       {options.length ? (
-                        <div className="space-y-2 rounded-md border border-navy-200 p-3">
+                        <div className="space-y-2 rounded-sm border border-navy-200 p-3">
                           {keyedOptions.map(({ value: option, key }) => {
                             const selected = splitOptions(question.correctAnswer).includes(option);
                             return (
@@ -785,7 +785,7 @@ function AssessmentEditor({
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
                   >
                     <option value="true">True</option>
                     <option value="false">False</option>
@@ -804,7 +804,7 @@ function AssessmentEditor({
                     onChange={(event) =>
                       updateQuestion(index, { correctAnswer: event.target.value })
                     }
-                    className="w-full rounded-md border border-navy-300 px-3 py-2"
+                    className="w-full rounded-sm border border-navy-300 px-3 py-2"
                     placeholder={"Paris | City of Light"}
                   />
                   <span className="block text-xs text-navy-500">
@@ -842,7 +842,7 @@ function AssessmentEditor({
         <button
           type="submit"
           disabled={save.isPending || !title.trim()}
-          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
         >
           {save.isPending ? (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -852,7 +852,7 @@ function AssessmentEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
+          className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
         >
           <X aria-hidden="true" className="size-4" />
           Cancel
@@ -888,7 +888,7 @@ function QuestionBankPicker({
   const selectedQuestions = questions.filter((question) => selectedIds.includes(question.id));
 
   return (
-    <section className="space-y-2 rounded-md border border-navy-200 bg-white p-3">
+    <section className="space-y-2 rounded-sm border border-navy-200 bg-white p-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-52 flex-1 space-y-1 text-sm">
           <span className="font-medium text-navy-700">Add questions from the course bank</span>
@@ -896,7 +896,7 @@ function QuestionBankPicker({
             aria-label="Select question bank pool"
             value={selectedPoolId}
             onChange={(event) => onPoolChange(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           >
             <option value="">Select a pool</option>
             {pools.map((pool) => (
@@ -913,7 +913,7 @@ function QuestionBankPicker({
             onAdd(selectedQuestions);
             setSelectedIds([]);
           }}
-          className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
+          className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
           Add selected ({selectedQuestions.length})
         </button>
@@ -935,7 +935,7 @@ function QuestionBankPicker({
         <p className="text-sm text-navy-500">This pool has no questions yet.</p>
       ) : null}
       {questions.length ? (
-        <ul className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-navy-100 p-2">
+        <ul className="max-h-52 space-y-1 overflow-y-auto rounded-sm border border-navy-100 p-2">
           {questions.map((question) => (
             <li key={question.id}>
               <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-navy-50">
@@ -1168,7 +1168,7 @@ function AssessmentTaker({
         return (
           <fieldset
             key={question.id}
-            className="space-y-3 rounded-md border border-navy-200 bg-white p-4"
+            className="space-y-3 rounded-sm border border-navy-200 bg-white p-4"
           >
             <legend className="px-1 text-sm font-medium text-navy-700">
               Question {index + 1}, {question.points} {question.points === 1 ? "point" : "points"}
@@ -1250,7 +1250,7 @@ function AssessmentTaker({
                 onChange={(event) =>
                   setAnswers((current) => ({ ...current, [question.id]: event.target.value }))
                 }
-                className="w-full rounded-md border border-navy-300 px-3 py-2 text-sm"
+                className="w-full rounded-sm border border-navy-300 px-3 py-2 text-sm"
                 aria-label={`Answer for question ${index + 1}`}
               />
             ) : null}
@@ -1284,7 +1284,7 @@ function AssessmentTaker({
           type="button"
           disabled={saveProgress.isPending || submit.isPending}
           onClick={() => saveProgress.mutate()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
           {saveProgress.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
           Save progress
@@ -1292,7 +1292,7 @@ function AssessmentTaker({
         <button
           type="submit"
           disabled={submit.isPending}
-          className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
         >
           {submit.isPending ? (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -1338,7 +1338,7 @@ function FillInBlankPrompt({
             value={answers[currentBlank] ?? ""}
             onChange={(event) => onChange(currentBlank, event.target.value)}
             aria-label={`Answer for question ${questionNumber}, blank ${currentBlank + 1}`}
-            className="mx-1 inline-block w-40 rounded-md border border-navy-300 px-2 py-1 align-middle"
+            className="mx-1 inline-block w-40 rounded-sm border border-navy-300 px-2 py-1 align-middle"
           />
         );
       })}
@@ -1380,7 +1380,7 @@ function AttemptHistory({
   return (
     <div className="mt-3 space-y-3 sm:ml-11">
       {attempts.data.items.map((attempt) => (
-        <div key={attempt.id} className="rounded-md border border-navy-200 bg-navy-50 p-3">
+        <div key={attempt.id} className="rounded-sm border border-navy-200 bg-navy-50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-medium text-navy-900">
@@ -1491,7 +1491,7 @@ function AttemptGrader({
                       onChange={(event) =>
                         setScores((current) => ({ ...current, [question.id]: event.target.value }))
                       }
-                      className="w-full rounded-md border border-navy-300 px-2 py-1.5 text-sm"
+                      className="w-full rounded-sm border border-navy-300 px-2 py-1.5 text-sm"
                     />
                   </label>
                   <label className="space-y-1 text-xs">
@@ -1504,7 +1504,7 @@ function AttemptGrader({
                           [question.id]: event.target.value,
                         }))
                       }
-                      className="w-full rounded-md border border-navy-300 px-2 py-1.5 text-sm"
+                      className="w-full rounded-sm border border-navy-300 px-2 py-1.5 text-sm"
                     />
                   </label>
                 </div>
@@ -1529,7 +1529,7 @@ function AttemptGrader({
               })
             }
             onClick={() => grade.mutate()}
-            className="rounded-md bg-navy-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+            className="rounded-sm bg-navy-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
           >
             {grade.isPending ? "Saving..." : "Save written grades"}
           </button>

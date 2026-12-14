@@ -120,7 +120,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
+            className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800"
           >
             <Plus aria-hidden="true" className="size-4" />
             Add assignment
@@ -145,7 +145,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 maxLength={160}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm sm:col-span-2">
@@ -155,7 +155,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 maxLength={10000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm">
@@ -164,7 +164,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 type="datetime-local"
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
-                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
             <label className="space-y-1 text-sm">
@@ -175,7 +175,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 max={10000}
                 value={points}
                 onChange={(e) => setPoints(e.target.value)}
-                className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
           </div>
@@ -183,7 +183,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="submit"
               disabled={save.isPending || !title.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
             >
               {save.isPending ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -193,7 +193,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
             <button
               type="button"
               onClick={() => setEditor(null)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
             >
               <X aria-hidden="true" className="size-4" />
               Cancel
@@ -224,7 +224,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
           {items.map((a) => (
             <li key={a.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start gap-3">
-                <span className="mt-0.5 grid size-8 place-items-center rounded-md bg-navy-50 text-navy-700">
+                <span className="mt-0.5 grid size-8 place-items-center rounded-sm bg-navy-50 text-navy-700">
                   <ClipboardList aria-hidden="true" className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -271,7 +271,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                     </p>
                   ) : null}
                   {a.mySubmission?.grade?.feedback ? (
-                    <p className="mt-2 rounded-md bg-navy-50 px-3 py-2 text-sm text-navy-700">
+                    <p className="mt-2 rounded-sm bg-navy-50 px-3 py-2 text-sm text-navy-700">
                       <span className="font-medium">Feedback:</span> {a.mySubmission.grade.feedback}
                     </p>
                   ) : null}
@@ -289,7 +289,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         setSubmissionText(local ?? a.mySubmission?.content ?? "");
                         setDraftSavedAt(null);
                       }}
-                      className="rounded-md border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
+                      className="rounded-sm border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
                     >
                       {a.mySubmission ? "View / resubmit" : !!a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? "Closed" : "Open assignment"}
                     </button>
@@ -299,14 +299,14 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       <button
                         type="button"
                         onClick={() => setGradeOpen(gradeOpen === a.id ? null : a.id)}
-                        className="rounded-md border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50"
+                        className="rounded-sm border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50"
                       >
                         {gradeOpen === a.id ? "Hide grading" : "Grade"}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEdit(a)}
-                        className="inline-flex items-center gap-1 rounded-md border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                        className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
                         Edit
@@ -317,7 +317,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         onClick={() => {
                           if (window.confirm(`Delete "${a.title}"?`)) remove.mutate(a.id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
                       >
                         <Trash2 aria-hidden="true" className="size-3.5" />
                         Delete
@@ -334,7 +334,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                     localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText);
                     submit.mutate(a.id);
                   }}
-                  className="mt-3 space-y-3 rounded-md border border-navy-100 bg-navy-50 p-4 sm:ml-11"
+                  className="mt-3 space-y-3 rounded-sm border border-navy-100 bg-navy-50 p-4 sm:ml-11"
                 >
                   {a.dueAt && new Date(a.dueAt).getTime() < Date.now() ? (
                     <p className="text-sm text-amber-800">The due date has passed. Submissions may be closed.</p>
@@ -351,7 +351,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, v);
                         setDraftSavedAt(new Date().toLocaleTimeString());
                       }}
-                      className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+                      className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
                       placeholder="Paste text or a link to your work..."
                     />
                   </label>
@@ -359,7 +359,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                     <button
                       type="submit"
                       disabled={submit.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                     >
                       {submit.isPending ? (
                         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -370,14 +370,14 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       type="button"
                       disabled={saveDraft.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())}
                       onClick={() => { localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText); saveDraft.mutate(a.id); setDraftSavedAt(new Date().toLocaleTimeString()); }}
-                      className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white disabled:opacity-50"
+                      className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white disabled:opacity-50"
                     >
                       {saveDraft.isPending ? 'Saving...' : 'Save draft'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setOpenSubmission(null)}
-                      className="rounded-md border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
+                      className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white"
                     >
                       Close
                     </button>
@@ -466,7 +466,7 @@ function SubmissionGrader({
           feedback: s.grade?.feedback ?? "",
         };
         return (
-          <div key={s.id} className="rounded-md border border-navy-200 bg-navy-50 p-3">
+          <div key={s.id} className="rounded-sm border border-navy-200 bg-navy-50 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-medium text-navy-900">{s.student.displayName}</p>
@@ -502,7 +502,7 @@ function SubmissionGrader({
                     setDrafts((d) => ({ ...d, [s.studentId]: { ...draft, score: e.target.value } }))
                   }
                   placeholder={`Score / ${points}`}
-                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                  className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
                 />
               </label>
               <label className="text-sm">
@@ -516,7 +516,7 @@ function SubmissionGrader({
                     }))
                   }
                   placeholder="Feedback (optional)"
-                  className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
+                  className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy-600"
                 />
               </label>
               <button
@@ -535,7 +535,7 @@ function SubmissionGrader({
                     feedback: draft.feedback.trim() || null,
                   })
                 }
-                className="rounded-md bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+                className="rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
               >
                 {savingId === s.studentId ? "Saving..." : "Save grade"}
               </button>

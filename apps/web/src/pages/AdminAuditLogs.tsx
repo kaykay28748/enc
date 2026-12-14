@@ -130,7 +130,7 @@ export function AdminAuditLogs() {
                 <span className="truncate">{actionSummary}</span>
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-navy-500 transition-transform group-open:rotate-180" />
               </summary>
-              <div className="absolute left-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto border border-navy-300 bg-white text-navy-800 shadow-lg">
+              <div className="absolute left-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto border border-navy-300 bg-white text-navy-800">
                 <div className="sticky top-0 flex items-center justify-between border-b border-navy-200 bg-white px-3 py-2">
                   <span className="text-xs font-medium text-navy-500">
                     {actions.length ? `${actions.length} selected` : "Choose event types"}
@@ -245,7 +245,7 @@ function AuditDrawer({ event, onClose }: { event: AuditLog; onClose: () => void 
         role="dialog"
         aria-modal="true"
         aria-label="Audit event details"
-        className="relative ml-auto flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-navy-300 bg-white shadow-xl"
+        className="relative ml-auto flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-navy-300 bg-white"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-navy-200 bg-white px-5 py-4">
           <div><h3 className="font-semibold text-navy-900">Audit event details</h3><p className="font-mono text-xs tabular-nums text-navy-500">{event.id}</p></div>

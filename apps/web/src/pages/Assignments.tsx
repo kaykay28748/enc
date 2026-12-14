@@ -69,7 +69,7 @@ export function Assignments() {
                       type="button"
                       onClick={() => setSelectedId(course.id)}
                       className={[
-                        "flex min-h-[44px] w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                        "flex min-h-[44px] w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm transition-colors",
                         active
                           ? "bg-navy-100 text-navy-900"
                           : "text-navy-700 hover:bg-navy-50 hover:text-navy-900",

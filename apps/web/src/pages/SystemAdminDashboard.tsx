@@ -286,7 +286,7 @@ export function SystemAdminDashboard() {
                     <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-navy-700">
                       <span
                         aria-hidden="true"
-                        className={`size-2 rounded-full ${statusDot(service.status)}`}
+                        className={`size-2 ${statusDot(service.status)}`}
                       />
                       {service.status}
                     </span>

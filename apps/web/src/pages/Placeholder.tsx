@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export function Placeholder({ title }: { title: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-navy-300 bg-white px-6 py-16 text-center">
+    <div className="rounded-sm border border-dashed border-navy-300 bg-white px-6 py-16 text-center">
       <Construction aria-hidden="true" className="mx-auto size-8 text-navy-500" />
       <h2 className="mt-4 text-xl font-semibold">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-navy-500">

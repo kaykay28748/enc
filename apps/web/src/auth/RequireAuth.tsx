@@ -20,7 +20,7 @@ export function RequireAuth() {
   if (isError) {
     return (
       <div className="grid min-h-screen place-items-center bg-navy-50 px-6">
-        <div className="max-w-md rounded-lg border border-red-200 bg-white p-6 text-center">
+        <div className="max-w-md rounded-sm border border-red-200 bg-white p-6 text-center">
           <h1 className="text-lg font-semibold">Could not reach the LMS API</h1>
           <p className="mt-2 text-sm text-navy-500">
             Make sure the API is running, then try again.
@@ -28,7 +28,7 @@ export function RequireAuth() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="mt-5 rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white"
+            className="mt-5 rounded-sm bg-navy-900 px-4 py-2 text-sm font-medium text-white"
           >
             Try again
           </button>

@@ -153,7 +153,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
           type="button"
           onClick={() => setModal({ kind: "create" })}
           disabled={!courseId}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
           <CalendarClock className="size-4" />
           Schedule exam

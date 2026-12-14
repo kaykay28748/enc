@@ -60,7 +60,7 @@ export function RegistrarDashboard() {
         </div>
         <Link
           to="/registrar/courses"
-          className="min-h-11 rounded-md bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white"
+          className="min-h-11 rounded-sm bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white"
         >
           Manage courses
         </Link>

@@ -76,7 +76,7 @@ export function CourseForm({
             required
             value={termId}
             onChange={(event) => setTermId(event.target.value)}
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           >
             {terms.map((term) => (
               <option key={term.id} value={term.id}>
@@ -96,7 +96,7 @@ export function CourseForm({
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="CS-101"
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -108,7 +108,7 @@ export function CourseForm({
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Introduction to Computer Science"
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
 
@@ -119,7 +119,7 @@ export function CourseForm({
               required
               value={instructorId}
               onChange={(event) => setInstructorId(event.target.value)}
-              className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+              className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
             >
               {course?.instructor &&
               !instructors.some((instructor) => instructor.id === course.instructorId) ? (
@@ -144,7 +144,7 @@ export function CourseForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What students will learn in this course"
-            className="w-full rounded-md border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
           />
         </label>
       </div>
@@ -159,7 +159,7 @@ export function CourseForm({
         <button
           type="submit"
           disabled={isPending || !termId}
-          className="rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-sm bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Saving" : course ? "Save changes" : "Create course"}
         </button>
