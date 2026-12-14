@@ -174,6 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const [collapsed, setCollapsed] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: () => {
@@ -340,7 +341,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 title="Sign out"
                 aria-label="Sign out"
                 disabled={signOut.isPending}
-                onClick={() => signOut.mutate()}
+                onClick={() => setConfirmSignOut(true)}
                 className="pressable grid size-11 place-items-center rounded-sm border border-navy-200 text-navy-600 hover:border-navy-400 hover:bg-navy-50 hover:text-navy-950 disabled:opacity-50"
               >
                 <LogOut aria-hidden="true" className="size-4" />
@@ -348,6 +349,53 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+
+        {confirmSignOut ? (
+          <div className="fixed inset-0 z-50 grid place-items-center p-4">
+            <button
+              type="button"
+              aria-label="Close dialog"
+              onClick={() => {
+                if (!signOut.isPending) setConfirmSignOut(false);
+              }}
+              className="absolute inset-0 cursor-default bg-black/40"
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sign-out-title"
+              className="relative w-full max-w-sm border border-navy-200 bg-white p-6"
+            >
+              <h2 id="sign-out-title" className="text-lg font-semibold text-navy-950">
+                Sign out?
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-navy-600">
+                You will need to sign in again to access the learning portal.
+              </p>
+              {signOut.isError ? (
+                <p className="notice notice-danger mt-4">Sign out failed. Please try again.</p>
+              ) : null}
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={signOut.isPending}
+                  onClick={() => setConfirmSignOut(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={signOut.isPending}
+                  onClick={() => signOut.mutate()}
+                >
+                  {signOut.isPending ? "Signing out…" : "Sign out"}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <main
           id="main-content"
