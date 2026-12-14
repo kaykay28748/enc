@@ -218,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className={["px-4 py-5 lg:px-5", collapsed ? "lg:px-3" : ""].join(" ")}>
           <div className="flex items-start justify-between gap-3">
             <div className={["min-w-0", collapsed ? "lg:hidden" : ""].join(" ")}>
-              <div className="mb-3 w-full max-w-[188px] rounded-sm bg-white p-2">
+              <div className="mb-4 w-full max-w-[188px] rounded-sm bg-white p-2">
                 <img
                   src="/images/eastern-naval-command-logo.png"
                   alt="Eastern Naval Command"
@@ -227,13 +227,24 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="h-auto w-full"
                 />
               </div>
-              <p className="text-[15px] leading-snug font-semibold">Leadership Training School</p>
-              <p className="mt-0.5 text-[13px] text-white/65">Eastern Naval Command</p>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/images/ltslogo.png"
+                  alt="Leadership Training School crest"
+                  width={167}
+                  height={163}
+                  className="size-9 shrink-0 rounded-sm bg-white object-contain p-0.5"
+                />
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-snug font-semibold">Leadership Training School</p>
+                  <p className="mt-0.5 text-[13px] text-white/65">Eastern Naval Command</p>
+                </div>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setCollapsed((value) => !value)}
-              className="hidden size-11 shrink-0 place-items-center rounded-sm border border-white/15 text-white/70 transition-colors hover:bg-navy-800 hover:text-white lg:grid"
+              className="pressable hidden size-11 shrink-0 place-items-center rounded-sm border border-white/15 text-white/70 hover:bg-navy-800 hover:text-white lg:grid"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
@@ -271,7 +282,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={label}
               className={({ isActive }) =>
                 [
-                  "group flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors",
+                  "pressable group flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
                   "wrap" in item && item.wrap ? "whitespace-normal" : "whitespace-nowrap",
                   collapsed ? "lg:justify-center lg:px-0" : "",
                   isActive
@@ -330,7 +341,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Sign out"
                 disabled={signOut.isPending}
                 onClick={() => signOut.mutate()}
-                className="grid size-11 place-items-center rounded-sm border border-navy-200 text-navy-600 transition-colors hover:border-navy-400 hover:bg-navy-50 hover:text-navy-950 disabled:opacity-50"
+                className="pressable grid size-11 place-items-center rounded-sm border border-navy-200 text-navy-600 hover:border-navy-400 hover:bg-navy-50 hover:text-navy-950 disabled:opacity-50"
               >
                 <LogOut aria-hidden="true" className="size-4" />
               </button>
