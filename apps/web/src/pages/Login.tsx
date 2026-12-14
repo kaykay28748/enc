@@ -1,6 +1,6 @@
 ﻿import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowRight, LoaderCircle } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authKeys, useAuthConfig, useCurrentUser } from "../auth/auth-hooks";
@@ -14,10 +14,14 @@ export function Login() {
   const queryClient = useQueryClient();
   const currentUser = useCurrentUser();
   const authConfig = useAuthConfig();
-  const [email, setEmail] = useState("admin@example.edu");
+
+  const [accountEmail, setAccountEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [devEmail, setDevEmail] = useState("admin@example.edu");
   const [displayName, setDisplayName] = useState("Local Administrator");
   const [role, setRole] = useState<SystemRole>("ADMIN");
-  const [password, setPassword] = useState("");
 
   const from = (location.state as { from?: string } | null)?.from ?? "/";
 
@@ -42,266 +46,302 @@ export function Login() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    login.mutate({ email, displayName, role });
+    login.mutate({ email: devEmail, displayName, role });
   }
 
   const ssoError = searchParams.has("sso_error");
-  const showPassword = authConfig.data?.passwordAuthEnabled;
-  const showDev = authConfig.data?.devAuthEnabled;
-  const showSso = authConfig.data?.ssoEnabled;
+  const passwordAuthEnabled = authConfig.data?.passwordAuthEnabled ?? false;
+  const ssoEnabled = authConfig.data?.ssoEnabled ?? false;
+  const devAuthEnabled = authConfig.data?.devAuthEnabled ?? false;
 
   return (
-    <main className="min-h-screen bg-navy-50 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-      <section className="flex flex-col justify-between bg-navy-950 px-6 py-10 text-white sm:px-10 lg:min-h-screen lg:px-16 lg:py-14">
-        <div className="w-full max-w-[220px] rounded-sm bg-white p-2.5">
+    <main className="min-h-screen bg-navy-50 text-navy-900">
+      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
+        <header className="flex items-center justify-between gap-6 border-b border-navy-200 pb-5">
           <img
             src="/images/eastern-naval-command-logo.png"
             alt="Eastern Naval Command"
             width={470}
             height={124}
-            className="h-auto w-full"
+            className="h-9 w-auto sm:h-10"
           />
-        </div>
+          <img
+            src="/images/ltslogo.png"
+            alt="Leadership Training School crest"
+            width={167}
+            height={163}
+            className="h-11 w-auto object-contain sm:h-12"
+          />
+        </header>
 
-        <div className="my-12 max-w-xl lg:my-0">
-          <div className="flex items-center gap-4">
-            <img
-              src="/images/ltslogo.png"
-              alt="Leadership Training School crest"
-              width={167}
-              height={163}
-              className="size-14 shrink-0 rounded-sm bg-white object-contain p-1 sm:size-16"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-medium tracking-[0.01em] text-white/70">
-                Eastern Naval Command
-              </p>
-              <h1 className="mt-1 text-3xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">
-                Leadership Training School
-              </h1>
+        <div className="grid flex-1 content-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-20 lg:py-14">
+          <section aria-label="Leadership Training School" className="max-w-xl">
+            <div className="flex items-start gap-4 sm:gap-5">
+              <img
+                src="/images/ltslogo.png"
+                alt=""
+                aria-hidden="true"
+                width={167}
+                height={163}
+                className="mt-1 h-[72px] w-[72px] shrink-0 object-contain sm:h-[84px] sm:w-[84px]"
+              />
+              <div className="min-w-0">
+                <p className="text-[2rem] leading-[1.1] font-semibold tracking-tight text-navy-950 sm:text-[2.75rem]">
+                  Leadership Training School
+                </p>
+                <p className="mt-3 text-base text-navy-700 sm:text-lg">Eastern Naval Command</p>
+              </div>
             </div>
-          </div>
 
-          <p className="mt-8 max-w-lg text-base leading-7 text-white/78 sm:text-lg">
-            The command&rsquo;s <span className="signal-mark text-white">learning portal</span> for
-            courses, assessments, learning materials, and grades.
-          </p>
-
-          <dl className="mt-10 grid max-w-md gap-x-8 gap-y-4 border-t border-white/15 pt-6 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm font-semibold text-white">Course work</dt>
-              <dd className="mt-1 text-sm leading-6 text-white/65">
-                Materials, assignments, and scheduled assessments.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-semibold text-white">Records</dt>
-              <dd className="mt-1 text-sm leading-6 text-white/65">
-                Grades and official results in one place.
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <p className="text-sm text-white/55">Ghana Navy</p>
-      </section>
-
-      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:min-h-screen lg:px-16">
-        <div className="w-full max-w-[420px]">
-          <div className="mb-8">
-            <h2 className="text-3xl font-semibold tracking-tight text-navy-950">Sign in</h2>
-            <p className="mt-3 max-w-sm text-base leading-7 text-navy-600">
-              Use your assigned account to continue to the learning portal.
+            <p className="mt-8 max-w-md text-lg leading-8 text-navy-700">
+              Learning, training materials, assessments and academic records.
             </p>
-          </div>
 
-          {ssoError ? (
-            <div className="notice notice-danger mb-6 flex gap-2" role="alert">
-              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              Institution sign-in did not complete. Please try again.
+            <div className="mt-10 border-t border-navy-200 pt-6">
+              <p className="max-w-md text-sm leading-7 text-navy-600">
+                Sign in with the account assigned by the Leadership Training School.
+              </p>
             </div>
-          ) : null}
+          </section>
 
-          {showSso ? (
-            <a href="/api/v1/auth/sso/start" className="btn btn-primary w-full">
-              Continue with institution SSO
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </a>
-          ) : null}
+          <section aria-labelledby="sign-in-heading" className="w-full lg:justify-self-end">
+            <div className="border border-navy-200 bg-white px-6 py-7 sm:px-8 sm:py-8">
+              <p className="text-sm font-medium text-navy-600">Leadership Training School</p>
+              <h1
+                id="sign-in-heading"
+                className="mt-2 text-[2rem] font-semibold tracking-tight text-navy-950"
+              >
+                Sign in
+              </h1>
+              <p className="mt-3 text-base leading-7 text-navy-600">
+                Use your institutional account to continue.
+              </p>
 
-          {showSso && (showPassword || showDev) ? (
-            <div className="my-6 flex items-center gap-3 text-xs font-medium text-navy-500">
-              <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
-              <span>or</span>
-              <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
-            </div>
-          ) : null}
+              {ssoError ? (
+                <div className="notice notice-danger mt-6 flex gap-3" role="alert">
+                  <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <p>Institution sign-in did not complete. Please try again.</p>
+                </div>
+              ) : null}
 
-          {showPassword ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                passwordSignIn.mutate({ email, password });
-              }}
-              className="space-y-5"
-            >
-              <div>
-                <label htmlFor="passwordEmail" className="field-label">
-                  Email
-                </label>
-                <input
-                  id="passwordEmail"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="field-control w-full"
-                />
-              </div>
-              <div>
-                <label htmlFor="password" className="field-label">
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="field-control w-full"
-                />
-              </div>
-              {passwordSignIn.isError ? (
-                <p role="alert" className="notice notice-danger">
-                  {passwordSignIn.error instanceof Error
-                    ? passwordSignIn.error.message
-                    : "Sign-in failed."}
+              {authConfig.isPending ? (
+                <div className="mt-8 flex items-center gap-3 text-sm text-navy-600" role="status" aria-live="polite">
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                  Checking sign-in options
+                </div>
+              ) : null}
+
+              {authConfig.isError ? (
+                <div className="notice notice-danger mt-6" role="alert">
+                  <p>Could not load sign-in options.</p>
+                  <button
+                    type="button"
+                    onClick={() => void authConfig.refetch()}
+                    className="mt-2 text-sm font-semibold text-navy-900 underline underline-offset-2"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : null}
+
+              {passwordAuthEnabled ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    passwordSignIn.mutate({ email: accountEmail, password });
+                  }}
+                  className="mt-8"
+                >
+                  <div className="space-y-5">
+                    <div>
+                      <label htmlFor="account-email" className="field-label">
+                        Email or institutional account
+                      </label>
+                      <input
+                        id="account-email"
+                        name="email"
+                        type="email"
+                        required
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={accountEmail}
+                        onChange={(event) => setAccountEmail(event.target.value)}
+                        className="field-control w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="account-password" className="field-label mb-0">
+                          Password
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((value) => !value)}
+                          className="pressable -mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
+                          aria-controls="account-password"
+                        >
+                          {showPassword ? (
+                            <EyeOff aria-hidden="true" className="size-4" />
+                          ) : (
+                            <Eye aria-hidden="true" className="size-4" />
+                          )}
+                          <span>{showPassword ? "Hide" : "Show"}</span>
+                        </button>
+                      </div>
+                      <input
+                        id="account-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        className="field-control mt-1.5 w-full"
+                      />
+                    </div>
+                  </div>
+
+                  {passwordSignIn.isError ? (
+                    <p role="alert" className="notice notice-danger mt-5">
+                      {passwordSignIn.error instanceof Error
+                        ? passwordSignIn.error.message
+                        : "Sign-in failed. Check your details and try again."}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={passwordSignIn.isPending}
+                    className="btn btn-primary mt-6 min-h-12 w-full disabled:opacity-60"
+                  >
+                    {passwordSignIn.isPending ? (
+                      <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    ) : null}
+                    {passwordSignIn.isPending ? "Signing in..." : "Sign in"}
+                  </button>
+                </form>
+              ) : null}
+
+              {ssoEnabled ? (
+                <div className={passwordAuthEnabled ? "mt-6" : "mt-8"}>
+                  {passwordAuthEnabled ? (
+                    <div className="mb-5 flex items-center gap-4">
+                      <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
+                      <span className="text-sm text-navy-500">or</span>
+                      <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
+                    </div>
+                  ) : null}
+                  <a
+                    href="/api/v1/auth/sso/start"
+                    className={[
+                      "btn min-h-12 w-full",
+                      passwordAuthEnabled ? "btn-secondary" : "btn-primary",
+                    ].join(" ")}
+                  >
+                    Continue with institution SSO
+                  </a>
+                  {passwordAuthEnabled ? (
+                    <p className="mt-3 text-sm leading-6 text-navy-500">
+                      Use the sign-in method provided by your institution.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {authConfig.data && !devAuthEnabled && !ssoEnabled && !passwordAuthEnabled ? (
+                <p className="mt-8 text-sm leading-7 text-navy-600" role="status">
+                  No sign-in methods are configured. Contact an administrator for access.
                 </p>
               ) : null}
-              <button
-                type="submit"
-                disabled={passwordSignIn.isPending}
-                className="btn btn-primary w-full disabled:opacity-60"
-              >
-                {passwordSignIn.isPending ? (
-                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                ) : null}
-                {passwordSignIn.isPending ? "Signing in..." : "Sign in"}
-              </button>
-            </form>
-          ) : null}
+            </div>
 
-          {showDev ? (
-            <details className={showPassword || showSso ? "mt-8" : ""}>
-              <summary className="cursor-pointer text-sm font-medium text-navy-700 hover:text-navy-950">
-                Development sign-in
-              </summary>
-              <form
-                onSubmit={handleSubmit}
-                className="mt-4 border border-navy-200 bg-white p-4 sm:p-5"
-              >
-                <p className="mb-4 text-sm leading-6 text-navy-600">
-                  Local-only access. Disabled in production.
-                </p>
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="email" className="field-label">
-                      Email
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      className="field-control w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="displayName" className="field-label">
-                      Display name
-                    </label>
-                    <input
-                      id="displayName"
-                      type="text"
-                      required
-                      autoComplete="name"
-                      value={displayName}
-                      onChange={(event) => setDisplayName(event.target.value)}
-                      className="field-control w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="role" className="field-label">
-                      Role
-                    </label>
-                    <select
-                      id="role"
-                      value={role}
-                      onChange={(event) => setRole(event.target.value as SystemRole)}
-                      className="field-control w-full"
-                    >
-                      {systemRoles.map((value) => (
-                        <option key={value} value={value}>
-                          {roleLabels[value]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {login.isError ? (
-                  <p className="notice notice-danger mt-4" role="alert">
-                    {login.error instanceof Error ? login.error.message : "Sign-in failed."}
+            {devAuthEnabled ? (
+              <details className="mt-4 border border-navy-200 bg-white px-5 py-4">
+                <summary className="cursor-pointer text-sm font-medium text-navy-700 hover:text-navy-950">
+                  Development sign-in
+                </summary>
+                <div className="mt-4 border-t border-navy-200 pt-4">
+                  <p className="text-sm leading-6 text-navy-600">
+                    For local development only. This option is not shown in production.
                   </p>
-                ) : null}
+                  <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+                    <div>
+                      <label htmlFor="dev-email" className="field-label">
+                        Email
+                      </label>
+                      <input
+                        id="dev-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={devEmail}
+                        onChange={(event) => setDevEmail(event.target.value)}
+                        className="field-control w-full"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="dev-display-name" className="field-label">
+                        Display name
+                      </label>
+                      <input
+                        id="dev-display-name"
+                        type="text"
+                        required
+                        autoComplete="name"
+                        value={displayName}
+                        onChange={(event) => setDisplayName(event.target.value)}
+                        className="field-control w-full"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="dev-role" className="field-label">
+                        Role
+                      </label>
+                      <select
+                        id="dev-role"
+                        value={role}
+                        onChange={(event) => setRole(event.target.value as SystemRole)}
+                        className="field-control w-full"
+                      >
+                        {systemRoles.map((value) => (
+                          <option key={value} value={value}>
+                            {roleLabels[value]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                <button
-                  type="submit"
-                  disabled={login.isPending}
-                  className="btn btn-secondary mt-5 w-full disabled:opacity-60"
-                >
-                  {login.isPending ? (
-                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                  ) : null}
-                  {login.isPending ? "Signing in..." : "Sign in for development"}
-                </button>
-              </form>
-            </details>
-          ) : null}
+                    {login.isError ? (
+                      <p className="notice notice-danger" role="alert">
+                        {login.error instanceof Error ? login.error.message : "Sign-in failed."}
+                      </p>
+                    ) : null}
 
-          {authConfig.isPending ? (
-            <div className="mt-6 flex items-center gap-2 text-sm text-navy-600" role="status">
-              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-              Checking sign-in options
-            </div>
-          ) : null}
-
-          {authConfig.isError ? (
-            <div className="notice notice-danger mt-6" role="alert">
-              <p>Could not load sign-in options.</p>
-              <button
-                type="button"
-                onClick={() => void authConfig.refetch()}
-                className="btn btn-quiet mt-2 px-0"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
-
-          {authConfig.data && !showDev && !showSso && !showPassword ? (
-            <p className="mt-6 text-sm leading-6 text-navy-600">
-              No sign-in methods are configured. Ask an administrator to finish setup.
-            </p>
-          ) : null}
+                    <button
+                      type="submit"
+                      disabled={login.isPending}
+                      className="btn btn-secondary w-full disabled:opacity-60"
+                    >
+                      {login.isPending ? (
+                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                      ) : null}
+                      {login.isPending ? "Signing in..." : "Sign in for development"}
+                    </button>
+                  </form>
+                </div>
+              </details>
+            ) : null}
+          </section>
         </div>
-      </section>
+
+        <footer className="border-t border-navy-200 pt-5 text-sm text-navy-500">
+          <p>Leadership Training School, Eastern Naval Command</p>
+        </footer>
+      </div>
     </main>
   );
 }
