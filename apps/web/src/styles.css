@@ -143,11 +143,15 @@ textarea:disabled {
 }
 
 .login-reveal {
-  animation: login-fade-up 520ms var(--ease-out) both;
+  animation: login-fade-up 400ms var(--ease-out) both;
 }
 
 .login-reveal-delay {
   animation-delay: 120ms;
+}
+
+.login-reveal-delay-2 {
+  animation-delay: 240ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

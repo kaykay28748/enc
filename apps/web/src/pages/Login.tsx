@@ -89,23 +89,39 @@ export function Login() {
 
       <div className="mx-auto flex w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
 
-        <div className="grid flex-1 content-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-14">
-          <section aria-label="Leadership Training School" className="mx-auto max-w-2xl text-center lg:pt-8">
-            <p className="login-reveal mx-auto max-w-2xl text-[2rem] leading-[1.2] font-semibold tracking-tight text-balance text-navy-950 sm:text-5xl sm:leading-[1.15]">
+        <div className="grid flex-1 items-start gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-12">
+          <section aria-label="Leadership Training School" className="max-w-2xl self-start lg:pt-2">
+            <p className="login-reveal max-w-2xl text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance text-navy-950 sm:text-5xl sm:leading-[1.1]">
               Learning, training materials, assessments and academic records.
             </p>
 
-            <p className="login-reveal login-reveal-delay mx-auto mt-8 max-w-xl text-lg leading-8 text-navy-700 sm:text-xl">
+            <p className="login-reveal login-reveal-delay mt-6 max-w-xl text-lg leading-8 text-navy-700 sm:text-xl">
               Sign in with the account assigned by the Leadership Training School.
             </p>
+
+            <div className="login-reveal login-reveal-delay-2 mt-10 border-t border-navy-200 pt-6">
+              <dl className="grid gap-6 sm:grid-cols-3">
+                <div>
+                  <dt className="text-base font-semibold text-navy-900">Course materials</dt>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">Lessons and resources for your programme.</dd>
+                </div>
+                <div>
+                  <dt className="text-base font-semibold text-navy-900">Assessments</dt>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">Assignments, tests, and grades.</dd>
+                </div>
+                <div>
+                  <dt className="text-base font-semibold text-navy-900">Academic records</dt>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">Results and progress in one place.</dd>
+                </div>
+              </dl>
+            </div>
           </section>
 
           <section aria-labelledby="sign-in-heading" className="w-full lg:justify-self-end">
             <div className="border border-navy-200 border-t-2 border-t-navy-900 bg-white px-5 py-6 sm:px-6">
-              <p className="text-sm font-medium text-navy-600">Leadership Training School</p>
               <h1
                 id="sign-in-heading"
-                className="mt-2 text-[1.75rem] font-semibold tracking-tight text-navy-950"
+                className="text-[1.75rem] font-semibold tracking-tight text-navy-950"
               >
                 Sign in
               </h1>
