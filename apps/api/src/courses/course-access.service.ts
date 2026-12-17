@@ -14,7 +14,7 @@ export class CourseAccessService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async assertCanManage(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
-    const course = (await this.prisma.course.findUnique({
+    const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       select: {
         id: true,
@@ -22,9 +22,8 @@ export class CourseAccessService {
         title: true,
         instructorId: true,
         archivedAt: true,
-        intakeId: true,
-      } as any,
-    })) as any;
+      },
+    });
     if (!course) throw new NotFoundException("Course not found.");
     if (course.archivedAt) throw new ForbiddenException("This course is archived and read-only.");
 
@@ -72,39 +71,6 @@ export class CourseAccessService {
           title: course.title,
           instructorId: course.instructorId,
         };
-      if (course.intakeId) {
-        const intakeAssigned = await (this.prisma as any).intakeEnrollment
-          .findFirst({
-            where: {
-              intakeId: course.intakeId,
-              userId: actor.id,
-              status: "ACTIVE",
-              role: "INSTRUCTOR",
-            },
-            select: { id: true },
-          })
-          .catch(() => null);
-        if (intakeAssigned)
-          return {
-            id: course.id,
-            code: course.code,
-            title: course.title,
-            instructorId: course.instructorId,
-          };
-        const intakeSubjectAssigned = await (this.prisma as any).intakeSubjectInstructor
-          .findFirst({
-            where: { instructorId: actor.id, intakeSubject: { intakeId: course.intakeId } },
-            select: { id: true },
-          })
-          .catch(() => null);
-        if (intakeSubjectAssigned)
-          return {
-            id: course.id,
-            code: course.code,
-            title: course.title,
-            instructorId: course.instructorId,
-          };
-      }
     }
 
     throw new ForbiddenException("You can only manage courses assigned to you.");
@@ -169,10 +135,10 @@ export class CourseAccessService {
   }
 
   async assertCanAccess(actor: AuthUser, courseId: string): Promise<ManageableCourse> {
-    const course = (await this.prisma.course.findUnique({
+    const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, code: true, title: true, instructorId: true, intakeId: true } as any,
-    })) as any;
+      select: { id: true, code: true, title: true, instructorId: true },
+    });
     if (!course) throw new NotFoundException("Course not found.");
 
     const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
@@ -221,39 +187,6 @@ export class CourseAccessService {
           title: course.title,
           instructorId: course.instructorId,
         };
-      if (course.intakeId) {
-        const intakeAssigned = await (this.prisma as any).intakeEnrollment
-          .findFirst({
-            where: {
-              intakeId: course.intakeId,
-              userId: actor.id,
-              status: "ACTIVE",
-              role: "INSTRUCTOR",
-            },
-            select: { id: true },
-          })
-          .catch(() => null);
-        if (intakeAssigned)
-          return {
-            id: course.id,
-            code: course.code,
-            title: course.title,
-            instructorId: course.instructorId,
-          };
-        const intakeSubjectAssigned = await (this.prisma as any).intakeSubjectInstructor
-          .findFirst({
-            where: { instructorId: actor.id, intakeSubject: { intakeId: course.intakeId } },
-            select: { id: true },
-          })
-          .catch(() => null);
-        if (intakeSubjectAssigned)
-          return {
-            id: course.id,
-            code: course.code,
-            title: course.title,
-            instructorId: course.instructorId,
-          };
-      }
     }
 
     if (roles.includes("STUDENT") || actor.systemRole === "STUDENT") {
@@ -268,26 +201,6 @@ export class CourseAccessService {
           title: course.title,
           instructorId: course.instructorId,
         };
-      if (course.intakeId) {
-        const intakeEnrollment = await (this.prisma as any).intakeEnrollment
-          .findFirst({
-            where: {
-              intakeId: course.intakeId,
-              userId: actor.id,
-              status: "ACTIVE",
-              role: "STUDENT",
-            },
-            select: { id: true },
-          })
-          .catch(() => null);
-        if (intakeEnrollment)
-          return {
-            id: course.id,
-            code: course.code,
-            title: course.title,
-            instructorId: course.instructorId,
-          };
-      }
     }
 
     throw new NotFoundException("Course not found.");

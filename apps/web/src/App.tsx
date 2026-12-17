@@ -163,7 +163,7 @@ const router = createBrowserRouter([
           {
             path: "registrar",
             element: (
-              <RequirePermission requiredPermissions={["intake:read"]}>
+              <RequirePermission requiredPermissions={["course:structure_read"]}>
                 <RegistrarDashboard />
               </RequirePermission>
             ),

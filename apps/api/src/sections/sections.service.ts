@@ -45,6 +45,7 @@ export class SectionsService {
           data: {
             courseId,
             name: input.name,
+            capacity: input.capacity ?? null,
           },
           include: sectionInclude,
         });
@@ -77,6 +78,7 @@ export class SectionsService {
           where: { id: sectionId },
           data: {
             name: input.name,
+            capacity: input.capacity ?? null,
           },
           include: sectionInclude,
         });

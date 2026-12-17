@@ -56,6 +56,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
     attemptAnswer: {
       create: vi.fn(),
       update: vi.fn(),
+      upsert: vi.fn(),
       deleteMany: vi.fn(),
       findMany: vi.fn(),
     },
@@ -421,8 +422,8 @@ describe("ContentService", () => {
     expect(tx.assessmentAttempt.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ score: 2, status: "SUBMITTED" }) }),
     );
-    expect(tx.attemptAnswer.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ questionId, score: 2 }) }),
+    expect(tx.attemptAnswer.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ questionId, score: 2 }) }),
     );
   });
 
@@ -471,8 +472,8 @@ describe("ContentService", () => {
     );
 
     expect(result.score).toBe(2);
-    expect(tx.attemptAnswer.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ questionId, score: 2 }) }),
+    expect(tx.attemptAnswer.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ questionId, score: 2 }) }),
     );
   });
 

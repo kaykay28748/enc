@@ -89,7 +89,7 @@ describe("SectionsService", () => {
 
     expect(courseAccess.assertCanManage).toHaveBeenCalledWith(instructor, courseId);
     expect(prisma.section.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { courseId, name: "Lab A" } }),
+      expect.objectContaining({ data: { courseId, name: "Lab A", capacity: null } }),
     );
     expect(prisma.auditEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ action: "section.created" }) }),

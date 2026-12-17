@@ -1,5 +1,8 @@
 import {
   type AuthUser,
+  type BulkEnrollmentCreateInput,
+  type BulkEnrollmentResult,
+  bulkEnrollmentCreateSchema,
   type CreateEnrollmentInput,
   createEnrollmentSchema,
   type Enrollment,
@@ -57,6 +60,18 @@ export class CourseEnrollmentsController {
     query: EnrollmentCandidateQuery,
   ): Promise<EnrollmentCandidateList> {
     return this.enrollmentsService.candidates(actor, courseId, query);
+  }
+
+  @Post("bulk")
+  @RequirePermissions("enrollment:manage")
+  @ApiCreatedResponse({ description: "Enrolls multiple users in a course in one transaction." })
+  bulkCreate(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(bulkEnrollmentCreateSchema))
+    input: BulkEnrollmentCreateInput,
+  ): Promise<BulkEnrollmentResult> {
+    return this.enrollmentsService.bulkCreate(actor, courseId, input);
   }
 
   @Post()

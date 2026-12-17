@@ -9,9 +9,12 @@
   ExamSchedule,
   ExamScheduleList,
   RegistrarCourseCreateInput,
-  RegistrarCourseSubject,
   RegistrarCourseSubjectList,
-  RegistrarIntakeCreateInput,
+  RegistrarOfferingCreateInput,
+  RegistrarPromotionalCourse,
+  RegistrarPromotionalCourseList,
+  RegistrarPromotionalSubject,
+  RegistrarPromotionalSubjectList,
   RegistrarStudentCreateInput,
   RegistrarStudentListQuery,
   RegistrarSummary,
@@ -146,287 +149,56 @@ export class RegistrarService {
     };
   }
 
+  async listPromotionalCourses(): Promise<RegistrarPromotionalCourseList> {
+    const courses = await this.prisma.promotionalCourse.findMany({
+      include: {
+        _count: {
+          select: {
+            subjects: true,
+            courses: true,
+          },
+        },
+      },
+      orderBy: { code: "asc" },
+    });
+
+    return {
+      items: courses.map((course) => this.toPromotionalCourse(course)),
+    };
+  }
+
   async createPromotionalCourse(
     actor: AuthUser,
     input: RegistrarCourseCreateInput,
-  ): Promise<Course> {
-    let instructorId: string | null = null;
-    if (input.instructorId) {
-      const instructor = await this.prisma.user.findFirst({
-        where: {
-          id: input.instructorId,
-          isActive: true,
-          accountStatus: "ACTIVE",
-          OR: [{ systemRole: "INSTRUCTOR" }, { userRoles: { some: { role: "INSTRUCTOR" } } }],
-        },
-        select: { id: true },
-      });
-      if (!instructor) {
-        throw new BadRequestException("Select an active instructor as the course lead.");
-      }
-      instructorId = instructor.id;
-    }
-
+  ): Promise<RegistrarPromotionalCourse> {
     try {
-      return await this.prisma.$transaction(async (transaction) => {
-        const trainingPeriod = await transaction.term.create({
-          data: {
-            name: input.trainingPeriod.name,
-            startsAt: new Date(input.trainingPeriod.startsAt),
-            endsAt: new Date(input.trainingPeriod.endsAt),
-          },
-        });
-        const promotionalCourse = await (transaction as any).promotionalCourse.create({
+      const course = await this.prisma.$transaction(async (transaction) => {
+        const created = await transaction.promotionalCourse.create({
           data: {
             code: input.code,
             title: input.title,
             description: input.description ?? null,
           },
-          select: { id: true },
-        });
-        const intake = await (transaction as any).courseIntake.create({
-          data: {
-            promotionalCourseId: promotionalCourse.id,
-            termId: trainingPeriod.id,
-            name: input.trainingPeriod.name,
-            startsAt: new Date(input.trainingPeriod.startsAt),
-            endsAt: new Date(input.trainingPeriod.endsAt),
-            instructorId,
-          },
-          select: { id: true },
-        });
-        const course = await transaction.course.create({
-          data: {
-            termId: trainingPeriod.id,
-            code: input.code,
-            title: input.title,
-            description: input.description ?? null,
-            isPromotional: true,
-            instructorId,
-            promotionalCourseId: promotionalCourse.id,
-            intakeId: intake.id,
-          } as any,
-          include: courseInclude(actor.id),
-        });
-
-        await writeAuditEvent(transaction, actor.id, "term.created", "Term", trainingPeriod.id, {
-          name: trainingPeriod.name,
-          startsAt: trainingPeriod.startsAt.toISOString(),
-          endsAt: trainingPeriod.endsAt.toISOString(),
-        });
-        await writeAuditEvent(transaction, actor.id, "course.created", "Course", course.id, {
-          termId: course.termId,
-          code: course.code,
-          title: course.title,
-          instructorId: course.instructorId,
-          promotionalCourseId: promotionalCourse.id,
-          intakeId: intake.id,
-        });
-
-        return toCourse(course, actor);
-      });
-    } catch (error) {
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
-        throw new ConflictException(
-          "A promotional course with that code or training-period name already exists.",
-        );
-      }
-      throw error;
-    }
-  }
-
-  async createCourseIntake(
-    actor: AuthUser,
-    sourceCourseId: string,
-    input: RegistrarIntakeCreateInput,
-  ): Promise<Course> {
-    let instructorId: string | null = null;
-    if (input.instructorId) {
-      const instructor = await this.prisma.user.findFirst({
-        where: {
-          id: input.instructorId,
-          isActive: true,
-          accountStatus: "ACTIVE",
-          OR: [{ systemRole: "INSTRUCTOR" }, { userRoles: { some: { role: "INSTRUCTOR" } } }],
-        },
-        select: { id: true },
-      });
-      if (!instructor) {
-        throw new BadRequestException("Select an active instructor as the intake lead.");
-      }
-      instructorId = instructor.id;
-    }
-
-    const source = await this.prisma.course.findUnique({
-      where: { id: sourceCourseId },
-      select: {
-        id: true,
-        code: true,
-        title: true,
-        description: true,
-        archivedAt: true,
-        promotionalCourseId: true,
-      },
-    });
-    if (!source) {
-      throw new NotFoundException("Promotional course not found.");
-    }
-    if (source.archivedAt) {
-      throw new BadRequestException("Archived courses cannot be used to create a new intake.");
-    }
-
-    try {
-      return await this.prisma.$transaction(async (transaction) => {
-        let promotionalCourse = source.promotionalCourseId
-          ? await transaction.promotionalCourse.findUnique({
-              where: { id: source.promotionalCourseId },
-              select: { id: true, code: true, archivedAt: true },
-            })
-          : null;
-
-        if (!promotionalCourse) {
-          promotionalCourse =
-            (await transaction.promotionalCourse.findUnique({
-              where: { code: source.code },
-              select: { id: true, code: true, archivedAt: true },
-            })) ??
-            (await transaction.promotionalCourse.create({
-              data: {
-                code: source.code,
-                title: source.title,
-                description: source.description ?? null,
+          include: {
+            _count: {
+              select: {
+                subjects: true,
+                courses: true,
               },
-              select: { id: true, code: true, archivedAt: true },
-            }));
-
-          await transaction.course.update({
-            where: { id: source.id },
-            data: { promotionalCourseId: promotionalCourse.id },
-          });
-        }
-
-        if (promotionalCourse.archivedAt) {
-          throw new BadRequestException("Archived promotional courses cannot receive new intakes.");
-        }
-
-        const startsAt = new Date(input.trainingPeriod.startsAt);
-        const endsAt = new Date(input.trainingPeriod.endsAt);
-        const trainingPeriod = await transaction.term.create({
-          data: {
-            name: input.trainingPeriod.name,
-            startsAt,
-            endsAt,
-          },
-        });
-        const code =
-          input.code ?? (await this.nextIntakeCourseCode(transaction, promotionalCourse.code));
-
-        const intake = await transaction.courseIntake.create({
-          data: {
-            promotionalCourseId: promotionalCourse.id,
-            termId: trainingPeriod.id,
-            name: input.trainingPeriod.name,
-            startsAt,
-            endsAt,
-            instructorId,
-          },
-        });
-        const course = await transaction.course.create({
-          data: {
-            termId: trainingPeriod.id,
-            code,
-            title: source.title,
-            description: source.description ?? null,
-            isPromotional: true,
-            instructorId,
-            promotionalCourseId: promotionalCourse.id,
-            intakeId: intake.id,
-          },
-          include: courseInclude(actor.id),
-        });
-
-        const sourceModules = await transaction.module.findMany({
-          where: { courseId: source.id },
-          orderBy: { position: "asc" },
-          select: { title: true, position: true, subjectId: true },
-        });
-        for (const sourceModule of sourceModules) {
-          let subjectId = sourceModule.subjectId;
-          if (!subjectId) {
-            const existingSubject = await transaction.subject.findFirst({
-              where: { promotionalCourseId: promotionalCourse.id, title: sourceModule.title },
-              orderBy: { position: "asc" },
-              select: { id: true },
-            });
-            subjectId =
-              existingSubject?.id ??
-              (
-                await transaction.subject.create({
-                  data: {
-                    promotionalCourseId: promotionalCourse.id,
-                    title: sourceModule.title,
-                    position:
-                      ((
-                        await transaction.subject.aggregate({
-                          where: { promotionalCourseId: promotionalCourse.id },
-                          _max: { position: true },
-                        })
-                      )._max.position ?? -1) + 1,
-                  },
-                  select: { id: true },
-                })
-              ).id;
-          }
-
-          const intakeSubject = await transaction.intakeSubject.create({
-            data: {
-              intakeId: intake.id,
-              subjectId,
-              position: sourceModule.position,
             },
-            select: { id: true },
-          });
-          await transaction.module.create({
-            data: {
-              courseId: course.id,
-              title: sourceModule.title,
-              position: sourceModule.position,
-              subjectId,
-              intakeSubjectId: intakeSubject.id,
-            },
-          });
-        }
-
-        await writeAuditEvent(transaction, actor.id, "term.created", "Term", trainingPeriod.id, {
-          name: trainingPeriod.name,
-          startsAt: trainingPeriod.startsAt.toISOString(),
-          endsAt: trainingPeriod.endsAt.toISOString(),
+          },
         });
         await writeAuditEvent(
           transaction,
           actor.id,
-          "registrar.course_intake_created",
-          "CourseIntake",
-          intake.id,
-          {
-            sourceCourseId: source.id,
-            courseId: course.id,
-            promotionalCourseId: promotionalCourse.id,
-            code: course.code,
-            title: course.title,
-            instructorId,
-            startsAt: intake.startsAt.toISOString(),
-            endsAt: intake.endsAt.toISOString(),
-          },
+          "registrar.promotional_course_created",
+          "PromotionalCourse",
+          created.id,
+          { code: created.code, title: created.title },
         );
-
-        return toCourse(course, actor);
+        return created;
       });
+      return this.toPromotionalCourse(course);
     } catch (error) {
       if (
         typeof error === "object" &&
@@ -434,116 +206,63 @@ export class RegistrarService {
         "code" in error &&
         error.code === "P2002"
       ) {
-        throw new ConflictException(
-          "An intake with that period name or course code already exists.",
-        );
+        throw new ConflictException("A promotional course with that code already exists.");
       }
       throw error;
     }
   }
 
-  private async nextIntakeCourseCode(
-    transaction: Prisma.TransactionClient,
-    promotionalCode: string,
-  ): Promise<string> {
-    const base = `${promotionalCode}-${new Date().getUTCFullYear()}`.toUpperCase().slice(0, 20);
-    let candidate = base;
-    let counter = 2;
-
-    while (
-      await transaction.course.findUnique({
-        where: { code: candidate },
-        select: { id: true },
-      })
-    ) {
-      const suffix = `-${counter++}`;
-      candidate = `${base.slice(0, Math.max(1, 20 - suffix.length))}${suffix}`;
-      if (counter > 999) {
-        throw new ConflictException("Could not generate a unique intake code. Provide a code.");
-      }
-    }
-
-    return candidate;
+  async listPromotionalSubjects(
+    promotionalCourseId: string,
+  ): Promise<RegistrarPromotionalSubjectList> {
+    await this.findPromotionalCourse(promotionalCourseId);
+    const subjects = await this.prisma.subject.findMany({
+      where: { promotionalCourseId },
+      select: { id: true, title: true, position: true },
+      orderBy: { position: "asc" },
+    });
+    return { items: subjects };
   }
 
-  async createCourseSubject(
+  async createPromotionalSubject(
     actor: AuthUser,
-    courseId: string,
+    promotionalCourseId: string,
     input: CreateModuleInput,
-  ): Promise<RegistrarCourseSubject> {
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      select: { id: true, code: true, archivedAt: true, promotionalCourseId: true, intakeId: true },
-    });
-    if (!course) {
-      throw new NotFoundException("Course not found.");
-    }
+  ): Promise<RegistrarPromotionalSubject> {
+    const course = await this.findPromotionalCourse(promotionalCourseId);
     if (course.archivedAt) {
-      throw new BadRequestException("Archived courses cannot be changed.");
+      throw new BadRequestException("Archived promotional courses cannot be changed.");
     }
 
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        const last = await transaction.module.findFirst({
-          where: { courseId },
+        const last = await transaction.subject.findFirst({
+          where: { promotionalCourseId },
           orderBy: { position: "desc" },
           select: { position: true },
         });
-        const position = (last?.position ?? -1) + 1;
-        const subjectDef = course.promotionalCourseId
-          ? await (transaction as any).subject.create({
-              data: {
-                promotionalCourseId: course.promotionalCourseId,
-                title: input.title,
-                position,
-              },
-              select: { id: true },
-            })
-          : null;
-        const intakeSubject =
-          course.intakeId && subjectDef
-            ? await (transaction as any).intakeSubject.create({
-                data: { intakeId: course.intakeId, subjectId: subjectDef.id, position },
-                select: { id: true },
-              })
-            : null;
-        const subject = await transaction.module.create({
+        const subject = await transaction.subject.create({
           data: {
-            courseId,
+            promotionalCourseId,
             title: input.title,
-            position,
-            subjectId: subjectDef?.id ?? null,
-            intakeSubjectId: intakeSubject?.id ?? null,
-          } as any,
-          select: {
-            id: true,
-            courseId: true,
-            title: true,
-            position: true,
-            createdAt: true,
-            updatedAt: true,
+            position: (last?.position ?? -1) + 1,
           },
+          select: { id: true, title: true, position: true },
         });
         await writeAuditEvent(
           transaction,
-          actor,
-          "registrar.course_subject_created",
-          "Module",
+          actor.id,
+          "registrar.promotional_subject_created",
+          "Subject",
           subject.id,
           {
-            courseId,
+            promotionalCourseId,
             courseCode: course.code,
             title: subject.title,
             position: subject.position,
-            subjectId: subjectDef?.id ?? null,
-            intakeSubjectId: intakeSubject?.id ?? null,
           },
         );
-        return {
-          ...subject,
-          createdAt: subject.createdAt.toISOString(),
-          updatedAt: subject.updatedAt.toISOString(),
-        };
+        return subject;
       });
     } catch (error) {
       if (
@@ -553,6 +272,112 @@ export class RegistrarService {
         error.code === "P2002"
       ) {
         throw new ConflictException("The course structure changed. Refresh and retry.");
+      }
+      throw error;
+    }
+  }
+
+  async createCourseOffering(
+    actor: AuthUser,
+    promotionalCourseId: string,
+    input: RegistrarOfferingCreateInput,
+  ): Promise<Course> {
+    const promotionalCourse = await this.findPromotionalCourse(promotionalCourseId);
+    if (promotionalCourse.archivedAt) {
+      throw new BadRequestException("Archived promotional courses cannot receive new offerings.");
+    }
+
+    const instructorId = await this.resolveOfferingInstructor(input.instructorId);
+    const startsAt = new Date(input.trainingPeriod.startsAt);
+    const endsAt = new Date(input.trainingPeriod.endsAt);
+    const offeringYear = startsAt.getUTCFullYear();
+    const sectionNames = input.sections.map((section) => section.name.trim().toLowerCase());
+    if (new Set(sectionNames).size !== sectionNames.length) {
+      throw new BadRequestException("Section names must be unique within an offering.");
+    }
+
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const last = await transaction.course.aggregate({
+          where: { promotionalCourseId, offeringYear },
+          _max: { offeringNumber: true },
+        });
+        const offeringNumber = (last._max.offeringNumber ?? 0) + 1;
+        const code = `${promotionalCourse.code} ${offeringNumber}/${String(offeringYear % 100).padStart(2, "0")}`;
+        const term = await transaction.term.create({
+          data: { name: code, startsAt, endsAt },
+        });
+        const course = await transaction.course.create({
+          data: {
+            termId: term.id,
+            code,
+            title: promotionalCourse.title,
+            description: promotionalCourse.description ?? null,
+            isPromotional: true,
+            instructorId,
+            promotionalCourseId,
+            offeringYear,
+            offeringNumber,
+          },
+          include: courseInclude(actor.id),
+        });
+
+        const subjects = await transaction.subject.findMany({
+          where: { promotionalCourseId },
+          orderBy: { position: "asc" },
+          select: { id: true, title: true, position: true },
+        });
+        if (subjects.length > 0) {
+          await transaction.module.createMany({
+            data: subjects.map((subject) => ({
+              courseId: course.id,
+              title: subject.title,
+              position: subject.position,
+              subjectId: subject.id,
+            })),
+          });
+        }
+        if (input.sections.length > 0) {
+          await transaction.section.createMany({
+            data: input.sections.map((section) => ({
+              courseId: course.id,
+              name: section.name.trim(),
+              capacity: section.capacity ?? null,
+            })),
+          });
+        }
+
+        await writeAuditEvent(transaction, actor.id, "term.created", "Term", term.id, {
+          name: term.name,
+          startsAt: term.startsAt.toISOString(),
+          endsAt: term.endsAt.toISOString(),
+        });
+        await writeAuditEvent(
+          transaction,
+          actor.id,
+          "registrar.course_offering_created",
+          "Course",
+          course.id,
+          {
+            promotionalCourseId,
+            code: course.code,
+            offeringYear,
+            offeringNumber,
+            instructorId,
+            sections: input.sections.length,
+          },
+        );
+
+        return toCourse(course, actor);
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new ConflictException("A course offering with that code already exists.");
       }
       throw error;
     }
@@ -747,25 +572,6 @@ export class RegistrarService {
         });
       }
 
-      const moduleRow = await (transaction as any).module.findUnique({
-        where: { id: moduleId },
-        select: { intakeSubjectId: true, course: { select: { intakeId: true } } },
-      });
-      if (moduleRow?.intakeSubjectId) {
-        await (transaction as any).intakeSubjectInstructor.deleteMany({
-          where: { intakeSubjectId: moduleRow.intakeSubjectId },
-        });
-        if (input.instructorIds.length > 0) {
-          await (transaction as any).intakeSubjectInstructor.createMany({
-            data: input.instructorIds.map((instructorId) => ({
-              intakeSubjectId: moduleRow.intakeSubjectId,
-              instructorId,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      }
-
       for (const instructorId of input.instructorIds) {
         const existingEnrollment = await transaction.enrollment.findUnique({
           where: { courseId_userId: { courseId, userId: instructorId } },
@@ -781,25 +587,6 @@ export class RegistrarService {
             data: { status: "ACTIVE" },
           });
         }
-        const intakeId = moduleRow?.course?.intakeId;
-        if (intakeId) {
-          const existingIntake = await (transaction as any).intakeEnrollment
-            .findUnique({
-              where: { intakeId_userId: { intakeId, userId: instructorId } },
-              select: { role: true },
-            })
-            .catch(() => null);
-          if (!existingIntake) {
-            await (transaction as any).intakeEnrollment.create({
-              data: { intakeId, userId: instructorId, role: "INSTRUCTOR", status: "ACTIVE" },
-            });
-          } else if (existingIntake.role === "INSTRUCTOR") {
-            await (transaction as any).intakeEnrollment.update({
-              where: { intakeId_userId: { intakeId, userId: instructorId } },
-              data: { status: "ACTIVE" },
-            });
-          }
-        }
       }
 
       const stillAssigned = await transaction.moduleInstructor.findMany({
@@ -813,15 +600,6 @@ export class RegistrarService {
           where: { courseId, userId: { in: removed }, role: "INSTRUCTOR" },
           data: { status: "INACTIVE" },
         });
-        const intakeId = moduleRow?.course?.intakeId;
-        if (intakeId) {
-          await (transaction as any).intakeEnrollment
-            .updateMany({
-              where: { intakeId, userId: { in: removed }, role: "INSTRUCTOR" },
-              data: { status: "INACTIVE" },
-            })
-            .catch(() => undefined);
-        }
       }
 
       const lead = await transaction.course.findUnique({
@@ -841,7 +619,7 @@ export class RegistrarService {
         "registrar.module_instructors_replaced",
         "Module",
         moduleId,
-        { courseId, before, after, intakeSubjectId: moduleRow?.intakeSubjectId ?? null },
+        { courseId, before, after },
       );
     });
 
@@ -1109,6 +887,65 @@ export class RegistrarService {
       throw new NotFoundException("Exam schedule not found.");
     }
     return updated;
+  }
+
+  private async findPromotionalCourse(promotionalCourseId: string) {
+    const course = await this.prisma.promotionalCourse.findUnique({
+      where: { id: promotionalCourseId },
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        description: true,
+        archivedAt: true,
+      },
+    });
+    if (!course) {
+      throw new NotFoundException("Promotional course not found.");
+    }
+    return course;
+  }
+
+  private async resolveOfferingInstructor(instructorId?: string): Promise<string | null> {
+    if (!instructorId) {
+      return null;
+    }
+    const instructor = await this.prisma.user.findFirst({
+      where: {
+        id: instructorId,
+        isActive: true,
+        accountStatus: "ACTIVE",
+        OR: [{ systemRole: "INSTRUCTOR" }, { userRoles: { some: { role: "INSTRUCTOR" } } }],
+      },
+      select: { id: true },
+    });
+    if (!instructor) {
+      throw new BadRequestException("Select an active instructor as the course lead.");
+    }
+    return instructor.id;
+  }
+
+  private toPromotionalCourse(course: {
+    id: string;
+    code: string;
+    title: string;
+    description: string | null;
+    archivedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    _count: { subjects: number; courses: number };
+  }): RegistrarPromotionalCourse {
+    return {
+      id: course.id,
+      code: course.code,
+      title: course.title,
+      description: course.description ?? null,
+      archivedAt: course.archivedAt ? course.archivedAt.toISOString() : null,
+      subjectCount: course._count.subjects,
+      offeringCount: course._count.courses,
+      createdAt: course.createdAt.toISOString(),
+      updatedAt: course.updatedAt.toISOString(),
+    };
   }
 
   private async findCourse(courseId: string) {

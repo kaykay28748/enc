@@ -162,6 +162,8 @@ describe("EnrollmentsService", () => {
               OR: [
                 { displayName: { contains: "student", mode: "insensitive" } },
                 { email: { contains: "student", mode: "insensitive" } },
+                { serviceNumber: { contains: "student", mode: "insensitive" } },
+                { rank: { contains: "student", mode: "insensitive" } },
               ],
             },
           ],

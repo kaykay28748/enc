@@ -18,6 +18,7 @@ export function toSection(section: SectionWithRelations): Section {
     id: section.id,
     courseId: section.courseId,
     name: section.name,
+    capacity: section.capacity ?? null,
     enrollmentCount: section._count.enrollments,
     createdAt: section.createdAt.toISOString(),
     updatedAt: section.updatedAt.toISOString(),

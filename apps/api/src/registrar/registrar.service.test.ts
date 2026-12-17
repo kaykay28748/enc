@@ -25,10 +25,18 @@ const registrar: AuthUser = {
 
 function makeService() {
   const transaction = {
-    user: { create: vi.fn() },
+    user: { create: vi.fn(), findFirst: vi.fn() },
     term: { create: vi.fn() },
-    course: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn().mockResolvedValue({ instructorId: null }) },
-    module: { findFirst: vi.fn(), create: vi.fn() },
+    promotionalCourse: { create: vi.fn() },
+    subject: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+    course: {
+      create: vi.fn(),
+      update: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue({ instructorId: null }),
+      aggregate: vi.fn().mockResolvedValue({ _max: { offeringNumber: null } }),
+    },
+    module: { findFirst: vi.fn(), create: vi.fn(), createMany: vi.fn() },
+    section: { createMany: vi.fn() },
     moduleInstructor: {
       findMany: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -50,6 +58,8 @@ function makeService() {
   };
   const prisma = {
     module: { findMany: vi.fn(), findFirst: vi.fn() },
+    promotionalCourse: { findMany: vi.fn(), findUnique: vi.fn() },
+    subject: { findMany: vi.fn(), findFirst: vi.fn() },
     user: { findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     course: { findUnique: vi.fn(), findMany: vi.fn() },
     assessment: { findMany: vi.fn(), findUnique: vi.fn() },
@@ -152,84 +162,110 @@ describe("RegistrarService", () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it("creates a promotional course and its training period atomically", async () => {
+  it("creates a promotional course catalog entry and audits it", async () => {
     const { service, transaction } = makeService();
+    transaction.promotionalCourse.create.mockResolvedValue({
+      id: courseId,
+      code: "POPC",
+      title: "Pre-Officers' Course",
+      description: null,
+      archivedAt: null,
+      createdAt: new Date("2026-08-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+      _count: { subjects: 0, courses: 0 },
+    });
+
+    const result = await service.createPromotionalCourse(registrar, {
+      code: "POPC",
+      title: "Pre-Officers' Course",
+    });
+
+    expect(result).toMatchObject({ id: courseId, code: "POPC", subjectCount: 0 });
+    expect(transaction.promotionalCourse.create).toHaveBeenCalledOnce();
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "registrar.promotional_course_created" }),
+    });
+  });
+
+  it("creates a dated offering with catalog subjects and sections", async () => {
+    const { service, prisma, transaction } = makeService();
+    prisma.promotionalCourse.findUnique.mockResolvedValue({
+      id: courseId,
+      code: "POPC",
+      title: "Pre-Officers' Course",
+      description: null,
+      archivedAt: null,
+    });
+    prisma.user.findFirst.mockResolvedValue({ id: instructorId });
     transaction.term.create.mockResolvedValue({
       id: termId,
-      name: "Batch 2",
+      name: "POPC 1/26",
       startsAt: new Date("2026-09-01T00:00:00.000Z"),
       endsAt: new Date("2026-12-01T00:00:00.000Z"),
     });
+    transaction.subject.findMany.mockResolvedValue([
+      { id: moduleId, title: "Command and Staff", position: 0 },
+    ]);
     transaction.course.create.mockResolvedValue({
       id: courseId,
       termId,
-      code: "LSPC",
-      title: "Leadership and Staff Planning",
+      code: "POPC 1/26",
+      title: "Pre-Officers' Course",
       description: null,
       isPromotional: true,
-      instructorId: null,
+      instructorId,
+      promotionalCourseId: courseId,
+      offeringYear: 2026,
+      offeringNumber: 1,
       archivedAt: null,
       createdAt: new Date("2026-08-01T00:00:00.000Z"),
       updatedAt: new Date("2026-08-01T00:00:00.000Z"),
       term: {
         id: termId,
-        name: "Batch 2",
+        name: "POPC 1/26",
         startsAt: new Date("2026-09-01T00:00:00.000Z"),
         endsAt: new Date("2026-12-01T00:00:00.000Z"),
-        archivedAt: null,
       },
       instructor: null,
       sections: [],
       enrollments: [],
       modules: [],
-      _count: { enrollments: 0 },
-      currentUserRole: null,
-      currentUserEnrollmentStatus: null,
+      _count: { enrollments: 0, sections: 1 },
     });
 
-    const result = await service.createPromotionalCourse(registrar, {
-      code: "LSPC",
-      title: "Leadership and Staff Planning",
+    const result = await service.createCourseOffering(registrar, courseId, {
       trainingPeriod: {
-        name: "Batch 2",
         startsAt: "2026-09-01T00:00:00.000Z",
         endsAt: "2026-12-01T00:00:00.000Z",
       },
+      instructorId,
+      sections: [{ name: "Alpha", capacity: 12 }],
     });
 
-    expect(result).toMatchObject({ id: courseId, code: "LSPC" });
-    expect(transaction.term.create).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ code: "POPC 1/26", offeringYear: 2026, offeringNumber: 1 });
     expect(transaction.course.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ isPromotional: true, instructorId: null }),
+      data: expect.objectContaining({
+        code: "POPC 1/26",
+        offeringYear: 2026,
+        offeringNumber: 1,
+      }),
       include: expect.anything(),
     });
-    expect(transaction.auditEvent.create).toHaveBeenCalledTimes(2);
-  });
-
-  it("adds a course subject at the next position and audits it", async () => {
-    const { service, prisma, transaction } = makeService();
-    prisma.course.findUnique.mockResolvedValue({ id: courseId, code: "LSPC", archivedAt: null });
-    transaction.module.findFirst.mockResolvedValue({ position: 1 });
-    transaction.module.create.mockResolvedValue({
-      id: moduleId,
-      courseId,
-      title: "Command and Staff",
-      position: 2,
-      createdAt: new Date("2026-08-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+    expect(transaction.module.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          courseId,
+          title: "Command and Staff",
+          position: 0,
+          subjectId: moduleId,
+        },
+      ],
     });
-
-    const result = await service.createCourseSubject(registrar, courseId, {
-      title: "Command and Staff",
-    });
-
-    expect(result).toMatchObject({ id: moduleId, position: 2 });
-    expect(transaction.module.create).toHaveBeenCalledWith({
-      data: { courseId, title: "Command and Staff", position: 2 },
-      select: expect.anything(),
+    expect(transaction.section.createMany).toHaveBeenCalledWith({
+      data: [{ courseId, name: "Alpha", capacity: 12 }],
     });
     expect(transaction.auditEvent.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: "registrar.course_subject_created" }),
+      data: expect.objectContaining({ action: "registrar.course_offering_created" }),
     });
   });
 

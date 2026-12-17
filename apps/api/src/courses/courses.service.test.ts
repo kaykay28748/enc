@@ -112,6 +112,7 @@ function courseRecord(overrides: Record<string, unknown> = {}) {
     },
     enrollments: [],
     modules: [],
+    sections: [],
     ...overrides,
   };
 }

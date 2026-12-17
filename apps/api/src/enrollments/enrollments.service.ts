@@ -1,5 +1,7 @@
 import type {
   AuthUser,
+  BulkEnrollmentCreateInput,
+  BulkEnrollmentResult,
   CourseRole,
   CreateEnrollmentInput,
   Enrollment,
@@ -125,6 +127,8 @@ export class EnrollmentsService {
           OR: [
             { displayName: { contains: query.q, mode: "insensitive" } },
             { email: { contains: query.q, mode: "insensitive" } },
+            { serviceNumber: { contains: query.q, mode: "insensitive" } },
+            { rank: { contains: query.q, mode: "insensitive" } },
           ],
         },
       ];
@@ -136,10 +140,12 @@ export class EnrollmentsService {
         id: true,
         displayName: true,
         email: true,
+        serviceNumber: true,
+        rank: true,
         systemRole: true,
       },
-      orderBy: [{ systemRole: "asc" }, { displayName: "asc" }],
-      take: 20,
+      orderBy: [{ serviceNumber: "asc" }, { displayName: "asc" }],
+      take: 100,
     });
 
     return { items: users };
@@ -183,23 +189,6 @@ export class EnrollmentsService {
           },
           include: enrollmentInclude,
         });
-        const intake = await (transaction as any).course.findUnique({
-          where: { id: courseId },
-          select: { intakeId: true },
-        });
-        if (intake?.intakeId) {
-          await (transaction as any).intakeEnrollment.upsert({
-            where: { intakeId_userId: { intakeId: intake.intakeId, userId: input.userId } },
-            create: {
-              intakeId: intake.intakeId,
-              userId: input.userId,
-              role: input.role,
-              status: "ACTIVE",
-            },
-            update: { role: input.role, status: "ACTIVE" },
-          });
-        }
-
         await writeAuditEvent(
           transaction,
           actor.id,
@@ -212,12 +201,115 @@ export class EnrollmentsService {
             userId: enrollment.userId,
             role: enrollment.role,
             sectionId: enrollment.sectionId,
-            intakeId: intake?.intakeId ?? null,
           },
         );
 
         return toEnrollment(enrollment);
       });
+    } catch (error) {
+      this.rethrowDuplicateEnrollment(error);
+      throw error;
+    }
+  }
+
+  async bulkCreate(
+    actor: AuthUser,
+    courseId: string,
+    input: BulkEnrollmentCreateInput,
+  ): Promise<BulkEnrollmentResult> {
+    const course = await this.courseAccess.assertCanManageEnrollments(actor, courseId);
+    const userIds = [...new Set(input.items.map((item) => item.userId))];
+    const [users, sections, existing] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: {
+          id: true,
+          displayName: true,
+          isActive: true,
+          accountStatus: true,
+          systemRole: true,
+        },
+      }),
+      this.prisma.section.findMany({
+        where: { id: { in: input.items.flatMap((item) => (item.sectionId ? [item.sectionId] : [])) } },
+        select: { id: true, name: true, capacity: true },
+      }),
+      this.prisma.enrollment.findMany({
+        where: { courseId, userId: { in: userIds } },
+        select: { userId: true },
+      }),
+    ]);
+
+    const userMap = new Map(users.map((user) => [user.id, user]));
+    const sectionMap = new Map(sections.map((section) => [section.id, section]));
+    const existingIds = new Set(existing.map((enrollment) => enrollment.userId));
+    const seenIds = new Set<string>();
+    const pending: BulkEnrollmentCreateInput["items"] = [];
+
+    for (const item of input.items) {
+      const user = userMap.get(item.userId);
+      if (!user) throw new BadRequestException("Every selected candidate must exist.");
+      if (!user.isActive && !(user.accountStatus === "PENDING" && item.role === "STUDENT")) {
+        throw new BadRequestException("Every selected candidate must be active.");
+      }
+      this.assertRoleAllowed(item.role, user.systemRole);
+      if (item.sectionId && !sectionMap.has(item.sectionId)) {
+        throw new BadRequestException("Select a section from this course.");
+      }
+      if (existingIds.has(item.userId) || seenIds.has(item.userId)) continue;
+      seenIds.add(item.userId);
+      pending.push(item);
+    }
+
+    const activeCounts = new Map<string, number>();
+    for (const sectionId of new Set(pending.flatMap((item) => (item.sectionId ? [item.sectionId] : [])))) {
+      activeCounts.set(
+        sectionId,
+        await this.prisma.enrollment.count({ where: { courseId, sectionId, status: "ACTIVE" } }),
+      );
+    }
+    for (const item of pending) {
+      if (!item.sectionId) continue;
+      const section = sectionMap.get(item.sectionId);
+      if (!section?.capacity) continue;
+      if ((activeCounts.get(item.sectionId) ?? 0) >= section.capacity) {
+        throw new BadRequestException(`${section.name} is at capacity.`);
+      }
+      activeCounts.set(item.sectionId, (activeCounts.get(item.sectionId) ?? 0) + 1);
+    }
+
+    try {
+      const created = await this.prisma.$transaction(async (transaction) => {
+        const enrollments: BulkEnrollmentCreateInput["items"] = [];
+        const createdEnrollments = [];
+        for (const item of pending) {
+          const enrollment = await transaction.enrollment.create({
+            data: {
+              courseId,
+              userId: item.userId,
+              sectionId: item.sectionId ?? null,
+              role: item.role,
+            },
+            include: enrollmentInclude,
+          });
+          createdEnrollments.push(toEnrollment(enrollment));
+          enrollments.push(item);
+        }
+        await writeAuditEvent(transaction, actor.id, "enrollment.bulk_created", "Course", courseId, {
+          courseCode: course.code,
+          requested: input.items.length,
+          created: createdEnrollments.length,
+          skipped: input.items.length - createdEnrollments.length,
+          enrollments,
+        });
+        return createdEnrollments;
+      });
+
+      return {
+        created: created.length,
+        skipped: input.items.length - created.length,
+        enrollments: created,
+      };
     } catch (error) {
       this.rethrowDuplicateEnrollment(error);
       throw error;
@@ -246,23 +338,6 @@ export class EnrollmentsService {
         },
         include: enrollmentInclude,
       });
-      const intake = await (transaction as any).course.findUnique({
-        where: { id: courseId },
-        select: { intakeId: true },
-      });
-      if (intake?.intakeId) {
-        await (transaction as any).intakeEnrollment.upsert({
-          where: { intakeId_userId: { intakeId: intake.intakeId, userId: enrollment.userId } },
-          create: {
-            intakeId: intake.intakeId,
-            userId: enrollment.userId,
-            role: input.role,
-            status: input.status,
-          },
-          update: { role: input.role, status: input.status },
-        });
-      }
-
       await writeAuditEvent(
         transaction,
         actor.id,
@@ -273,7 +348,6 @@ export class EnrollmentsService {
           courseId,
           courseCode: course.code,
           userId: enrollment.userId,
-          intakeId: intake?.intakeId ?? null,
           before: {
             role: existing.role,
             status: existing.status,

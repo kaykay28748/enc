@@ -106,7 +106,7 @@ const registrarNavigation = [
     label: "Registrar Dashboard",
     to: "/registrar",
     icon: LayoutDashboard,
-    permission: "intake:read" as const,
+    permission: "course:structure_read" as const,
   },
   {
     label: "Student Registration",

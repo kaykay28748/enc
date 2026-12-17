@@ -42,9 +42,6 @@ export const permissionSchema = z.enum([
   "cohort:manage",
   "candidate:register",
   "term:create",
-  "intake:read",
-  "intake:create",
-  "intake:update",
   "course:structure_manage",
   "enrollment:manage",
   "course:structure_read",
@@ -125,9 +122,6 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
   ACADEMIC_REGISTRAR: [
     "candidate:register",
     "term:create",
-    "intake:read",
-    "intake:create",
-    "intake:update",
     "course:structure_manage",
     "enrollment:manage",
     "course:structure_read",
@@ -555,22 +549,42 @@ export const courseInputSchema = z.object({
 
 export const createCourseSchema = courseInputSchema;
 export const updateCourseSchema = courseInputSchema;
-export const registrarCourseCreateSchema = courseInputSchema.omit({ termId: true }).extend({
-  instructorId: z.string().uuid().optional(),
-  trainingPeriod: termInputSchema,
-});
-
-export const registrarIntakeCreateSchema = z.object({
+export const registrarCourseCreateSchema = z.object({
   code: z
     .string()
     .trim()
     .min(2)
     .max(20)
-    .regex(/^[A-Za-z0-9-]+$/, "Use letters, numbers, and hyphens only.")
-    .transform((value) => value.toUpperCase())
-    .optional(),
-  instructorId: z.string().uuid().optional(),
-  trainingPeriod: termInputSchema,
+    .regex(/^[A-Za-z0-9]+$/, "Use letters and numbers only.")
+    .transform((value) => value.toUpperCase()),
+  title: z.string().trim().min(1).max(160),
+  description: courseDescriptionSchema,
+});
+
+export const registrarPromotionalCourseSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().nullable(),
+  archivedAt: z.string().datetime().nullable(),
+  subjectCount: z.number().int().nonnegative(),
+  offeringCount: z.number().int().nonnegative(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const registrarPromotionalCourseListSchema = z.object({
+  items: z.array(registrarPromotionalCourseSchema),
+});
+
+export const registrarPromotionalSubjectSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().min(1),
+  position: z.number().int().nonnegative(),
+});
+
+export const registrarPromotionalSubjectListSchema = z.object({
+  items: z.array(registrarPromotionalSubjectSchema),
 });
 
 export const updateCourseDescriptionSchema = z.object({
@@ -581,7 +595,10 @@ export type UpdateCourseDescriptionInput = z.infer<typeof updateCourseDescriptio
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
 export type RegistrarCourseCreateInput = z.infer<typeof registrarCourseCreateSchema>;
-export type RegistrarIntakeCreateInput = z.infer<typeof registrarIntakeCreateSchema>;
+export type RegistrarPromotionalCourse = z.infer<typeof registrarPromotionalCourseSchema>;
+export type RegistrarPromotionalCourseList = z.infer<typeof registrarPromotionalCourseListSchema>;
+export type RegistrarPromotionalSubject = z.infer<typeof registrarPromotionalSubjectSchema>;
+export type RegistrarPromotionalSubjectList = z.infer<typeof registrarPromotionalSubjectListSchema>;
 
 export const courseListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -613,6 +630,53 @@ export const courseInstructorSchema = z.object({
 
 export type CourseInstructor = z.infer<typeof courseInstructorSchema>;
 
+export const sectionInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  capacity: z.number().int().positive().max(1000).nullable().optional(),
+});
+
+export const createSectionSchema = sectionInputSchema;
+export const updateSectionSchema = sectionInputSchema;
+
+export type CreateSectionInput = z.infer<typeof createSectionSchema>;
+export type UpdateSectionInput = z.infer<typeof updateSectionSchema>;
+
+const offeringPeriodSchema = z
+  .object({
+    startsAt: isoDateTimeSchema,
+    endsAt: isoDateTimeSchema,
+  })
+  .refine((value) => new Date(value.endsAt) > new Date(value.startsAt), {
+    message: "End date must be after start date.",
+    path: ["endsAt"],
+  });
+
+export const registrarOfferingCreateSchema = z.object({
+  trainingPeriod: offeringPeriodSchema,
+  instructorId: z.string().uuid().optional(),
+  sections: z.array(sectionInputSchema).max(20).default([]),
+});
+
+export type RegistrarOfferingCreateInput = z.infer<typeof registrarOfferingCreateSchema>;
+
+export const sectionSchema = z.object({
+  id: z.string().uuid(),
+  courseId: z.string().uuid(),
+  name: z.string().min(1),
+  capacity: z.number().int().positive().nullable(),
+  enrollmentCount: z.number().int().nonnegative(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type Section = z.infer<typeof sectionSchema>;
+
+export const sectionListSchema = z.object({
+  items: z.array(sectionSchema),
+});
+
+export type SectionList = z.infer<typeof sectionListSchema>;
+
 export const courseSchema = z.object({
   id: z.string().uuid(),
   termId: z.string().uuid(),
@@ -623,9 +687,11 @@ export const courseSchema = z.object({
   instructorId: z.string().uuid().nullable(),
   archivedAt: z.string().datetime().nullable(),
   promotionalCourseId: z.string().uuid().nullable().optional(),
-  intakeId: z.string().uuid().nullable().optional(),
+  offeringYear: z.number().int().nullable().optional(),
+  offeringNumber: z.number().int().nullable().optional(),
   term: courseTermSchema,
   instructor: courseInstructorSchema.nullable(),
+  sections: z.array(sectionSchema).default([]),
   access: z.object({
     canManageCourse: z.boolean(),
     canViewRoster: z.boolean(),
@@ -659,37 +725,12 @@ export const enrollmentStatusSchema = z.enum(["ACTIVE", "INACTIVE"]);
 
 export type EnrollmentStatus = z.infer<typeof enrollmentStatusSchema>;
 
-export const sectionInputSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-});
-
-export const createSectionSchema = sectionInputSchema;
-export const updateSectionSchema = sectionInputSchema;
-
-export type CreateSectionInput = z.infer<typeof createSectionSchema>;
-export type UpdateSectionInput = z.infer<typeof updateSectionSchema>;
-
-export const sectionSchema = z.object({
-  id: z.string().uuid(),
-  courseId: z.string().uuid(),
-  name: z.string().min(1),
-  enrollmentCount: z.number().int().nonnegative(),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-});
-
-export type Section = z.infer<typeof sectionSchema>;
-
-export const sectionListSchema = z.object({
-  items: z.array(sectionSchema),
-});
-
-export type SectionList = z.infer<typeof sectionListSchema>;
-
 export const enrollmentUserSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string().min(1),
   email: z.string().email(),
+  serviceNumber: z.string().nullable(),
+  rank: z.string().nullable(),
   systemRole: systemRoleSchema,
 });
 
@@ -698,6 +739,7 @@ export type EnrollmentUser = z.infer<typeof enrollmentUserSchema>;
 export const enrollmentSectionSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),
+  capacity: z.number().int().positive().nullable(),
 });
 
 export type EnrollmentSection = z.infer<typeof enrollmentSectionSchema>;
@@ -744,6 +786,29 @@ export const createEnrollmentSchema = z.object({
 
 export type CreateEnrollmentInput = z.infer<typeof createEnrollmentSchema>;
 
+export const bulkEnrollmentCreateSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        userId: z.string().uuid(),
+        sectionId: z.string().uuid().nullable().optional(),
+        role: courseRoleSchema.default("STUDENT"),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+
+export type BulkEnrollmentCreateInput = z.infer<typeof bulkEnrollmentCreateSchema>;
+
+export const bulkEnrollmentResultSchema = z.object({
+  created: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  enrollments: z.array(enrollmentSchema),
+});
+
+export type BulkEnrollmentResult = z.infer<typeof bulkEnrollmentResultSchema>;
+
 export const updateEnrollmentSchema = z.object({
   sectionId: z.string().uuid().nullable(),
   role: courseRoleSchema,
@@ -756,6 +821,8 @@ export const enrollmentCandidateSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string().min(1),
   email: z.string().email(),
+  serviceNumber: z.string().nullable(),
+  rank: z.string().nullable(),
   systemRole: systemRoleSchema,
 });
 

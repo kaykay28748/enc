@@ -1,9 +1,16 @@
-import type { CourseRole, Enrollment, EnrollmentStatus } from "@enc/contracts";
+import type {
+  BulkEnrollmentCreateInput,
+  BulkEnrollmentResult,
+  Course,
+  CourseRole,
+  Enrollment,
+  EnrollmentStatus,
+} from "@enc/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  createEnrollment,
+  bulkCreateEnrollments,
   fetchCourses,
   fetchEnrollmentCandidates,
   fetchEnrollments,
@@ -94,6 +101,7 @@ export function RegistrarEnrollments() {
   }
 
   const data = roster.data;
+  const selectedCourse = courses.data?.items.find((course) => course.id === courseId);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
@@ -194,6 +202,7 @@ export function RegistrarEnrollments() {
             <thead className="bg-navy-50 text-xs text-navy-600">
               <tr>
                 <th className="px-4 py-3">Candidate</th>
+                <th className="px-4 py-3">Section</th>
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -204,8 +213,12 @@ export function RegistrarEnrollments() {
                 <tr key={row.id}>
                   <td className="px-4 py-4">
                     <p className="font-semibold">{row.user.displayName}</p>
-                    <p className="text-xs text-navy-600">{row.user.email}</p>
+                    <p className="text-xs text-navy-600">
+                      {[row.user.rank, row.user.serviceNumber].filter(Boolean).join(" · ")}
+                      {row.user.email ? ` · ${row.user.email}` : ""}
+                    </p>
                   </td>
+                  <td className="px-4 py-4">{row.section?.name ?? "—"}</td>
                   <td className="px-4 py-4">{row.role}</td>
                   <td className="px-4 py-4">
                     <span className="border border-navy-200 px-2 py-1 text-xs font-semibold">
@@ -272,12 +285,16 @@ export function RegistrarEnrollments() {
       ) : null}
       {add && courseId ? (
         <AddCandidatesModal
-          courseId={courseId}
+          course={selectedCourse}
           onClose={() => setAdd(false)}
-          onSaved={async () => {
+          onSaved={async (result) => {
             await qc.invalidateQueries({ queryKey: ["registrar", "roster"] });
+            await qc.invalidateQueries({ queryKey: ["courses"] });
             setAdd(false);
-            setNotice("Candidates added.");
+            setNotice(
+              `${result.created} candidate${result.created === 1 ? "" : "s"} added.` +
+                (result.skipped ? ` ${result.skipped} already enrolled.` : ""),
+            );
           }}
         />
       ) : null}
@@ -286,17 +303,19 @@ export function RegistrarEnrollments() {
 }
 
 function AddCandidatesModal({
-  courseId,
+  course,
   onClose,
   onSaved,
 }: {
-  courseId: string;
+  course: Course | undefined;
   onClose(): void;
-  onSaved(): Promise<void> | void;
+  onSaved(result: BulkEnrollmentResult): Promise<void> | void;
 }) {
+  const courseId = course?.id ?? "";
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [defaultSectionId, setDefaultSectionId] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(q.trim()), 300);
     return () => clearTimeout(timer);
@@ -307,12 +326,31 @@ function AddCandidatesModal({
     enabled: Boolean(courseId),
   });
   const enroll = useMutation({
-    mutationFn: () =>
-      Promise.all(
-        selected.map((userId) => createEnrollment(courseId, { userId, role: "STUDENT" })),
-      ),
+    mutationFn: (input: BulkEnrollmentCreateInput) => bulkCreateEnrollments(courseId, input),
     onSuccess: onSaved,
   });
+  const selectedCount = Object.keys(selected).length;
+
+  function toggleCandidate(userId: string, checked: boolean) {
+    setSelected((current) => {
+      if (!checked) {
+        const next = { ...current };
+        delete next[userId];
+        return next;
+      }
+      return { ...current, [userId]: defaultSectionId };
+    });
+  }
+
+  function submit() {
+    enroll.mutate({
+      items: Object.entries(selected).map(([userId, sectionId]) => ({
+        userId,
+        role: "STUDENT",
+        sectionId: sectionId || null,
+      })),
+    });
+  }
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
@@ -320,63 +358,105 @@ function AddCandidatesModal({
         role="dialog"
         aria-modal="true"
         aria-label="Add candidates"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white"
       >
         <div className="flex justify-between border-b border-navy-200 px-5 py-4">
-          <h3 className="font-semibold">Add candidates</h3>
+          <div>
+            <h3 className="font-semibold">Add candidates</h3>
+            <p className="mt-1 text-xs text-navy-600">
+              {course ? `${course.code} · ${course.title}` : "Select a course first."}
+            </p>
+          </div>
           <button type="button" aria-label="Close" onClick={onClose}>
             <X className="size-5" />
           </button>
         </div>
         <div className="space-y-4 p-5">
-          <label className="block text-sm font-medium">
-            Search candidates
-            <input
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-              className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-            />
-          </label>
-          <div className="max-h-64 overflow-y-auto border border-navy-200">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <label className="block text-sm font-medium">
+              Search candidates
+              <input
+                value={q}
+                onChange={(event) => setQ(event.target.value)}
+                placeholder="Name, service number, rank, or email"
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Section for new selection
+              <select
+                value={defaultSectionId}
+                onChange={(event) => setDefaultSectionId(event.target.value)}
+                className="mt-1 min-h-10 w-full border border-navy-300 px-3"
+              >
+                <option value="">No section</option>
+                {course?.sections.map((section) => (
+                  <option key={section.id} value={section.id}>
+                    {section.name}
+                    {section.capacity ? ` (${section.enrollmentCount}/${section.capacity})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="max-h-72 overflow-y-auto border border-navy-200">
             {candidates.isLoading ? (
               <p className="p-3 text-sm">Loading...</p>
             ) : candidates.data?.items.length ? (
-              candidates.data.items.map((candidate) => (
-                <label
-                  key={candidate.id}
-                  className="flex cursor-pointer items-center gap-3 border-b border-navy-100 px-3 py-3"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(candidate.id)}
-                    onChange={(event) =>
-                      setSelected((value) =>
-                        event.target.checked
-                          ? [...value, candidate.id]
-                          : value.filter((id) => id !== candidate.id),
-                      )
-                    }
-                  />
-                  <span>
-                    <b>{candidate.displayName}</b>
-                    <small className="block text-navy-600">{candidate.email}</small>
-                  </span>
-                </label>
-              ))
+              candidates.data.items.map((candidate) => {
+                const isSelected = selected[candidate.id] !== undefined;
+                return (
+                  <div
+                    key={candidate.id}
+                    className="flex flex-wrap items-center gap-3 border-b border-navy-100 px-3 py-3"
+                  >
+                    <input
+                      id={`candidate-${candidate.id}`}
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={(event) => toggleCandidate(candidate.id, event.target.checked)}
+                    />
+                    <label htmlFor={`candidate-${candidate.id}`} className="min-w-0 flex-1 cursor-pointer">
+                      <span className="block font-semibold">{candidate.displayName}</span>
+                      <span className="block text-xs text-navy-600">
+                        {[candidate.rank, candidate.serviceNumber].filter(Boolean).join(" · ")}
+                        {candidate.email ? ` · ${candidate.email}` : ""}
+                      </span>
+                    </label>
+                    {isSelected && course?.sections.length ? (
+                      <select
+                        aria-label={`Section for ${candidate.displayName}`}
+                        value={selected[candidate.id]}
+                        onChange={(event) =>
+                          setSelected((current) => ({
+                            ...current,
+                            [candidate.id]: event.target.value,
+                          }))
+                        }
+                        className="min-h-9 border border-navy-300 px-2 text-sm"
+                      >
+                        <option value="">No section</option>
+                        {course.sections.map((section) => (
+                          <option key={section.id} value={section.id}>
+                            {section.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                  </div>
+                );
+              })
             ) : (
               <p className="p-3 text-sm text-navy-600">No eligible candidates.</p>
             )}
           </div>
           {enroll.isError ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
-            >
+            <div role="alert" className="notice notice-danger">
               {enroll.error instanceof Error ? enroll.error.message : "Enrollment failed."}
             </div>
           ) : null}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-navy-600">{selected.length} selected</p>
+            <p className="text-xs text-navy-600">{selectedCount} selected</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -387,11 +467,11 @@ function AddCandidatesModal({
               </button>
               <button
                 type="button"
-                disabled={enroll.isPending || !selected.length}
-                onClick={() => enroll.mutate()}
+                disabled={enroll.isPending || !selectedCount}
+                onClick={submit}
                 className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {enroll.isPending ? "Adding..." : "Add"}
+                {enroll.isPending ? "Adding..." : "Add selected"}
               </button>
             </div>
           </div>

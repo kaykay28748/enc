@@ -28,7 +28,6 @@ describe("SYSTEM_ADMIN permissions", () => {
       "grade:manage",
       "grade:override",
       "enrollment:manage",
-      "intake:read",
       "course:structure_read",
       "course:structure_manage",
       "term:create",
@@ -52,9 +51,6 @@ describe("ACADEMIC_REGISTRAR permissions", () => {
   it("grants only the registrar workspace permissions", () => {
     expect([...permissions].sort()).toEqual(
       [
-        "intake:read",
-        "intake:create",
-        "intake:update",
         "candidate:register",
         "term:create",
         "course:structure_read",

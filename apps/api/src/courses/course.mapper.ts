@@ -13,8 +13,17 @@ export function courseInclude(userId: string) {
     },
     _count: {
       select: {
-        sections: true,
         enrollments: true,
+        sections: true,
+      },
+    },
+    sections: {
+      include: {
+        _count: {
+          select: {
+            enrollments: true,
+          },
+        },
       },
     },
     enrollments: {
@@ -68,8 +77,9 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
     isPromotional: course.isPromotional,
     instructorId: course.instructorId,
     archivedAt: course.archivedAt ? course.archivedAt.toISOString() : null,
-    promotionalCourseId: (course as any).promotionalCourseId ?? null,
-    intakeId: (course as any).intakeId ?? null,
+    promotionalCourseId: course.promotionalCourseId ?? null,
+    offeringYear: course.offeringYear ?? null,
+    offeringNumber: course.offeringNumber ?? null,
     term: {
       id: course.term.id,
       name: course.term.name,
@@ -83,6 +93,15 @@ export function toCourse(course: CourseWithRelations, actor: AuthUser): Course {
           email: course.instructor.email,
         }
       : null,
+    sections: course.sections.map((section) => ({
+      id: section.id,
+      courseId: section.courseId,
+      name: section.name,
+      capacity: section.capacity ?? null,
+      enrollmentCount: section._count.enrollments,
+      createdAt: section.createdAt.toISOString(),
+      updatedAt: section.updatedAt.toISOString(),
+    })),
     access: {
       canManageCourse,
       canViewRoster,

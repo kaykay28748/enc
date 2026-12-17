@@ -7,6 +7,8 @@ export const enrollmentInclude = {
       id: true,
       displayName: true,
       email: true,
+      serviceNumber: true,
+      rank: true,
       systemRole: true,
     },
   },
@@ -14,6 +16,7 @@ export const enrollmentInclude = {
     select: {
       id: true,
       name: true,
+      capacity: true,
     },
   },
 } satisfies Prisma.EnrollmentInclude;
@@ -34,12 +37,15 @@ export function toEnrollment(enrollment: EnrollmentWithRelations): Enrollment {
       id: enrollment.user.id,
       displayName: enrollment.user.displayName,
       email: enrollment.user.email,
+      serviceNumber: enrollment.user.serviceNumber ?? null,
+      rank: enrollment.user.rank ?? null,
       systemRole: enrollment.user.systemRole,
     },
     section: enrollment.section
       ? {
           id: enrollment.section.id,
           name: enrollment.section.name,
+          capacity: enrollment.section.capacity ?? null,
         }
       : null,
     createdAt: enrollment.createdAt.toISOString(),

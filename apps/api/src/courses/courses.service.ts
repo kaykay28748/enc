@@ -231,19 +231,8 @@ export class CoursesService {
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
           { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
-          { intake: { instructorId: actor.id } as any },
-          {
-            intake: {
-              enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } },
-            } as any,
-          },
-          {
-            intake: {
-              subjects: { some: { instructors: { some: { instructorId: actor.id } } } },
-            } as any,
-          },
         ],
-      } as any,
+      },
       select: { id: true },
     });
     if (!course) throw new ForbiddenException("You can only manage courses assigned to you.");
@@ -265,31 +254,13 @@ export class CoursesService {
           { instructorId: actor.id },
           { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } } },
           { modules: { some: { moduleInstructors: { some: { instructorId: actor.id } } } } },
-          { intake: { instructorId: actor.id } as any },
-          {
-            intake: {
-              enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "INSTRUCTOR" } },
-            } as any,
-          },
-          {
-            intake: {
-              subjects: { some: { instructors: { some: { instructorId: actor.id } } } },
-            } as any,
-          },
         ],
-      } as any;
+      };
     }
 
     return {
-      OR: [
-        { enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } } },
-        {
-          intake: {
-            enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } },
-          } as any,
-        },
-      ],
-    } as any;
+      enrollments: { some: { userId: actor.id, status: "ACTIVE", role: "STUDENT" } },
+    };
   }
 
   private async findEditableCourse(actor: AuthUser, courseId: string) {

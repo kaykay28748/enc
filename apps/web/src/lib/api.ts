@@ -14,7 +14,9 @@ import {
   type AuditLogQuery,
   type AuthConfig,
   type AuthUser,
-  addQuestionBankQuestionsSchema,
+  type BulkEnrollmentCreateInput,
+  type BulkEnrollmentResult,
+  bulkEnrollmentResultSchema,
   adminCredentialResetResultSchema,
   adminUserCreateResultSchema,
   adminUserImportValidationSchema,
@@ -81,7 +83,6 @@ import {
   moduleListSchema,
   moduleSchema,
   type OverrideGradeInput,
-  overrideGradeSchema,
   type QuestionBankQuestionList,
   type QuestionPool,
   type QuestionPoolList,
@@ -89,9 +90,11 @@ import {
   questionPoolListSchema,
   questionPoolSchema,
   type RegistrarCourseCreateInput,
-  type RegistrarCourseSubject,
-  type RegistrarCourseSubjectList,
-  type RegistrarIntakeCreateInput,
+  type RegistrarOfferingCreateInput,
+  type RegistrarPromotionalCourse,
+  type RegistrarPromotionalCourseList,
+  type RegistrarPromotionalSubject,
+  type RegistrarPromotionalSubjectList,
   type RegistrarStudentCreateInput,
   type RegistrarStudentListQuery,
   type ReorderLessonsInput,
@@ -101,9 +104,11 @@ import {
   type ResetCredentialsInput,
   type ReviewAssessmentInput,
   registrarCourseSubjectListSchema,
-  registrarCourseSubjectSchema,
+  registrarPromotionalCourseListSchema,
+  registrarPromotionalCourseSchema,
+  registrarPromotionalSubjectListSchema,
+  registrarPromotionalSubjectSchema,
   registrarSummarySchema,
-  reviewAssessmentSchema,
   type Section,
   type SectionList,
   type StudentGradebook,
@@ -138,7 +143,6 @@ import {
   type UpsertSubmissionInput,
   type UserList,
   type UserListQuery,
-  updateExamLockSchema,
   userListSchema,
 } from "@enc/contracts";
 import { z } from "zod";
@@ -647,6 +651,20 @@ export function createEnrollment(
   );
 }
 
+export function bulkCreateEnrollments(
+  courseId: string,
+  input: BulkEnrollmentCreateInput,
+): Promise<BulkEnrollmentResult> {
+  return request(
+    `/api/v1/courses/${courseId}/enrollments/bulk`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    bulkEnrollmentResultSchema,
+  );
+}
+
 export function updateEnrollment(
   courseId: string,
   enrollmentId: string,
@@ -1042,17 +1060,51 @@ export function createRegistrarTerm(input: CreateTermInput) {
   );
 }
 
-export function createRegistrarCourse(input: RegistrarCourseCreateInput) {
+export function fetchRegistrarPromotionalCourses(): Promise<RegistrarPromotionalCourseList> {
   return request(
-    "/api/v1/registrar/courses",
-    { method: "POST", body: JSON.stringify(input) },
-    courseSchema,
+    "/api/v1/registrar/promotional-courses",
+    { method: "GET" },
+    registrarPromotionalCourseListSchema,
   );
 }
 
-export function createRegistrarIntake(courseId: string, input: RegistrarIntakeCreateInput) {
+export function createRegistrarPromotionalCourse(
+  input: RegistrarCourseCreateInput,
+): Promise<RegistrarPromotionalCourse> {
   return request(
-    `/api/v1/registrar/courses/${courseId}/intakes`,
+    "/api/v1/registrar/promotional-courses",
+    { method: "POST", body: JSON.stringify(input) },
+    registrarPromotionalCourseSchema,
+  );
+}
+
+export function fetchRegistrarPromotionalSubjects(
+  promotionalCourseId: string,
+): Promise<RegistrarPromotionalSubjectList> {
+  return request(
+    `/api/v1/registrar/promotional-courses/${promotionalCourseId}/subjects`,
+    { method: "GET" },
+    registrarPromotionalSubjectListSchema,
+  );
+}
+
+export function createRegistrarPromotionalSubject(
+  promotionalCourseId: string,
+  input: CreateModuleInput,
+): Promise<RegistrarPromotionalSubject> {
+  return request(
+    `/api/v1/registrar/promotional-courses/${promotionalCourseId}/subjects`,
+    { method: "POST", body: JSON.stringify(input) },
+    registrarPromotionalSubjectSchema,
+  );
+}
+
+export function createRegistrarCourseOffering(
+  promotionalCourseId: string,
+  input: RegistrarOfferingCreateInput,
+): Promise<Course> {
+  return request(
+    `/api/v1/registrar/promotional-courses/${promotionalCourseId}/offerings`,
     { method: "POST", body: JSON.stringify(input) },
     courseSchema,
   );
@@ -1063,14 +1115,6 @@ export function fetchRegistrarCourseSubjects(courseId: string) {
     `/api/v1/registrar/courses/${courseId}/subjects`,
     { method: "GET" },
     registrarCourseSubjectListSchema,
-  );
-}
-
-export function createRegistrarCourseSubject(courseId: string, input: CreateModuleInput) {
-  return request(
-    `/api/v1/registrar/courses/${courseId}/subjects`,
-    { method: "POST", body: JSON.stringify(input) },
-    registrarCourseSubjectSchema,
   );
 }
 

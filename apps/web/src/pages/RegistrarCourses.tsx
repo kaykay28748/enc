@@ -1,86 +1,102 @@
 import type {
   CreateModuleInput,
   RegistrarCourseCreateInput,
-  RegistrarIntakeCreateInput,
+  RegistrarOfferingCreateInput,
+  RegistrarPromotionalCourse,
 } from "@enc/contracts";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  createRegistrarCourse,
-  createRegistrarCourseSubject,
-  createRegistrarIntake,
+  createRegistrarCourseOffering,
+  createRegistrarPromotionalCourse,
+  createRegistrarPromotionalSubject,
   fetchCourses,
-  fetchRegistrarCourseSubjects,
+  fetchEligibleInstructors,
+  fetchRegistrarPromotionalCourses,
+  fetchRegistrarPromotionalSubjects,
 } from "../lib/api";
 import { formatDateRange, fromDateTimeLocal } from "../lib/dates";
+
+type SectionDraft = { key: string; name: string; capacity: string };
 
 export function RegistrarCourses() {
   const queryClient = useQueryClient();
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [courseDialog, setCourseDialog] = useState(false);
-  const [intakeDialog, setIntakeDialog] = useState(false);
+  const [offeringDialog, setOfferingDialog] = useState(false);
   const [subjectTitle, setSubjectTitle] = useState("");
   const [notice, setNotice] = useState("");
 
-  const courses = useQuery({
+  const catalog = useQuery({
+    queryKey: ["registrar", "promotional-courses"],
+    queryFn: fetchRegistrarPromotionalCourses,
+  });
+  const offerings = useQuery({
     queryKey: ["courses", "registrar-promotional"],
     queryFn: () => fetchCourses({ page: 1, pageSize: 100, isPromotional: true }),
-    placeholderData: keepPreviousData,
+  });
+  const subjects = useQuery({
+    queryKey: ["registrar", "promotional-subjects", selectedCourseId],
+    queryFn: () => fetchRegistrarPromotionalSubjects(selectedCourseId),
+    enabled: Boolean(selectedCourseId),
+  });
+  const instructors = useQuery({
+    queryKey: ["registrar", "eligible-instructors"],
+    queryFn: () => fetchEligibleInstructors(),
+    enabled: offeringDialog,
   });
 
   useEffect(() => {
-    if (!selectedCourseId && courses.data?.items.length) {
-      setSelectedCourseId(courses.data.items[0].id);
+    if (!selectedCourseId && catalog.data?.items.length) {
+      setSelectedCourseId(catalog.data.items[0].id);
     }
-  }, [selectedCourseId, courses.data]);
+  }, [selectedCourseId, catalog.data]);
 
-  const selectedCourse = courses.data?.items.find((course) => course.id === selectedCourseId);
-  const subjects = useQuery({
-    queryKey: ["registrar", "course-subjects", selectedCourseId],
-    queryFn: () => fetchRegistrarCourseSubjects(selectedCourseId),
-    enabled: Boolean(selectedCourseId),
-  });
+  const selectedCourse = catalog.data?.items.find((course) => course.id === selectedCourseId);
+  const courseOfferings = offerings.data?.items.filter(
+    (course) => course.promotionalCourseId === selectedCourseId,
+  );
 
   const createCourse = useMutation({
-    mutationFn: createRegistrarCourse,
+    mutationFn: createRegistrarPromotionalCourse,
     onSuccess: async (course) => {
       setCourseDialog(false);
       setSelectedCourseId(course.id);
-      setNotice(
-        `${course.code} created. Add its subjects, then enroll candidates directly in the course.`,
-      );
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
-    },
-  });
-  const createIntake = useMutation({
-    mutationFn: (input: RegistrarIntakeCreateInput) =>
-      createRegistrarIntake(selectedCourseId, input),
-    onSuccess: async (course) => {
-      setIntakeDialog(false);
-      setSelectedCourseId(course.id);
-      setNotice(
-        `New intake ${course.code} created with the existing subject structure. Assign instructors and enroll candidates in this intake.`,
-      );
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
-      await queryClient.invalidateQueries({ queryKey: ["registrar", "course-subjects"] });
+      setNotice(`${course.code} added to the catalog. Add subjects, then create a dated offering.`);
+      await queryClient.invalidateQueries({ queryKey: ["registrar", "promotional-courses"] });
     },
   });
   const createSubject = useMutation({
-    mutationFn: (input: CreateModuleInput) => createRegistrarCourseSubject(selectedCourseId, input),
+    mutationFn: (input: CreateModuleInput) =>
+      createRegistrarPromotionalSubject(selectedCourseId, input),
     onSuccess: async () => {
       setSubjectTitle("");
-      setNotice("Subject added to the course.");
+      setNotice("Subject added to the catalog.");
       await queryClient.invalidateQueries({
-        queryKey: ["registrar", "course-subjects", selectedCourseId],
+        queryKey: ["registrar", "promotional-subjects", selectedCourseId],
       });
+      await queryClient.invalidateQueries({ queryKey: ["registrar", "promotional-courses"] });
+    },
+  });
+  const createOffering = useMutation({
+    mutationFn: (input: RegistrarOfferingCreateInput) =>
+      createRegistrarCourseOffering(selectedCourseId, input),
+    onSuccess: async (course) => {
+      setOfferingDialog(false);
+      setNotice(
+        `${course.code} created with ${course.sections.length} section${course.sections.length === 1 ? "" : "s"}. Enroll candidates and assign subject instructors there.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+      await queryClient.invalidateQueries({ queryKey: ["registrar", "promotional-courses"] });
     },
   });
 
-  const loadError = courses.error ?? subjects.error;
+  const loadError = catalog.error ?? offerings.error ?? subjects.error;
   const retry = () => {
-    void courses.refetch();
+    void catalog.refetch();
+    void offerings.refetch();
     if (selectedCourseId) void subjects.refetch();
   };
 
@@ -88,75 +104,67 @@ export function RegistrarCourses() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          
-          <h2 className="page-title">
-            Promotional Courses &amp; Subjects
-          </h2>
+          <p className="eyebrow">Academic registrar</p>
+          <h2 className="page-title">Promotional Course Structure</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-            Use LSPC for AB1s (Leading Seaman Promotional Course) and POPC for LSPCs (Petty Officer
-            Promotional Course). Set the course duration, then add subjects such as Maritime Law.
-            After that, enroll candidates in the course and assign instructors to subjects.
+            Maintain POPC and LSPC as catalog courses. Copy their subjects into dated offerings such
+            as POPC 1/26, then divide large cohorts into named sections without creating duplicate
+            courses.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setCourseDialog(true)}
-            className="inline-flex min-h-10 items-center gap-2 bg-navy-900 px-3 text-sm font-semibold text-white disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 border border-navy-300 px-3 text-sm font-semibold text-navy-900"
           >
             <Plus aria-hidden="true" className="size-4" />
-            New promotional course
+            New catalog course
           </button>
           <button
             type="button"
             disabled={!selectedCourse}
-            onClick={() => setIntakeDialog(true)}
-            className="inline-flex min-h-10 items-center gap-2 border border-navy-300 px-3 text-sm font-semibold text-navy-900 disabled:opacity-50"
+            onClick={() => setOfferingDialog(true)}
+            className="inline-flex min-h-10 items-center gap-2 bg-navy-900 px-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             <Plus aria-hidden="true" className="size-4" />
-            New intake for {selectedCourse?.code ?? "selected course"}
+            New offering for {selectedCourse?.code ?? "selected course"}
           </button>
         </div>
       </header>
 
       {notice ? (
-        <div
-          role="status"
-          className="notice notice-success"
-        >
+        <div role="status" className="notice notice-success">
           {notice}
         </div>
       ) : null}
 
       {loadError ? (
-        <div
-          role="alert"
-          className="notice notice-danger"
-        >
-          {loadError instanceof Error ? loadError.message : "Unable to load course setup data."}
+        <div role="alert" className="notice notice-danger">
+          {loadError instanceof Error ? loadError.message : "Unable to load course structure."}
           <button type="button" onClick={retry} className="ml-3 font-semibold underline">
             Retry
           </button>
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="panel-surface overflow-hidden">
           <div className="border-b border-navy-200 px-5 py-4">
-            <h3 className="font-semibold">Promotional courses</h3>
+            <h3 className="font-semibold">Course catalog</h3>
             <p className="mt-1 text-sm text-navy-600">
-              LSPC and POPC are promotional courses; the subjects belong to the selected course.
+              The catalog defines subjects. Course codes stay simple: POPC or LSPC.
             </p>
           </div>
-          {courses.isLoading ? (
-            <div role="status" aria-label="Loading promotional courses" className="space-y-2 p-5">
+          {catalog.isLoading ? (
+            <div role="status" aria-label="Loading course catalog" className="space-y-2 p-5">
               {[0, 1, 2].map((item) => (
                 <div key={item} className="h-14 skeleton bg-navy-100" />
               ))}
             </div>
-          ) : courses.data?.items.length ? (
+          ) : catalog.data?.items.length ? (
             <div className="divide-y divide-navy-100">
-              {courses.data.items.map((course) => (
+              {catalog.data.items.map((course) => (
                 <button
                   type="button"
                   key={course.id}
@@ -171,8 +179,9 @@ export function RegistrarCourses() {
                     <span className="block whitespace-normal break-words font-semibold text-navy-950">
                       {course.code}, {course.title}
                     </span>
-                    <span className="mt-1 block whitespace-normal break-words text-xs text-navy-600">
-                      Duration: {formatDateRange(course.term.startsAt, course.term.endsAt)}
+                    <span className="mt-1 block text-xs text-navy-600">
+                      {course.subjectCount} subject{course.subjectCount === 1 ? "" : "s"} ·{" "}
+                      {course.offeringCount} offering{course.offeringCount === 1 ? "" : "s"}
                     </span>
                   </span>
                   <BookOpen aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-500" />
@@ -181,9 +190,9 @@ export function RegistrarCourses() {
             </div>
           ) : (
             <div className="px-5 py-12 text-center">
-              <p className="font-semibold text-navy-900">No promotional courses yet</p>
+              <p className="font-semibold text-navy-900">No catalog courses yet</p>
               <p className="mt-1 text-sm text-navy-600">
-                Create a promotional course above, then add Maritime Law and its other subjects.
+                Create POPC or LSPC, add its subjects, then create a dated offering.
               </p>
             </div>
           )}
@@ -192,16 +201,18 @@ export function RegistrarCourses() {
         <section className="panel-surface overflow-hidden">
           <div className="border-b border-navy-200 px-5 py-4">
             <h3 className="font-semibold">
-              {selectedCourse ? `${selectedCourse.code} subjects` : "Course subjects"}
+              {selectedCourse ? `${selectedCourse.code} subjects` : "Catalog subjects"}
             </h3>
             <p className="mt-1 text-sm text-navy-600">
-              {selectedCourse ? selectedCourse.title : "Select or create a course first."}
+              {selectedCourse
+                ? "These subjects are copied into every new offering and can then be assigned locally."
+                : "Select or create a catalog course first."}
             </p>
           </div>
           {selectedCourse ? (
             <>
               {subjects.isLoading ? (
-                <div role="status" aria-label="Loading course subjects" className="space-y-2 p-5">
+                <div role="status" aria-label="Loading catalog subjects" className="space-y-2 p-5">
                   {[0, 1].map((item) => (
                     <div key={item} className="h-12 skeleton bg-navy-100" />
                   ))}
@@ -221,7 +232,7 @@ export function RegistrarCourses() {
                 </ol>
               ) : (
                 <div className="px-5 py-8 text-sm text-navy-600">
-                  No subjects have been added yet. Add Maritime Law or another study programme.
+                  No subjects have been added to this catalog course yet.
                 </div>
               )}
               <form
@@ -252,10 +263,7 @@ export function RegistrarCourses() {
                 </button>
               </form>
               {createSubject.isError ? (
-                <p
-                  role="alert"
-                  className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
+                <p role="alert" className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                   {createSubject.error instanceof Error
                     ? createSubject.error.message
                     : "Could not add subject."}
@@ -266,12 +274,65 @@ export function RegistrarCourses() {
         </section>
       </div>
 
+      <section className="panel-surface overflow-hidden">
+        <div className="border-b border-navy-200 px-5 py-4">
+          <h3 className="font-semibold">Offerings</h3>
+          <p className="mt-1 text-sm text-navy-600">
+            Each offering has its own dates, sections, enrollment list, assessments, and results.
+          </p>
+        </div>
+        {offerings.isLoading ? (
+          <div role="status" aria-label="Loading offerings" className="space-y-2 p-5">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-14 skeleton bg-navy-100" />
+            ))}
+          </div>
+        ) : courseOfferings?.length ? (
+          <div className="divide-y divide-navy-100">
+            {courseOfferings.map((course) => (
+              <div key={course.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="font-semibold text-navy-950">{course.code}</p>
+                  <p className="mt-1 text-xs text-navy-600">
+                    {formatDateRange(course.term.startsAt, course.term.endsAt)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-navy-600">
+                  {course.sections.length ? (
+                    course.sections.map((section) => (
+                      <span key={section.id} className="border border-navy-200 px-2 py-1">
+                        {section.name} · {section.enrollmentCount}
+                        {section.capacity ? `/${section.capacity}` : ""}
+                      </span>
+                    ))
+                  ) : (
+                    <span>No sections</span>
+                  )}
+                  <Link to={`/courses/${course.id}/enrollments`} className="font-semibold text-navy-800 underline">
+                    Enroll
+                  </Link>
+                  <Link to={`/registrar/assignments?courseId=${course.id}`} className="font-semibold text-navy-800 underline">
+                    Assign instructors
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="px-5 py-8 text-sm text-navy-600">
+            {selectedCourse
+              ? `No offerings for ${selectedCourse.code} yet. Create the first dated offering above.`
+              : "Select a catalog course to see its offerings."}
+          </div>
+        )}
+      </section>
+
       <div className="flex flex-wrap gap-3 text-sm">
         <Link to="/registrar/enrollments" className="font-semibold text-navy-800 underline">
-          Continue to enrollments
+          Enrollment workbench
         </Link>
         <Link to="/registrar/assignments" className="font-semibold text-navy-800 underline">
-          Assign instructors to course subjects
+          Instructor assignments
         </Link>
       </div>
 
@@ -283,13 +344,14 @@ export function RegistrarCourses() {
           onSubmit={(input) => createCourse.mutate(input)}
         />
       ) : null}
-      {intakeDialog && selectedCourse ? (
-        <IntakeDialog
+      {offeringDialog && selectedCourse ? (
+        <OfferingDialog
           course={selectedCourse}
-          pending={createIntake.isPending}
-          error={createIntake.error instanceof Error ? createIntake.error.message : null}
-          onClose={() => setIntakeDialog(false)}
-          onSubmit={(input) => createIntake.mutate(input)}
+          instructors={instructors.data?.items ?? []}
+          pending={createOffering.isPending}
+          error={createOffering.error instanceof Error ? createOffering.error.message : null}
+          onClose={() => setOfferingDialog(false)}
+          onSubmit={(input) => createOffering.mutate(input)}
         />
       ) : null}
     </div>
@@ -310,20 +372,13 @@ function CourseDialog({
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit({
-      code,
-      title,
+      code: code.trim(),
+      title: title.trim(),
       description: description.trim() || null,
-      trainingPeriod: {
-        name: `${code.trim().toUpperCase()} ${startsAt.slice(0, 10)} to ${endsAt.slice(0, 10)}`,
-        startsAt: fromDateTimeLocal(startsAt),
-        endsAt: fromDateTimeLocal(endsAt),
-      },
     });
   }
 
@@ -332,15 +387,13 @@ function CourseDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Create promotional course"
+        aria-label="Create catalog course"
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"
       >
         <div className="flex items-center justify-between border-b border-navy-200 px-5 py-4">
           <div>
-            <h3 className="font-semibold">Create promotional course</h3>
-            <p className="mt-1 text-xs text-navy-600">
-              LSPC is for AB1s; POPC is for Leading Seamen (LSPCs).
-            </p>
+            <h3 className="font-semibold">Create catalog course</h3>
+            <p className="mt-1 text-xs text-navy-600">Use a short code such as POPC or LSPC.</p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose}>
             <X className="size-5" />
@@ -353,51 +406,24 @@ function CourseDialog({
               required
               minLength={2}
               maxLength={20}
-              pattern="[A-Za-z0-9-]+"
+              pattern="[A-Za-z0-9]+"
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
-              placeholder="LSPC or POPC"
+              placeholder="POPC"
               className="mt-1 min-h-10 w-full border border-navy-300 px-3"
             />
           </label>
           <label className="block text-sm font-medium">
-            Promotional course name
+            Course name
             <input
               required
               maxLength={160}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Leading Seaman Promotional Course"
+              placeholder="Petty Officer Promotional Course"
               className="mt-1 min-h-10 w-full border border-navy-300 px-3"
             />
           </label>
-          <fieldset className="space-y-3 border border-navy-200 p-4">
-            <legend className="px-1 text-sm font-semibold">Course duration</legend>
-            <p className="text-xs text-navy-600">Set the dates this promotional course will run.</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Starts
-                <input
-                  required
-                  type="datetime-local"
-                  value={startsAt}
-                  onChange={(event) => setStartsAt(event.target.value)}
-                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-                />
-              </label>
-              <label className="block text-sm font-medium">
-                Ends
-                <input
-                  required
-                  type="datetime-local"
-                  min={startsAt || undefined}
-                  value={endsAt}
-                  onChange={(event) => setEndsAt(event.target.value)}
-                  className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-                />
-              </label>
-            </div>
-          </fieldset>
           <label className="block text-sm font-medium">
             Description <span className="font-normal text-navy-500">(optional)</span>
             <textarea
@@ -410,19 +436,12 @@ function CourseDialog({
             />
           </label>
           {error ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
-            >
+            <div role="alert" className="notice notice-danger">
               {error}
             </div>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-navy-100 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-10 border border-navy-300 px-4"
-            >
+            <button type="button" onClick={onClose} className="min-h-10 border border-navy-300 px-4">
               Cancel
             </button>
             <button
@@ -430,7 +449,7 @@ function CourseDialog({
               disabled={pending}
               className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {pending ? "Creating..." : "Create course"}
+              {pending ? "Creating..." : "Create catalog course"}
             </button>
           </div>
         </form>
@@ -439,32 +458,46 @@ function CourseDialog({
   );
 }
 
-function IntakeDialog({
+function OfferingDialog({
   course,
+  instructors,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
-  course: { code: string; title: string };
+  course: RegistrarPromotionalCourse;
+  instructors: { id: string; displayName: string; rank: string | null; serviceNumber: string | null }[];
   pending: boolean;
   error: string | null;
   onClose(): void;
-  onSubmit(input: RegistrarIntakeCreateInput): void;
+  onSubmit(input: RegistrarOfferingCreateInput): void;
 }) {
-  const [code, setCode] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
+  const [instructorId, setInstructorId] = useState("");
+  const [sections, setSections] = useState<SectionDraft[]>([
+    { key: crypto.randomUUID(), name: "", capacity: "" },
+  ]);
+
+  function updateSection(index: number, patch: Partial<SectionDraft>) {
+    setSections((current) => current.map((section, itemIndex) => (itemIndex === index ? { ...section, ...patch } : section)));
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit({
-      code: code.trim() || undefined,
       trainingPeriod: {
-        name: `${course.code} intake ${startsAt.slice(0, 10)} to ${endsAt.slice(0, 10)}`,
         startsAt: fromDateTimeLocal(startsAt),
         endsAt: fromDateTimeLocal(endsAt),
       },
+      instructorId: instructorId || undefined,
+      sections: sections
+        .filter((section) => section.name.trim())
+        .map((section) => ({
+          name: section.name.trim(),
+          capacity: section.capacity.trim() ? Number(section.capacity) : null,
+        })),
     });
   }
 
@@ -473,15 +506,15 @@ function IntakeDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Create new course intake"
+        aria-label={`Create offering for ${course.code}`}
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white"
       >
         <div className="flex items-center justify-between border-b border-navy-200 px-5 py-4">
           <div>
-            <h3 className="font-semibold">New intake for {course.code}</h3>
+            <h3 className="font-semibold">New {course.code} offering</h3>
             <p className="mt-1 text-xs text-navy-600">
-              {course.title}. The existing subject structure is copied into this intake; personnel,
-              assessments, submissions, and results stay separate.
+              The code is assigned automatically with the year sequence. Subjects are copied from
+              the catalog.
             </p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose}>
@@ -490,7 +523,7 @@ function IntakeDialog({
         </div>
         <form onSubmit={submit} className="space-y-4 p-5">
           <fieldset className="space-y-3 border border-navy-200 p-4">
-            <legend className="px-1 text-sm font-semibold">Intake training period</legend>
+            <legend className="px-1 text-sm font-semibold">Training period</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">
                 Starts
@@ -516,31 +549,82 @@ function IntakeDialog({
             </div>
           </fieldset>
           <label className="block text-sm font-medium">
-            Intake course code <span className="font-normal text-navy-500">(optional)</span>
-            <input
-              minLength={2}
-              maxLength={20}
-              pattern="[A-Za-z0-9-]+"
-              value={code}
-              onChange={(event) => setCode(event.target.value.toUpperCase())}
-              placeholder="Generated automatically if left blank"
+            Course lead <span className="font-normal text-navy-500">(optional)</span>
+            <select
+              value={instructorId}
+              onChange={(event) => setInstructorId(event.target.value)}
               className="mt-1 min-h-10 w-full border border-navy-300 px-3"
-            />
-          </label>
-          {error ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
             >
+              <option value="">Not assigned</option>
+              {instructors.map((instructor) => (
+                <option key={instructor.id} value={instructor.id}>
+                  {instructor.rank ? `${instructor.rank} ` : ""}
+                  {instructor.displayName}
+                  {instructor.serviceNumber ? ` · ${instructor.serviceNumber}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="space-y-3 border border-navy-200 p-4">
+            <legend className="px-1 text-sm font-semibold">Sections</legend>
+            <p className="text-xs text-navy-600">
+              Leave sections empty for one class. Add Alpha or Brave only when the cohort needs
+              separate groups.
+            </p>
+            {sections.map((section, index) => (
+              <div key={section.key} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+                <input
+                  aria-label={`Section ${index + 1} name`}
+                  required
+                  maxLength={80}
+                  value={section.name}
+                  onChange={(event) => updateSection(index, { name: event.target.value })}
+                  placeholder="Alpha"
+                  className="min-h-10 border border-navy-300 px-3 text-sm"
+                />
+                <input
+                  aria-label={`Section ${index + 1} capacity`}
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={section.capacity}
+                  onChange={(event) => updateSection(index, { capacity: event.target.value })}
+                  placeholder="Capacity"
+                  className="min-h-10 border border-navy-300 px-3 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSections((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  disabled={sections.length === 1}
+                  aria-label={`Remove section ${index + 1}`}
+                  className="grid min-h-10 place-items-center border border-navy-300 disabled:opacity-50"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setSections((current) => [
+                  ...current,
+                  { key: crypto.randomUUID(), name: "", capacity: "" },
+                ])
+              }
+              disabled={sections.length >= 20}
+              className="inline-flex min-h-10 items-center gap-2 border border-navy-300 px-3 text-sm font-semibold disabled:opacity-50"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Add section
+            </button>
+          </fieldset>
+          {error ? (
+            <div role="alert" className="notice notice-danger">
               {error}
             </div>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-navy-100 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-10 border border-navy-300 px-4"
-            >
+            <button type="button" onClick={onClose} className="min-h-10 border border-navy-300 px-4">
               Cancel
             </button>
             <button
@@ -548,7 +632,7 @@ function IntakeDialog({
               disabled={pending}
               className="min-h-10 bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {pending ? "Creating..." : "Create intake"}
+              {pending ? "Creating..." : "Create offering"}
             </button>
           </div>
         </form>
