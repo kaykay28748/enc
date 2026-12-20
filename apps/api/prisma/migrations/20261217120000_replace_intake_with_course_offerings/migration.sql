@@ -1,6 +1,6 @@
-ALTER TABLE "Course" ADD COLUMN "offeringYear" INTEGER;
-ALTER TABLE "Course" ADD COLUMN "offeringNumber" INTEGER;
-ALTER TABLE "Section" ADD COLUMN "capacity" INTEGER;
+ALTER TABLE "Course" ADD COLUMN IF NOT EXISTS "offeringYear" INTEGER;
+ALTER TABLE "Course" ADD COLUMN IF NOT EXISTS "offeringNumber" INTEGER;
+ALTER TABLE "Section" ADD COLUMN IF NOT EXISTS "capacity" INTEGER;
 
 WITH ranked AS (
     SELECT
@@ -8,7 +8,7 @@ WITH ranked AS (
         EXTRACT(YEAR FROM t."startsAt")::INTEGER AS offering_year,
         ROW_NUMBER() OVER (
             PARTITION BY c."promotionalCourseId", EXTRACT(YEAR FROM t."startsAt")::INTEGER
-            ORDER BY t."startsAt" ASC, c."code" ASC
+            ORDER BY t."startsAt" ASC, c."createdAt" ASC, c."code" ASC
         )::INTEGER AS offering_number
     FROM "Course" c
     JOIN "Term" t ON t."id" = c."termId"
@@ -23,10 +23,10 @@ FROM ranked
 JOIN "PromotionalCourse" p ON p."id" = c."promotionalCourseId"
 WHERE ranked.id = c."id";
 
-CREATE UNIQUE INDEX "Course_promotionalCourseId_offeringYear_offeringNumber_key"
+CREATE UNIQUE INDEX IF NOT EXISTS "Course_promotionalCourseId_offeringYear_offeringNumber_key"
     ON "Course"("promotionalCourseId", "offeringYear", "offeringNumber");
 
-DROP TABLE "IntakeEnrollment", "IntakeSubjectInstructor", "IntakeSubject", "CourseIntake" CASCADE;
+DROP TABLE IF EXISTS "IntakeEnrollment", "IntakeSubjectInstructor", "IntakeSubject", "CourseIntake" CASCADE;
 
 DROP INDEX IF EXISTS "Course_intakeId_idx";
 DROP INDEX IF EXISTS "Module_intakeSubjectId_idx";

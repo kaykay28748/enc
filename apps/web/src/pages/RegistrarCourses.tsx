@@ -107,9 +107,8 @@ export function RegistrarCourses() {
           <p className="eyebrow">Academic registrar</p>
           <h2 className="page-title">Promotional Course Structure</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-            Maintain POPC and LSPC as catalog courses. Copy their subjects into dated offerings such
-            as POPC 1/26, then divide large cohorts into named sections without creating duplicate
-            courses.
+            Maintain POPC and LSPC as catalog courses. Add subjects to the catalog, then create a
+            dated offering such as POPC 1/26 and enroll candidates into that offering.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -151,9 +150,10 @@ export function RegistrarCourses() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="panel-surface overflow-hidden">
           <div className="border-b border-navy-200 px-5 py-4">
-            <h3 className="font-semibold">Course catalog</h3>
+            <h3 className="font-semibold">Promotional course catalog</h3>
             <p className="mt-1 text-sm text-navy-600">
-              The catalog defines subjects. Course codes stay simple: POPC or LSPC.
+              Catalog courses only (for example POPC or LSPC). Subjects are defined inside the
+              selected course.
             </p>
           </div>
           {catalog.isLoading ? (
@@ -568,8 +568,8 @@ function OfferingDialog({
           <fieldset className="space-y-3 border border-navy-200 p-4">
             <legend className="px-1 text-sm font-semibold">Sections</legend>
             <p className="text-xs text-navy-600">
-              Leave sections empty for one class. Add Alpha or Brave only when the cohort needs
-              separate groups.
+              Leave this empty for one class. Add sections only when the cohort needs separate
+              groups, and use any names the registrar requires.
             </p>
             {sections.map((section, index) => (
               <div key={section.key} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
@@ -579,7 +579,7 @@ function OfferingDialog({
                   maxLength={80}
                   value={section.name}
                   onChange={(event) => updateSection(index, { name: event.target.value })}
-                  placeholder="Alpha"
+                  placeholder="Section name"
                   className="min-h-10 border border-navy-300 px-3 text-sm"
                 />
                 <input
