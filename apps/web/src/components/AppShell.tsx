@@ -25,7 +25,6 @@ import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { hasAnyRole } from "../lib/roles";
 
-
 const baseNavigation: Array<{
   label: string;
   to: string;
@@ -36,26 +35,13 @@ const baseNavigation: Array<{
     label: "Dashboard",
     to: "/",
     icon: LayoutDashboard,
-    roles: [
-      "SYSTEM_ADMIN",
-      "ACADEMIC_REGISTRAR",
-      "EXAM_OFFICER",
-      "INSTRUCTOR",
-      "STUDENT",
-      "ADMIN",
-    ],
+    roles: ["SYSTEM_ADMIN", "ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT", "ADMIN"],
   },
   {
     label: "Courses",
     to: "/courses",
     icon: BookOpen,
-    roles: [
-      "ACADEMIC_REGISTRAR",
-      "EXAM_OFFICER",
-      "INSTRUCTOR",
-      "STUDENT",
-      "ADMIN",
-    ],
+    roles: ["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT", "ADMIN"],
   },
   {
     label: "Assignments",
@@ -148,15 +134,66 @@ const registrarNavigation = [
 ] as const;
 
 const examOfficerNavigation = [
-  { label: "Exam Officer Dashboard", to: "/exam-officer", icon: LayoutDashboard, permission: "assessment:approve" as const, wrap: true },
-  { label: "Assessment Approvals", to: "/exam-officer/approvals", icon: ClipboardCheck, permission: "assessment:approve" as const, wrap: true },
-  { label: "Exam Schedule", to: "/exam-officer/exam-schedule", icon: CalendarClock, permission: "exam:schedule" as const },
-  { label: "Course Results Submissions", to: "/exam-officer/results-submissions", icon: ClipboardList, permission: "results:read" as const, wrap: true },
-  { label: "Final Grade Management", to: "/exam-officer/final-grades", icon: GraduationCap, permission: "results:verify" as const, wrap: true },
-  { label: "Correction Requests", to: "/exam-officer/corrections", icon: FileWarning, permission: "results:verify" as const, wrap: true },
-  { label: "Results Verification & Approval", to: "/exam-officer/results-approval", icon: ShieldCheck, permission: "results:approve" as const, wrap: true },
-  { label: "Examination Reports", to: "/exam-officer/reports", icon: BarChart3, permission: "results:read" as const },
-  { label: "Audit Trail", to: "/exam-officer/audit", icon: Activity, permission: "audit:read" as const },
+  {
+    label: "Exam Officer Dashboard",
+    to: "/exam-officer",
+    icon: LayoutDashboard,
+    permission: "assessment:approve" as const,
+    wrap: true,
+  },
+  {
+    label: "Assessment Approvals",
+    to: "/exam-officer/approvals",
+    icon: ClipboardCheck,
+    permission: "assessment:approve" as const,
+    wrap: true,
+  },
+  {
+    label: "Exam Schedule",
+    to: "/exam-officer/exam-schedule",
+    icon: CalendarClock,
+    permission: "exam:schedule" as const,
+  },
+  {
+    label: "Course Results Submissions",
+    to: "/exam-officer/results-submissions",
+    icon: ClipboardList,
+    permission: "results:read" as const,
+    wrap: true,
+  },
+  {
+    label: "Final Grade Management",
+    to: "/exam-officer/final-grades",
+    icon: GraduationCap,
+    permission: "results:verify" as const,
+    wrap: true,
+  },
+  {
+    label: "Correction Requests",
+    to: "/exam-officer/corrections",
+    icon: FileWarning,
+    permission: "results:verify" as const,
+    wrap: true,
+  },
+  {
+    label: "Results Verification & Approval",
+    to: "/exam-officer/results-approval",
+    icon: ShieldCheck,
+    permission: "results:approve" as const,
+    wrap: true,
+  },
+  {
+    label: "Examination Reports",
+    to: "/exam-officer/reports",
+    icon: BarChart3,
+    permission: "results:read" as const,
+  },
+  {
+    label: "Audit Trail",
+    to: "/exam-officer/audit",
+    icon: Activity,
+    permission: "audit:read" as const,
+  },
 ] as const;
 
 function getInitials(name: string): string {
@@ -237,7 +274,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="size-9 shrink-0 rounded-sm bg-white object-contain p-0.5"
                 />
                 <div className="min-w-0">
-                  <p className="text-[15px] leading-snug font-semibold">Leadership Training School</p>
+                  <p className="text-[15px] leading-snug font-semibold">
+                    Leadership Training School
+                  </p>
                   <p className="mt-0.5 text-[13px] text-white/65">Eastern Naval Command</p>
                 </div>
               </div>
@@ -397,14 +436,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
-        <main
-          id="main-content"
-          className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8"
-        >
+        <main id="main-content" className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
           {children}
         </main>
       </div>
     </div>
   );
 }
-

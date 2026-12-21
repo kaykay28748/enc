@@ -231,7 +231,9 @@ export class EnrollmentsService {
         },
       }),
       this.prisma.section.findMany({
-        where: { id: { in: input.items.flatMap((item) => (item.sectionId ? [item.sectionId] : [])) } },
+        where: {
+          id: { in: input.items.flatMap((item) => (item.sectionId ? [item.sectionId] : [])) },
+        },
         select: { id: true, name: true, capacity: true },
       }),
       this.prisma.enrollment.findMany({
@@ -262,7 +264,9 @@ export class EnrollmentsService {
     }
 
     const activeCounts = new Map<string, number>();
-    for (const sectionId of new Set(pending.flatMap((item) => (item.sectionId ? [item.sectionId] : [])))) {
+    for (const sectionId of new Set(
+      pending.flatMap((item) => (item.sectionId ? [item.sectionId] : [])),
+    )) {
       activeCounts.set(
         sectionId,
         await this.prisma.enrollment.count({ where: { courseId, sectionId, status: "ACTIVE" } }),
@@ -295,13 +299,20 @@ export class EnrollmentsService {
           createdEnrollments.push(toEnrollment(enrollment));
           enrollments.push(item);
         }
-        await writeAuditEvent(transaction, actor.id, "enrollment.bulk_created", "Course", courseId, {
-          courseCode: course.code,
-          requested: input.items.length,
-          created: createdEnrollments.length,
-          skipped: input.items.length - createdEnrollments.length,
-          enrollments,
-        });
+        await writeAuditEvent(
+          transaction,
+          actor.id,
+          "enrollment.bulk_created",
+          "Course",
+          courseId,
+          {
+            courseCode: course.code,
+            requested: input.items.length,
+            created: createdEnrollments.length,
+            skipped: input.items.length - createdEnrollments.length,
+            enrollments,
+          },
+        );
         return createdEnrollments;
       });
 

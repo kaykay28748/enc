@@ -50,7 +50,9 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
     queryKey: ["exam-courses", isExamOfficer ? "all" : "promotional"],
     queryFn: () =>
       fetchCourses(
-        isExamOfficer ? { page: 1, pageSize: 100 } : { page: 1, pageSize: 100, isPromotional: true },
+        isExamOfficer
+          ? { page: 1, pageSize: 100 }
+          : { page: 1, pageSize: 100, isPromotional: true },
       ),
   });
   const [courseId, setCourseId] = useState("");
@@ -120,10 +122,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
   }
   if (schedules.isError || courses.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load exam schedules.{" "}
         <button
           type="button"
@@ -146,7 +145,6 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          
           <h2 className="page-title">Exam schedule</h2>
         </div>
         <button
@@ -160,10 +158,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
         </button>
       </div>
       {notice ? (
-        <div
-          role="status"
-          className="notice notice-success"
-        >
+        <div role="status" className="notice notice-success">
           {notice}
         </div>
       ) : null}
@@ -304,10 +299,7 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
         />
       ) : null}
       {lock.isError ? (
-        <div
-          role="alert"
-          className="notice notice-danger"
-        >
+        <div role="alert" className="notice notice-danger">
           {lock.error instanceof Error ? lock.error.message : "Could not update the lock."}
         </div>
       ) : null}
@@ -604,10 +596,7 @@ function ExamModal({
             </div>
           ) : null}
           {error ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
-            >
+            <div role="alert" className="notice notice-danger">
               {error}
             </div>
           ) : null}

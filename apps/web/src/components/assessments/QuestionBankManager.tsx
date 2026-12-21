@@ -301,8 +301,8 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
       ) : null}
       {warnings.length ? (
         <ul className="notice notice-warning mt-3 list-inside list-disc">
-          {warnings.map((warning, index) => (
-            <li key={`${index}-${warning}`}>{warning}</li>
+          {Array.from(new Set(warnings)).map((warning) => (
+            <li key={warning}>{warning}</li>
           ))}
         </ul>
       ) : null}

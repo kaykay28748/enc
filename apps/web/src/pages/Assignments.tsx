@@ -21,13 +21,12 @@ export function Assignments() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="page-title">Assignments</h2>
-          <p className="page-lede mt-2">Select a course to review instructions, submit work, or grade submissions.</p>
+          <p className="page-lede mt-2">
+            Select a course to review instructions, submit work, or grade submissions.
+          </p>
         </div>
         {selected ? (
-          <Link
-            to={`/courses/${selected.id}`}
-            className="btn btn-secondary shrink-0"
-          >
+          <Link to={`/courses/${selected.id}`} className="btn btn-secondary shrink-0">
             Open course workspace
           </Link>
         ) : null}
@@ -57,9 +56,7 @@ export function Assignments() {
       {items.length > 0 && selected ? (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="panel-surface p-2">
-            <p className="px-3 py-2 text-xs font-semibold text-navy-500">
-              Courses
-            </p>
+            <p className="px-3 py-2 text-xs font-semibold text-navy-500">Courses</p>
             <ul className="space-y-1">
               {items.map((course) => {
                 const active = course.id === selected.id;
@@ -92,9 +89,7 @@ export function Assignments() {
 
           <div className="min-w-0 space-y-4">
             <div>
-              <p className="text-xs font-semibold text-navy-500 tabular-nums">
-                {selected.code}
-              </p>
+              <p className="text-xs font-semibold text-navy-500 tabular-nums">{selected.code}</p>
               <h3 className="text-xl font-semibold tracking-tight text-navy-900">
                 {selected.title}
               </h3>

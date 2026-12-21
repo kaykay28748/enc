@@ -45,10 +45,7 @@ export function RegistrarAssignments() {
   }
   if (courses.isError || assignments.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load assignments.{" "}
         <button
           type="button"
@@ -67,7 +64,6 @@ export function RegistrarAssignments() {
   return (
     <div className="space-y-5">
       <div>
-        
         <h2 className="page-title">Instructor assignments</h2>
       </div>
       <div className="panel-surface p-4">
@@ -127,9 +123,7 @@ export function RegistrarAssignments() {
                     </div>
                   ))
                 ) : (
-                  <div className="notice notice-warning">
-                    No instructor assigned
-                  </div>
+                  <div className="notice notice-warning">No instructor assigned</div>
                 )}
               </div>
             </section>
@@ -257,10 +251,7 @@ function InstructorModal({
             )}
           </div>
           {error ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
-            >
+            <div role="alert" className="notice notice-danger">
               {error}
             </div>
           ) : null}

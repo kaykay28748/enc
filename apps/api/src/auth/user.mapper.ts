@@ -1,4 +1,9 @@
-import { normalizeSystemRole, permissionsForRoles, type AuthUser, type SystemRole } from "@enc/contracts";
+import {
+  type AuthUser,
+  normalizeSystemRole,
+  permissionsForRoles,
+  type SystemRole,
+} from "@enc/contracts";
 import type { User } from "@prisma/client";
 
 type AuthUserSource = Pick<

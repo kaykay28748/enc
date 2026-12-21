@@ -3,20 +3,20 @@ import {
   type AssignmentList,
   type AuthUser,
   type CreateAssignmentInput,
+  type CreateCorrectionRequestInput,
   createAssignmentSchema,
+  createCorrectionRequestSchema,
   type Gradebook,
-  type StudentGradebook,
   type GradebookVisibilityInput,
-  gradebookVisibilityInputSchema,
   type GradeSubmissionInput,
+  gradebookVisibilityInputSchema,
   gradeSubmissionSchema,
   type OverrideGradeInput,
   overrideGradeSchema,
+  type StudentGradebook,
   type SubmissionList,
   type UpdateAssignmentInput,
   type UpsertSubmissionInput,
-  type CreateCorrectionRequestInput,
-  createCorrectionRequestSchema,
   updateAssignmentSchema,
   upsertSubmissionSchema,
 } from "@enc/contracts";
@@ -164,19 +164,29 @@ export class AssignmentsController {
 
   @Get("results/submission")
   @RequirePermissions("results:read")
-  getCourseResultSubmission(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string) {
+  getCourseResultSubmission(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ) {
     return this.assignmentsService.getCourseResultSubmission(actor, courseId);
   }
 
   @Post("results/submission/submit")
   @RequirePermissions("results:submit")
-  submitCourseResults(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string) {
+  submitCourseResults(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+  ) {
     return this.assignmentsService.submitCourseResults(actor, courseId);
   }
 
   @Post("results/corrections")
   @RequirePermissions("results:submit")
-  requestCorrection(@CurrentUser() actor: AuthUser, @Param("courseId", new ParseUUIDPipe()) courseId: string, @Body(new ZodValidationPipe(createCorrectionRequestSchema)) body: CreateCorrectionRequestInput) {
+  requestCorrection(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Body(new ZodValidationPipe(createCorrectionRequestSchema)) body: CreateCorrectionRequestInput,
+  ) {
     return this.assignmentsService.requestGradeCorrection(actor, courseId, body);
   }
 
@@ -193,4 +203,3 @@ export class AssignmentsController {
     await this.assignmentsService.updateGradebookItemVisibility(actor, courseId, itemId, input);
   }
 }
-

@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   createAssessment,
   deleteAssessment,
@@ -81,7 +81,9 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const [editorId, setEditorId] = useState<string | "new" | null>(null);
   const [attemptsFor, setAttemptsFor] = useState<string | null>(null);
   const [questionBankOpen, setQuestionBankOpen] = useState(false);
-  const [activeAttempt, setActiveAttempt] = useState<(ActiveAttempt & { answers?: Record<string, string | string[]> }) | null>(null);
+  const [activeAttempt, setActiveAttempt] = useState<
+    (ActiveAttempt & { answers?: Record<string, string | string[]> }) | null
+  >(null);
   const assessments = useQuery({
     queryKey: ["assessments", courseId],
     queryFn: () => fetchAssessments(courseId),
@@ -97,8 +99,9 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
       const initial: Record<string, string | string[]> = {};
       for (const a of attempt.answers ?? []) {
         if (a.answer === null || a.answer === undefined) continue;
-        if (typeof a.answer === 'boolean') initial[a.questionId] = a.answer ? 'true' : 'false';
-        else if (typeof a.answer === 'string' || Array.isArray(a.answer)) initial[a.questionId] = a.answer as any;
+        if (typeof a.answer === "boolean") initial[a.questionId] = a.answer ? "true" : "false";
+        else if (typeof a.answer === "string" || Array.isArray(a.answer))
+          initial[a.questionId] = a.answer as any;
       }
       setActiveAttempt({ assessmentId, attemptId: attempt.id, answers: initial });
       await queryClient.invalidateQueries({ queryKey: ["assessments", courseId] });
@@ -268,7 +271,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                     ) : null}
                   </div>
                   <p className="mt-1 text-xs text-navy-500">
-                    {assessment.attemptCount ?? 0} {canManage ? "attempts" : "attempts used"} , {" "}
+                    {assessment.attemptCount ?? 0} {canManage ? "attempts" : "attempts used"} ,{" "}
                     {assessment.attemptsAllowed} allowed
                   </p>
                   {assessment.availableAt ? (
@@ -623,6 +626,7 @@ function AssessmentEditor({
 
       <div className="space-y-3">
         <QuestionBankPicker
+          key={selectedPoolId}
           pools={questionPools.data?.items ?? []}
           selectedPoolId={selectedPoolId}
           onPoolChange={(value) => setSelectedPoolId(value)}
@@ -881,10 +885,6 @@ function QuestionBankPicker({
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    setSelectedIds([]);
-  }, [selectedPoolId]);
-
   const selectedQuestions = questions.filter((question) => selectedIds.includes(question.id));
 
   return (
@@ -1100,8 +1100,8 @@ function AssessmentTaker({
   const [answers, setAnswers] = useState<Record<string, string | string[]>>(initialAnswers);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  function payload() {
-    return {
+  const payload = useCallback(
+    () => ({
       answers: detail.questions.map((question) => {
         const answer = answers[question.id];
         return {
@@ -1114,11 +1114,13 @@ function AssessmentTaker({
               : (answer ?? null),
         };
       }),
-    };
-  }
+    }),
+    [answers, detail.questions],
+  );
 
   const saveProgress = useMutation({
-    mutationFn: () => saveAssessmentAttemptProgress(courseId, detail.id, attemptId, payload()),
+    mutationFn: (input: ReturnType<typeof payload>) =>
+      saveAssessmentAttemptProgress(courseId, detail.id, attemptId, input),
     onMutate: () => setSaveState("saving"),
     onSuccess: () => setSaveState("saved"),
     onError: () => setSaveState("error"),
@@ -1129,14 +1131,22 @@ function AssessmentTaker({
   });
 
   useEffect(() => {
-    const t = window.setTimeout(() => { if (!submit.isPending) saveProgress.mutate(); }, 1500);
+    const input = payload();
+    const t = window.setTimeout(() => {
+      if (!submit.isPending) saveProgress.mutate(input);
+    }, 1500);
     return () => window.clearTimeout(t);
-  }, [answers]);
+  }, [payload, saveProgress.mutate, submit.isPending]);
 
   useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => { if (saveState === 'saving') { e.preventDefault(); e.returnValue = ''; } };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveState === "saving") {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [saveState]);
 
   return (
@@ -1155,13 +1165,22 @@ function AssessmentTaker({
           ) : null}
           {detail.timeLimitMinutes ? (
             <p className="mt-1 text-xs text-amber-800">
-              Time limit: {detail.timeLimitMinutes} minutes from when you started. Progress autosaves.
+              Time limit: {detail.timeLimitMinutes} minutes from when you started. Progress
+              autosaves.
             </p>
           ) : (
             <p className="mt-1 text-xs text-navy-500">Your answers autosave as you work.</p>
           )}
         </div>
-        <p className="text-xs text-navy-500">{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed (will retry on next change)' : ''}</p>
+        <p className="text-xs text-navy-500">
+          {saveState === "saving"
+            ? "Saving..."
+            : saveState === "saved"
+              ? "All changes saved"
+              : saveState === "error"
+                ? "Save failed (will retry on next change)"
+                : ""}
+        </p>
       </div>
       {detail.questions.map((question, index) => {
         const answer = answers[question.id];
@@ -1271,7 +1290,9 @@ function AssessmentTaker({
       })}
       {saveProgress.isError ? (
         <p role="alert" className="text-sm text-red-700">
-          {saveProgress.error instanceof Error ? saveProgress.error.message : "Could not save progress."}
+          {saveProgress.error instanceof Error
+            ? saveProgress.error.message
+            : "Could not save progress."}
         </p>
       ) : null}
       {submit.isError ? (
@@ -1286,7 +1307,9 @@ function AssessmentTaker({
           onClick={() => saveProgress.mutate()}
           className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
-          {saveProgress.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
+          {saveProgress.isPending ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : null}
           Save progress
         </button>
         <button

@@ -69,7 +69,8 @@ export function AdminSystemHealth() {
   });
 
   const data = health.data;
-  const coreServices = data?.services.filter((service) => service.name !== "Offline Sync Queue") ?? [];
+  const coreServices =
+    data?.services.filter((service) => service.name !== "Offline Sync Queue") ?? [];
   const offlineSync = data?.services.find((service) => service.name === "Offline Sync Queue");
 
   return (
@@ -118,9 +119,7 @@ export function AdminSystemHealth() {
       {health.isError ? (
         <div role="alert" className="notice notice-danger p-5">
           <p>
-            {health.error instanceof Error
-              ? health.error.message
-              : "Could not load system health."}
+            {health.error instanceof Error ? health.error.message : "Could not load system health."}
           </p>
           <button
             type="button"
@@ -132,7 +131,8 @@ export function AdminSystemHealth() {
         </div>
       ) : health.isPending ? (
         <div
-          role="status" aria-label="Loading service health"
+          role="status"
+          aria-label="Loading service health"
           className="grid gap-4 md:grid-cols-3"
         >
           {[0, 1, 2].map((item) => (
@@ -267,10 +267,7 @@ export function AdminSystemHealth() {
                           <StatusIndicator status={item.status} />
                         </td>
                         <td className="font-mono text-xs whitespace-nowrap tabular-nums">
-                          {new Date(item.createdAt)
-                            .toISOString()
-                            .replace("T", " ")
-                            .slice(0, 19)}
+                          {new Date(item.createdAt).toISOString().replace("T", " ").slice(0, 19)}
                         </td>
                       </tr>
                     ))}

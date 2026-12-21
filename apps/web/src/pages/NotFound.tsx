@@ -8,9 +8,7 @@ export function NotFound() {
         <span className="mx-auto grid size-12 place-items-center rounded-sm border border-navy-200 bg-navy-50 text-navy-700">
           <Compass aria-hidden="true" className="size-6" />
         </span>
-        <h2 className="mt-5 text-3xl font-semibold tracking-tight text-navy-950">
-          Page not found
-        </h2>
+        <h2 className="mt-5 text-3xl font-semibold tracking-tight text-navy-950">Page not found</h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-navy-600">
           This address is not part of the learning portal. Check the link or return to your
           dashboard.

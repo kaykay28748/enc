@@ -11,9 +11,9 @@ import { ConfigService } from "@nestjs/config";
 import type { User } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { OidcService, type SsoProfile } from "./oidc.service.js";
+import { verifyPassword } from "./password.js";
 import { SessionService } from "./session.service.js";
 import { resolveUserRoles, toAuthUser } from "./user.mapper.js";
-import { verifyPassword } from "./password.js";
 
 export interface AuthenticatedSession {
   token: string;
@@ -125,8 +125,18 @@ export class AuthService {
     } catch {
       user = await this.prisma.user.upsert({
         where: { email: input.email },
-        create: { email: input.email, displayName: input.displayName, systemRole: input.role, lastLoginAt: new Date() },
-        update: { displayName: input.displayName, systemRole: input.role, isActive: true, lastLoginAt: new Date() },
+        create: {
+          email: input.email,
+          displayName: input.displayName,
+          systemRole: input.role,
+          lastLoginAt: new Date(),
+        },
+        update: {
+          displayName: input.displayName,
+          systemRole: input.role,
+          isActive: true,
+          lastLoginAt: new Date(),
+        },
       });
     }
 
@@ -176,7 +186,10 @@ export class AuthService {
 
     let userBySubject: any = null;
     try {
-      userBySubject = await this.prisma.user.findUnique({ where: { ssoSubject: profile.subject }, include: { userRoles: { select: { role: true } } } });
+      userBySubject = await this.prisma.user.findUnique({
+        where: { ssoSubject: profile.subject },
+        include: { userRoles: { select: { role: true } } },
+      });
     } catch {
       userBySubject = await this.prisma.user.findUnique({ where: { ssoSubject: profile.subject } });
     }
@@ -184,15 +197,25 @@ export class AuthService {
     if (userBySubject) {
       this.assertActive(userBySubject);
       try {
-        return await this.prisma.user.update({ where: { id: userBySubject.id }, data: { lastLoginAt: new Date() }, include: { userRoles: { select: { role: true } } } });
+        return await this.prisma.user.update({
+          where: { id: userBySubject.id },
+          data: { lastLoginAt: new Date() },
+          include: { userRoles: { select: { role: true } } },
+        });
       } catch {
-        return this.prisma.user.update({ where: { id: userBySubject.id }, data: { lastLoginAt: new Date() } });
+        return this.prisma.user.update({
+          where: { id: userBySubject.id },
+          data: { lastLoginAt: new Date() },
+        });
       }
     }
 
     let userByEmail: any = null;
     try {
-      userByEmail = await this.prisma.user.findUnique({ where: { email: profile.email }, include: { userRoles: { select: { role: true } } } });
+      userByEmail = await this.prisma.user.findUnique({
+        where: { email: profile.email },
+        include: { userRoles: { select: { role: true } } },
+      });
     } catch {
       userByEmail = await this.prisma.user.findUnique({ where: { email: profile.email } });
     }
@@ -203,9 +226,16 @@ export class AuthService {
         throw new ForbiddenException("This account is already linked to a different SSO identity.");
       }
       try {
-        return await this.prisma.user.update({ where: { id: userByEmail.id }, data: { ssoSubject: profile.subject, lastLoginAt: new Date() }, include: { userRoles: { select: { role: true } } } });
+        return await this.prisma.user.update({
+          where: { id: userByEmail.id },
+          data: { ssoSubject: profile.subject, lastLoginAt: new Date() },
+          include: { userRoles: { select: { role: true } } },
+        });
       } catch {
-        return this.prisma.user.update({ where: { id: userByEmail.id }, data: { ssoSubject: profile.subject, lastLoginAt: new Date() } });
+        return this.prisma.user.update({
+          where: { id: userByEmail.id },
+          data: { ssoSubject: profile.subject, lastLoginAt: new Date() },
+        });
       }
     }
 
@@ -229,7 +259,13 @@ export class AuthService {
       });
     } catch {
       return this.prisma.user.create({
-        data: { email: profile.email, displayName: profile.displayName, ssoSubject: profile.subject, systemRole: "STUDENT", lastLoginAt: new Date() },
+        data: {
+          email: profile.email,
+          displayName: profile.displayName,
+          ssoSubject: profile.subject,
+          systemRole: "STUDENT",
+          lastLoginAt: new Date(),
+        },
       });
     }
   }
@@ -278,7 +314,3 @@ export class AuthService {
     }
   }
 }
-
-
-
-

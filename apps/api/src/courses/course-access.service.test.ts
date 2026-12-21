@@ -12,13 +12,24 @@ const instructor: AuthUser = {
   email: "instructor@example.edu",
   displayName: "Instructor",
   systemRole: "INSTRUCTOR" as const,
-  roles: ["INSTRUCTOR"  ] as any,
-  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage" ] as any,
+  roles: ["INSTRUCTOR"] as any,
+  permissions: [
+    "course:read",
+    "content:read",
+    "content:manage",
+    "assessment:read",
+    "assessment:manage",
+    "grade:read",
+    "grade:manage",
+  ] as any,
   isActive: true,
   lastLoginAt: null,
 };
 
-function createService(enrollment: { id: string } | null = null, moduleAssignment: { id: string } | null = null) {
+function createService(
+  enrollment: { id: string } | null = null,
+  moduleAssignment: { id: string } | null = null,
+) {
   const prisma = {
     course: {
       findUnique: vi.fn().mockResolvedValue({
@@ -52,7 +63,9 @@ describe("CourseAccessService", () => {
 
   it("allows a registrar-assigned module instructor to access course teaching tools", async () => {
     const service = createService(null, { id: "55555555-5555-4555-8555-555555555555" });
-    await expect(service.assertCanManage(instructor, courseId)).resolves.toMatchObject({ id: courseId });
+    await expect(service.assertCanManage(instructor, courseId)).resolves.toMatchObject({
+      id: courseId,
+    });
   });
 
   it("does not allow instructors to change official enrollments", async () => {
@@ -71,8 +84,3 @@ describe("CourseAccessService", () => {
     );
   });
 });
-
-
-
-
-

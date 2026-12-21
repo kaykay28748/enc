@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Eye, EyeOff, LoaderCircle, PencilLine, Search, X } from "lucide-react";
 import { useState } from "react";
-import { fetchCourseResultSubmission, fetchGradebook, overrideGrade, submitCourseResults, updateGradebookItemVisibility } from "../../lib/api";
+import {
+  fetchCourseResultSubmission,
+  fetchGradebook,
+  overrideGrade,
+  submitCourseResults,
+  updateGradebookItemVisibility,
+} from "../../lib/api";
 
 type OverrideTarget = {
   itemId: string;
@@ -26,8 +32,17 @@ export function CourseGradebook({
     queryKey: ["gradebook", courseId],
     queryFn: () => fetchGradebook(courseId),
   });
-  const submission = useQuery({ queryKey: ["course-result-submission", courseId], queryFn: () => fetchCourseResultSubmission(courseId), enabled: canSubmitResults });
-  const submitResults = useMutation({ mutationFn: () => submitCourseResults(courseId), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["course-result-submission", courseId] }); } });
+  const submission = useQuery({
+    queryKey: ["course-result-submission", courseId],
+    queryFn: () => fetchCourseResultSubmission(courseId),
+    enabled: canSubmitResults,
+  });
+  const submitResults = useMutation({
+    mutationFn: () => submitCourseResults(courseId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["course-result-submission", courseId] });
+    },
+  });
   const visibility = useMutation({
     mutationFn: ({ itemId, releasedToStudents }: { itemId: string; releasedToStudents: boolean }) =>
       updateGradebookItemVisibility(courseId, itemId, { releasedToStudents }),
@@ -73,7 +88,9 @@ export function CourseGradebook({
   function exportCsv() {
     const data = gradebook.data;
     if (!data) return;
-    const filtered = data.students.filter((s) => `${s.displayName} ${s.email}`.toLowerCase().includes(q.toLowerCase().trim()));
+    const filtered = data.students.filter((s) =>
+      `${s.displayName} ${s.email}`.toLowerCase().includes(q.toLowerCase().trim()),
+    );
     const header = ["Student", "Email", ...data.items.map((i) => `${i.title} (${i.points})`)];
     const rows = filtered.map((s) => {
       const scores = data.items.map((item) => {
@@ -94,7 +111,9 @@ export function CourseGradebook({
     URL.revokeObjectURL(url);
   }
 
-  const filteredStudents = (gradebook.data?.students ?? []).filter((s) => `${s.displayName} ${s.email}`.toLowerCase().includes(q.toLowerCase().trim()));
+  const filteredStudents = (gradebook.data?.students ?? []).filter((s) =>
+    `${s.displayName} ${s.email}`.toLowerCase().includes(q.toLowerCase().trim()),
+  );
 
   return (
     <section className="panel-surface overflow-hidden">
@@ -102,14 +121,46 @@ export function CourseGradebook({
         <div>
           <h3 className="font-semibold">Grades</h3>
           <p className="text-sm text-navy-500">Points-based grades for active enrolled students.</p>
-          {canSubmitResults ? <p className="mt-1 text-xs text-navy-500">Submission: <span className="font-semibold text-navy-700">{String((submission.data as any)?.status ?? "DRAFT")}</span>{(submission.data as any)?.reviewNote ? ` — ${(submission.data as any).reviewNote}` : ""}</p> : null}
+          {canSubmitResults ? (
+            <p className="mt-1 text-xs text-navy-500">
+              Submission:{" "}
+              <span className="font-semibold text-navy-700">
+                {String((submission.data as any)?.status ?? "DRAFT")}
+              </span>
+              {(submission.data as any)?.reviewNote
+                ? ` — ${(submission.data as any).reviewNote}`
+                : ""}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-navy-500" />
-            <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search student" className="rounded-sm border border-navy-300 py-2 pl-8 pr-3 text-sm" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-navy-500"
+            />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search student"
+              className="rounded-sm border border-navy-300 py-2 pl-8 pr-3 text-sm"
+            />
           </label>
-          {canSubmitResults ? <button type="button" onClick={()=>submitResults.mutate()} disabled={submitResults.isPending || ["SUBMITTED","VERIFIED","APPROVED","LOCKED","PUBLISHED"].includes(String((submission.data as any)?.status ?? ""))} className="rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50">Submit to Exam Officer</button> : null}
+          {canSubmitResults ? (
+            <button
+              type="button"
+              onClick={() => submitResults.mutate()}
+              disabled={
+                submitResults.isPending ||
+                ["SUBMITTED", "VERIFIED", "APPROVED", "LOCKED", "PUBLISHED"].includes(
+                  String((submission.data as any)?.status ?? ""),
+                )
+              }
+              className="rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
+            >
+              Submit to Exam Officer
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={exportCsv}
@@ -135,10 +186,16 @@ export function CourseGradebook({
       ) : null}
       {visibility.isError ? (
         <p role="alert" className="px-4 pt-3 text-sm text-red-700">
-          {visibility.error instanceof Error ? visibility.error.message : "Could not update grade visibility."}
+          {visibility.error instanceof Error
+            ? visibility.error.message
+            : "Could not update grade visibility."}
         </p>
       ) : null}
-      {submitResults.isError ? <p role="alert" className="px-4 pt-3 text-sm text-red-700">{(submitResults.error as Error).message}</p> : null}
+      {submitResults.isError ? (
+        <p role="alert" className="px-4 pt-3 text-sm text-red-700">
+          {(submitResults.error as Error).message}
+        </p>
+      ) : null}
 
       {gradebook.data ? (
         gradebook.data.items.length === 0 ? (

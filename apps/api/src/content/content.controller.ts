@@ -23,9 +23,9 @@
   type QuestionPoolList,
   type ReorderLessonsInput,
   type ReorderModulesInput,
+  type ReviewAssessmentInput,
   reorderLessonsSchema,
   reorderModulesSchema,
-  type ReviewAssessmentInput,
   reviewAssessmentSchema,
   type SubmitAttemptInput,
   submitAttemptSchema,
@@ -376,7 +376,3 @@ export class QuestionBankController {
     return this.contentService.addQuestionBankQuestions(actor, courseId, poolId, input);
   }
 }
-
-
-
-

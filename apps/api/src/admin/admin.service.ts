@@ -1,6 +1,6 @@
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, stat, unlink } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import type {
   AccountStatus,
@@ -26,12 +26,12 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Queue } from "bullmq";
 import type { Prisma } from "@prisma/client";
-import type { AuthRequest } from "../common/types/auth-request.js";
-import { SessionService } from "../auth/session.service.js";
+import { Queue } from "bullmq";
 import { createTemporaryPassword, hashPassword } from "../auth/password.js";
+import { SessionService } from "../auth/session.service.js";
 import { resolveUserRoles, toAuthUser } from "../auth/user.mapper.js";
+import type { AuthRequest } from "../common/types/auth-request.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { RedisService } from "../redis/redis.service.js";
 
@@ -72,13 +72,9 @@ export class AdminService {
     if (query.q) {
       const contains = { contains: query.q, mode: "insensitive" as const };
       where.AND = [
-        ...(where.AND as Prisma.UserWhereInput[] | undefined ?? []),
+        ...((where.AND as Prisma.UserWhereInput[] | undefined) ?? []),
         {
-          OR: [
-            { displayName: contains },
-            { email: contains },
-            { serviceNumber: contains },
-          ],
+          OR: [{ displayName: contains }, { email: contains }, { serviceNumber: contains }],
         },
       ];
     }
@@ -119,7 +115,9 @@ export class AdminService {
     ]);
     const emailSet = new Set(existingEmails.map((user) => user.email.toLowerCase()));
     const serviceSet = new Set(
-      existingServiceNumbers.flatMap((user) => user.serviceNumber ? [user.serviceNumber.toUpperCase()] : []),
+      existingServiceNumbers.flatMap((user) =>
+        user.serviceNumber ? [user.serviceNumber.toUpperCase()] : [],
+      ),
     );
 
     input.users.forEach((user, index) => {
@@ -169,15 +167,10 @@ export class AdminService {
             },
             include: { userRoles: { select: { role: true } } },
           });
-          await this.writeAudit(
-            transaction,
-            actor,
-            "user.created",
-            "User",
-            user.id,
-            request,
-            { reason: data.reason ?? null, afterState: this.userSnapshot(user) },
-          );
+          await this.writeAudit(transaction, actor, "user.created", "User", user.id, request, {
+            reason: data.reason ?? null,
+            afterState: this.userSnapshot(user),
+          });
           output.push({ user: toAuthUser(user), temporaryPassword });
         }
         return output;
@@ -261,19 +254,11 @@ export class AdminService {
           },
           include: { userRoles: { select: { role: true } } },
         });
-        await this.writeAudit(
-          transaction,
-          actor,
-          "user.role_changed",
-          "User",
-          target.id,
-          request,
-          {
-            reason: input.reason ?? null,
-            beforeState: oldRoles,
-            afterState: input.roles,
-          },
-        );
+        await this.writeAudit(transaction, actor, "user.role_changed", "User", target.id, request, {
+          reason: input.reason ?? null,
+          beforeState: oldRoles,
+          afterState: input.roles,
+        });
         return toAuthUser(user);
       },
       { isolationLevel: "Serializable" },
@@ -308,19 +293,11 @@ export class AdminService {
           },
           include: { userRoles: { select: { role: true } } },
         });
-        await this.writeAudit(
-          transaction,
-          actor,
-          "user.status_changed",
-          "User",
-          userId,
-          request,
-          {
-            reason: input.reason,
-            beforeState: target.accountStatus,
-            afterState: input.status,
-          },
-        );
+        await this.writeAudit(transaction, actor, "user.status_changed", "User", userId, request, {
+          reason: input.reason,
+          beforeState: target.accountStatus,
+          afterState: input.status,
+        });
         return toAuthUser(user);
       },
       { isolationLevel: "Serializable" },
@@ -331,12 +308,7 @@ export class AdminService {
     return updatedUser;
   }
 
-  async resetCredentials(
-    actor: AdminActor,
-    userId: string,
-    reason: string,
-    request: AuthRequest,
-  ) {
+  async resetCredentials(actor: AdminActor, userId: string, reason: string, request: AuthRequest) {
     const target = await this.findUser(userId);
     await this.sessions.destroyAll(userId);
     const temporaryPassword = createTemporaryPassword();
@@ -352,15 +324,11 @@ export class AdminService {
         },
         include: { userRoles: { select: { role: true } } },
       });
-      await this.writeAudit(
-        transaction,
-        actor,
-        "auth.credentials_reset",
-        "User",
-        userId,
-        request,
-        { reason, beforeState: { credentialsReset: false }, afterState: { credentialsReset: true } },
-      );
+      await this.writeAudit(transaction, actor, "auth.credentials_reset", "User", userId, request, {
+        reason,
+        beforeState: { credentialsReset: false },
+        afterState: { credentialsReset: true },
+      });
       return updated;
     });
     return { user: toAuthUser(user), temporaryPassword };
@@ -394,15 +362,10 @@ export class AdminService {
       take: 10_000,
     });
     await this.prisma.$transaction((transaction) =>
-      this.writeAudit(
-        transaction,
-        actor,
-        "audit.exported",
-        "AuditEvent",
-        "filtered",
-        request,
-        { reason: "Filtered audit logs exported", recordCount: events.length },
-      ),
+      this.writeAudit(transaction, actor, "audit.exported", "AuditEvent", "filtered", request, {
+        reason: "Filtered audit logs exported",
+        recordCount: events.length,
+      }),
     );
     const rows = [
       ["Timestamp GMT", "Actor", "Actor role", "Action", "Target type", "Target ID", "Summary"],
@@ -425,39 +388,44 @@ export class AdminService {
   async getSystemSummary(canReadAuditLogs: boolean): Promise<SystemSummary> {
     const now = new Date();
     const activeWhere: Prisma.UserWhereInput = { isActive: true, accountStatus: "ACTIVE" };
-    const [activeCount, candidateCount, suspendedOrLocked, backup, recent, services, failedJobs24h] =
-      await Promise.all([
-        this.prisma.user.count({ where: activeWhere }),
-        this.prisma.user.count({
-          where: {
-            ...activeWhere,
-            OR: [
-              { systemRole: "STUDENT" },
-              { userRoles: { some: { role: "STUDENT" } } },
-            ],
-          },
-        }),
-        this.prisma.user.count({
-          where: {
-            OR: [
-              { accountStatus: { not: "ACTIVE" } },
-              { lockedUntil: { gt: now } },
-            ],
-          },
-        }),
-        this.prisma.systemBackup.findFirst({
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true, status: true },
-        }),
-        canReadAuditLogs ? this.prisma.auditEvent.findMany({
-          where: { action: { in: securityActions } },
-          include: { actor: { select: { id: true, displayName: true, email: true, rank: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 8,
-        }) : Promise.resolve([]),
-        this.getServices(),
-        this.getFailedJobs24h(),
-      ]);
+    const [
+      activeCount,
+      candidateCount,
+      suspendedOrLocked,
+      backup,
+      recent,
+      services,
+      failedJobs24h,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: activeWhere }),
+      this.prisma.user.count({
+        where: {
+          ...activeWhere,
+          OR: [{ systemRole: "STUDENT" }, { userRoles: { some: { role: "STUDENT" } } }],
+        },
+      }),
+      this.prisma.user.count({
+        where: {
+          OR: [{ accountStatus: { not: "ACTIVE" } }, { lockedUntil: { gt: now } }],
+        },
+      }),
+      this.prisma.systemBackup.findFirst({
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true, status: true },
+      }),
+      canReadAuditLogs
+        ? this.prisma.auditEvent.findMany({
+            where: { action: { in: securityActions } },
+            include: {
+              actor: { select: { id: true, displayName: true, email: true, rank: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 8,
+          })
+        : Promise.resolve([]),
+      this.getServices(),
+      this.getFailedJobs24h(),
+    ]);
     return {
       activeUsers: {
         total: activeCount,
@@ -467,7 +435,10 @@ export class AdminService {
       suspendedOrLocked,
       failedJobs24h,
       lastBackup: backup
-        ? { createdAt: backup.createdAt.toISOString(), status: backup.status as "RUNNING" | "SUCCEEDED" | "FAILED" }
+        ? {
+            createdAt: backup.createdAt.toISOString(),
+            status: backup.status as "RUNNING" | "SUCCEEDED" | "FAILED",
+          }
         : null,
       recentEvents: recent.map((event) => this.toAuditLog(event)),
       services,
@@ -580,7 +551,10 @@ export class AdminService {
       child.once("error", rejectPromise);
       child.once("close", (code) => {
         if (code === 0) resolvePromise();
-        else rejectPromise(new ServiceUnavailableException(stderr.trim() || `pg_dump exited with status ${code}.`));
+        else
+          rejectPromise(
+            new ServiceUnavailableException(stderr.trim() || `pg_dump exited with status ${code}.`),
+          );
       });
     });
   }
@@ -625,7 +599,13 @@ export class AdminService {
     const started = Date.now();
     try {
       const uptimeSeconds = await check();
-      return { name, status: "ONLINE", latencyMs: Date.now() - started, uptimeSeconds, detail: null };
+      return {
+        name,
+        status: "ONLINE",
+        latencyMs: Date.now() - started,
+        uptimeSeconds,
+        detail: null,
+      };
     } catch (error) {
       this.logger.warn(`${name} health check failed: ${(error as Error).message}`);
       return {
@@ -756,7 +736,10 @@ export class AdminService {
     return user;
   }
 
-  private async assertAnotherAdminExists(transaction: Prisma.TransactionClient, excludedId: string) {
+  private async assertAnotherAdminExists(
+    transaction: Prisma.TransactionClient,
+    excludedId: string,
+  ) {
     const count = await transaction.user.count({
       where: {
         id: { not: excludedId },
@@ -769,7 +752,9 @@ export class AdminService {
       },
     });
     if (count < 1) {
-      throw new BadRequestException("You cannot remove or suspend the last active system administrator.");
+      throw new BadRequestException(
+        "You cannot remove or suspend the last active system administrator.",
+      );
     }
   }
 

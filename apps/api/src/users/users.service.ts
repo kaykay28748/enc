@@ -1,4 +1,10 @@
-import { normalizeSystemRole, type AuthUser, type SystemRole, type UserList, type UserListQuery } from "@enc/contracts";
+import {
+  type AuthUser,
+  normalizeSystemRole,
+  type SystemRole,
+  type UserList,
+  type UserListQuery,
+} from "@enc/contracts";
 import {
   BadRequestException,
   ConflictException,
@@ -25,10 +31,11 @@ export class UsersService {
     if (query.q) {
       const q = { contains: query.q, mode: "insensitive" as const };
       const search = [{ email: q }, { displayName: q }];
-      where.AND = [...(where.AND as Prisma.UserWhereInput[] | undefined ?? []), { OR: search }];
+      where.AND = [...((where.AND as Prisma.UserWhereInput[] | undefined) ?? []), { OR: search }];
     }
 
-    let users: any[]; let total: number;
+    let users: any[];
+    let total: number;
     try {
       [users, total] = await this.prisma.$transaction([
         this.prisma.user.findMany({
@@ -41,9 +48,24 @@ export class UsersService {
         this.prisma.user.count({ where }),
       ]);
     } catch {
-      const legacyWhere: Prisma.UserWhereInput = { ...(query.role ? { systemRole: query.role } : {}), ...(query.q ? { OR: [{ email: { contains: query.q, mode: "insensitive" } }, { displayName: { contains: query.q, mode: "insensitive" } }] } : {}) };
+      const legacyWhere: Prisma.UserWhereInput = {
+        ...(query.role ? { systemRole: query.role } : {}),
+        ...(query.q
+          ? {
+              OR: [
+                { email: { contains: query.q, mode: "insensitive" } },
+                { displayName: { contains: query.q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      };
       [users, total] = await this.prisma.$transaction([
-        this.prisma.user.findMany({ where: legacyWhere, orderBy: [{ systemRole: "asc" }, { displayName: "asc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
+        this.prisma.user.findMany({
+          where: legacyWhere,
+          orderBy: [{ systemRole: "asc" }, { displayName: "asc" }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
         this.prisma.user.count({ where: legacyWhere }),
       ]);
     }
@@ -65,13 +87,18 @@ export class UsersService {
           if (actor.id === target.id) {
             throw new BadRequestException("You cannot modify your own active roles.");
           }
-          const targetIsAdmin = targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
+          const targetIsAdmin =
+            targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
           const nextIsAdmin = role === "ADMIN" || normalizeSystemRole(role) === "SYSTEM_ADMIN";
 
           if (targetIsAdmin && target.isActive && !nextIsAdmin) {
-            await this.assertAnotherAdminExists(transaction, "You cannot remove the last system administrator.");
+            await this.assertAnotherAdminExists(
+              transaction,
+              "You cannot remove the last system administrator.",
+            );
           }
-          const rolesToSet = role === "ADMIN" ? (["ADMIN", "SYSTEM_ADMIN"] as SystemRole[]) : [role];
+          const rolesToSet =
+            role === "ADMIN" ? (["ADMIN", "SYSTEM_ADMIN"] as SystemRole[]) : [role];
           const user = await transaction.user.update({
             where: { id: target.id },
             data: {
@@ -108,9 +135,13 @@ export class UsersService {
           }
 
           const targetRoles = resolveUserRoles(target);
-          const targetIsAdmin = targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
+          const targetIsAdmin =
+            targetRoles.includes("SYSTEM_ADMIN") || target.systemRole === "ADMIN";
           if (!isActive && targetIsAdmin && target.isActive) {
-            await this.assertAnotherAdminExists(transaction, "You cannot deactivate the last system administrator.");
+            await this.assertAnotherAdminExists(
+              transaction,
+              "You cannot deactivate the last system administrator.",
+            );
           }
 
           const user = await transaction.user.update({

@@ -12,9 +12,7 @@ export async function writeAuditEvent(
 ): Promise<void> {
   const actorId = typeof actor === "string" ? actor : (actor?.id ?? null);
   const actorRole =
-    typeof actor === "object" && actor
-      ? (actor.roles?.[0] ?? actor.systemRole ?? null)
-      : null;
+    typeof actor === "object" && actor ? (actor.roles?.[0] ?? actor.systemRole ?? null) : null;
 
   try {
     await transaction.auditEvent.create({

@@ -65,7 +65,6 @@ export function RegistrarStudents() {
   return (
     <div className="space-y-6">
       <header>
-        
         <h2 className="page-title">Student registration</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
           Save a candidate profile before assigning them to a promotional course. This does not
@@ -74,10 +73,7 @@ export function RegistrarStudents() {
       </header>
 
       {notice ? (
-        <div
-          role="status"
-          className="notice notice-success"
-        >
+        <div role="status" className="notice notice-success">
           {notice}
         </div>
       ) : null}
@@ -154,10 +150,7 @@ export function RegistrarStudents() {
           </div>
 
           {register.isError ? (
-            <div
-              role="alert"
-              className="notice notice-danger"
-            >
+            <div role="alert" className="notice notice-danger">
               {register.error instanceof Error
                 ? register.error.message
                 : "Could not register candidate."}

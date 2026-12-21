@@ -29,10 +29,7 @@ export function RegistrarDashboard() {
   }
   if (summary.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load registrar summary.{" "}
         <button
           type="button"
@@ -55,7 +52,6 @@ export function RegistrarDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          
           <h2 className="page-title">Registrar overview</h2>
         </div>
         <Link

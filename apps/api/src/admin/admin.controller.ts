@@ -3,18 +3,18 @@ import {
   type AdminUserListQuery,
   type AuditLogQuery,
   type AuthUser,
-  type ChangeAdminUserStatusInput,
-  type CreateAdminUserInput,
-  type ReplaceAdminUserRolesInput,
-  type ResetCredentialsInput,
-  type UpdateAdminUserInput,
   adminUserImportSchema,
   adminUserListQuerySchema,
   auditLogQuerySchema,
+  type ChangeAdminUserStatusInput,
+  type CreateAdminUserInput,
   changeAdminUserStatusSchema,
   createAdminUserSchema,
-  resetCredentialsSchema,
+  type ReplaceAdminUserRolesInput,
+  type ResetCredentialsInput,
   replaceAdminUserRolesSchema,
+  resetCredentialsSchema,
+  type UpdateAdminUserInput,
   updateAdminUserSchema,
 } from "@enc/contracts";
 import {
@@ -52,18 +52,14 @@ export class AdminController {
   @Get("users")
   @RequirePermissions("user:read")
   @ApiOkResponse({ description: "Paginated user directory." })
-  listUsers(
-    @Query(new ZodValidationPipe(adminUserListQuerySchema)) query: AdminUserListQuery,
-  ) {
+  listUsers(@Query(new ZodValidationPipe(adminUserListQuerySchema)) query: AdminUserListQuery) {
     return this.admin.listUsers(query);
   }
 
   @Post("users/import/validate")
   @RequirePermissions("user:create")
   @ApiOkResponse({ description: "Validates candidate account rows before import." })
-  validateImport(
-    @Body(new ZodValidationPipe(adminUserImportSchema)) input: AdminUserImportInput,
-  ) {
+  validateImport(@Body(new ZodValidationPipe(adminUserImportSchema)) input: AdminUserImportInput) {
     return this.admin.validateImport(input);
   }
 
@@ -140,9 +136,7 @@ export class AdminController {
   @Get("audit-logs")
   @RequirePermissions("audit:read")
   @ApiOkResponse({ description: "Read-only filtered audit log." })
-  listAuditLogs(
-    @Query(new ZodValidationPipe(auditLogQuerySchema)) query: AuditLogQuery,
-  ) {
+  listAuditLogs(@Query(new ZodValidationPipe(auditLogQuerySchema)) query: AuditLogQuery) {
     return this.admin.listAuditLogs(query);
   }
 
@@ -167,10 +161,7 @@ export class AdminController {
   @Post("system/backups")
   @RequirePermissions("system:backup_trigger")
   @ApiOkResponse({ description: "Triggers a manual database backup." })
-  triggerBackup(
-    @CurrentUser() actor: AuthUser,
-    @Req() request: AuthRequest,
-  ) {
+  triggerBackup(@CurrentUser() actor: AuthUser, @Req() request: AuthRequest) {
     return this.admin.triggerBackup(actor, request);
   }
 }

@@ -21,13 +21,12 @@ export function Quizzes() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="page-title">Quizzes</h2>
-          <p className="page-lede mt-2">Select a course to take an assessment, review attempts, or manage question banks.</p>
+          <p className="page-lede mt-2">
+            Select a course to take an assessment, review attempts, or manage question banks.
+          </p>
         </div>
         {selectedCourse ? (
-          <Link
-            to={`/courses/${selectedCourse.id}`}
-            className="btn btn-secondary shrink-0"
-          >
+          <Link to={`/courses/${selectedCourse.id}`} className="btn btn-secondary shrink-0">
             Open course workspace
           </Link>
         ) : null}
@@ -40,10 +39,7 @@ export function Quizzes() {
         </div>
       ) : null}
       {courses.isError ? (
-        <div
-          role="alert"
-          className="notice notice-danger"
-        >
+        <div role="alert" className="notice notice-danger">
           <p>
             {courses.error instanceof Error
               ? courses.error.message
@@ -84,8 +80,7 @@ export function Quizzes() {
           <CourseAssessmentsManager
             courseId={selectedCourse.id}
             canManage={
-              selectedCourse.access.canManageCourse ||
-              selectedCourse.access.canOverseeAssessments
+              selectedCourse.access.canManageCourse || selectedCourse.access.canOverseeAssessments
             }
             isStudent={user?.systemRole === "STUDENT"}
           />

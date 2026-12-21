@@ -1,4 +1,4 @@
-import { auditLogQuerySchema, type AuthUser } from "@enc/contracts";
+import { type AuthUser, auditLogQuerySchema } from "@enc/contracts";
 import { BadRequestException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
@@ -64,10 +64,15 @@ describe("AdminService role security", () => {
   it("rejects all self-role changes", async () => {
     const { service, prisma } = createService();
     await expect(
-      service.replaceRoles(actor, actorId, { roles: ["STUDENT"] }, {
-        headers: {},
-        url: "/admin/users",
-      }),
+      service.replaceRoles(
+        actor,
+        actorId,
+        { roles: ["STUDENT"] },
+        {
+          headers: {},
+          url: "/admin/users",
+        },
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -75,10 +80,15 @@ describe("AdminService role security", () => {
   it("requires a reason before assigning the System Admin role", async () => {
     const { service, prisma } = createService();
     await expect(
-      service.replaceRoles(actor, targetId, { roles: ["SYSTEM_ADMIN"] }, {
-        headers: {},
-        url: "/admin/users",
-      }),
+      service.replaceRoles(
+        actor,
+        targetId,
+        { roles: ["SYSTEM_ADMIN"] },
+        {
+          headers: {},
+          url: "/admin/users",
+        },
+      ),
     ).rejects.toThrow("A reason is required when assigning a System Admin role.");
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.auditEvent.create).not.toHaveBeenCalled();
@@ -87,9 +97,7 @@ describe("AdminService role security", () => {
 
 describe("Audit log query parsing", () => {
   it("normalizes a single action query parameter to an array", () => {
-    expect(auditLogQuerySchema.parse({ action: "user.created" }).action).toEqual([
-      "user.created",
-    ]);
+    expect(auditLogQuerySchema.parse({ action: "user.created" }).action).toEqual(["user.created"]);
   });
 
   it("preserves multiple selected action query parameters", () => {

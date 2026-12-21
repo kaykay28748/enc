@@ -1,5 +1,31 @@
-﻿import { adjustFinalGradeSchema, reopenResultsSchema, returnResultsSchema, reviewCorrectionRequestSchema, verifyResultsSchema, type AdjustFinalGradeInput, type AuthUser, type ExamOfficerAssessmentList, type ExamOfficerReports, type ExamOfficerSummary, type ReopenResultsInput, type ReturnResultsInput, type ReviewCorrectionRequestInput, type VerifyResultsInput } from "@enc/contracts";
-import { BadRequestException, Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
+﻿import {
+  type AdjustFinalGradeInput,
+  type AuthUser,
+  adjustFinalGradeSchema,
+  type ExamOfficerAssessmentList,
+  type ExamOfficerReports,
+  type ExamOfficerSummary,
+  type ReopenResultsInput,
+  type ReturnResultsInput,
+  type ReviewCorrectionRequestInput,
+  reopenResultsSchema,
+  returnResultsSchema,
+  reviewCorrectionRequestSchema,
+  type VerifyResultsInput,
+  verifyResultsSchema,
+} from "@enc/contracts";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
@@ -15,7 +41,9 @@ const noteSchema = z.object({ note: z.string().trim().max(2000).optional() }).st
 @ApiTags("exam officer")
 @Controller("exam-officer")
 export class ExamOfficerController {
-  constructor(@Inject(ExamOfficerService) private readonly examOfficerService: ExamOfficerService) {}
+  constructor(
+    @Inject(ExamOfficerService) private readonly examOfficerService: ExamOfficerService,
+  ) {}
 
   @Get("summary")
   @RequirePermissions("assessment:approve")
@@ -38,7 +66,8 @@ export class ExamOfficerController {
   @ApiOkResponse({ description: "Lists assessments for exam-officer review." })
   assessments(@Query("status") status?: string): Promise<ExamOfficerAssessmentList> {
     const filter = (status ?? "PENDING_APPROVAL").toUpperCase();
-    if (!STATUSES.includes(filter as Status)) throw new BadRequestException("Unknown assessment status filter.");
+    if (!STATUSES.includes(filter as Status))
+      throw new BadRequestException("Unknown assessment status filter.");
     return this.examOfficerService.assessments(filter as Status);
   }
 
@@ -56,49 +85,81 @@ export class ExamOfficerController {
 
   @Post("result-submissions/prepare")
   @RequirePermissions("results:verify")
-  prepare(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(prepareSchema)) body: { courseId: string; termId: string }) {
+  prepare(
+    @CurrentUser() actor: AuthUser,
+    @Body(new ZodValidationPipe(prepareSchema)) body: { courseId: string; termId: string },
+  ) {
     return this.examOfficerService.createOrRefreshSubmission(actor.id, body.courseId, body.termId);
   }
 
   @Put("result-submissions/:id/verify")
   @RequirePermissions("results:verify")
-  verify(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(verifyResultsSchema)) body: VerifyResultsInput) {
+  verify(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(verifyResultsSchema)) body: VerifyResultsInput,
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "VERIFY", body?.note);
   }
 
   @Put("result-submissions/:id/return")
   @RequirePermissions("results:verify")
-  returnForCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(returnResultsSchema)) body: ReturnResultsInput) {
+  returnForCorrection(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(returnResultsSchema)) body: ReturnResultsInput,
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "RETURN", body.note);
   }
 
   @Put("result-submissions/:id/approve")
   @RequirePermissions("results:approve")
-  approve(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
+  approve(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(noteSchema)) body: { note?: string },
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "APPROVE", body?.note);
   }
 
   @Put("result-submissions/:id/lock")
   @RequirePermissions("results:lock")
-  lock(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
+  lock(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(noteSchema)) body: { note?: string },
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "LOCK", body?.note);
   }
 
   @Put("result-submissions/:id/publish")
   @RequirePermissions("results:publish")
-  publish(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(noteSchema)) body: { note?: string }) {
+  publish(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(noteSchema)) body: { note?: string },
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "PUBLISH", body?.note);
   }
 
   @Put("result-submissions/:id/reopen")
   @RequirePermissions("results:lock")
-  reopen(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(reopenResultsSchema)) body: ReopenResultsInput) {
+  reopen(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(reopenResultsSchema)) body: ReopenResultsInput,
+  ) {
     return this.examOfficerService.reviewSubmission(actor.id, id, "REOPEN", body.reason);
   }
 
   @Put("result-submissions/:id/records/:recordId/adjust")
   @RequirePermissions("grade:override")
-  adjust(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Param("recordId", new ParseUUIDPipe()) recordId: string, @Body(new ZodValidationPipe(adjustFinalGradeSchema)) body: AdjustFinalGradeInput) {
+  adjust(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("recordId", new ParseUUIDPipe()) recordId: string,
+    @Body(new ZodValidationPipe(adjustFinalGradeSchema)) body: AdjustFinalGradeInput,
+  ) {
     return this.examOfficerService.adjustResultRecord(actor.id, id, recordId, body);
   }
 
@@ -110,7 +171,11 @@ export class ExamOfficerController {
 
   @Put("corrections/:id/review")
   @RequirePermissions("results:correct")
-  reviewCorrection(@CurrentUser() actor: AuthUser, @Param("id", new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(reviewCorrectionRequestSchema)) body: ReviewCorrectionRequestInput) {
+  reviewCorrection(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(reviewCorrectionRequestSchema)) body: ReviewCorrectionRequestInput,
+  ) {
     return this.examOfficerService.reviewCorrection(actor.id, id, body.decision, body.note);
   }
 

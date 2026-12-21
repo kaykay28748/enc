@@ -28,7 +28,7 @@ This repository uses **npm workspaces** and **Biome**. The original plan propose
 
 ### Defer
 
-- Quizzes, discussions, calendar, groups, peer review, rubrics, weighted grades
+- Discussions, calendar, groups, peer review, rubrics, weighted grades
 - LTI, SCORM, Common Cartridge, SIS API sync
 - Video conferencing, mobile apps, analytics, AI features
 - Multi-tenancy
@@ -175,7 +175,7 @@ Avoid Kubernetes until there is a demonstrated operational need.
 3. Is there existing LMS data to migrate?
 4. Preferred email and file-storage providers?
 5. Team size and target launch date?
-6. Should quizzes or LTI integration move into the MVP?
+6. Should LTI integration move into the MVP?
 
 ## 12. Implementation status
 
@@ -192,8 +192,11 @@ Avoid Kubernetes until there is a demonstrated operational need.
 - [x] Terms and courses
 - [x] Sections and enrollment
 - [x] Course content
-- [ ] Assignments and gradebook
+- [x] Assignments and gradebook
+- [x] Tests and quizzes, including document import into question banks
+- [x] Academic registrar workflows
+- [x] Exam officer results, approvals, corrections, and reports
 - [ ] Announcements and notifications
 - [ ] Pilot hardening and launch
 
-**Next build milestone:** assignments and gradebook, followed by announcements and notifications.
+**Next build milestone:** announcements and notifications, followed by pilot hardening and launch.

@@ -10,8 +10,8 @@ const admin: AuthUser = {
   email: "admin@example.edu",
   displayName: "Admin",
   systemRole: "ADMIN" as const,
-  roles: ["ADMIN","SYSTEM_ADMIN"  ] as any,
-  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure" ] as any,
+  roles: ["ADMIN", "SYSTEM_ADMIN"] as any,
+  permissions: ["user:read", "user:manage", "role:assign", "audit:read", "system:configure"] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -116,8 +116,3 @@ describe("TermsService", () => {
     expect(result.archivedAt).toBeTruthy();
   });
 });
-
-
-
-
-

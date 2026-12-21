@@ -84,10 +84,7 @@ export function ExamOfficerReports() {
 
   if (reports.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load exam officer reports.
         <button
           type="button"
@@ -238,9 +235,7 @@ export function ExamOfficerReports() {
               key={g.grade}
               className="rounded-sm border border-navy-200 bg-navy-50 px-3 py-3 text-center"
             >
-              <p className="text-xs font-semibold text-navy-600">
-                {g.grade}
-              </p>
+              <p className="text-xs font-semibold text-navy-600">{g.grade}</p>
               <p className="mt-1 text-xl font-semibold text-navy-950 tabular-nums">{g.count}</p>
               <p className="text-xs text-navy-600 tabular-nums">{g.percentage}%</p>
             </div>

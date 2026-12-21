@@ -2,17 +2,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Users } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
-import { SystemAdminDashboard } from "./SystemAdminDashboard";
 import {
   fetchAssessments,
   fetchAssignments,
-  fetchSubmissions,
   fetchCourses,
   fetchEnrollmentSummary,
   fetchHealth,
+  fetchSubmissions,
   fetchTerms,
   fetchUsers,
 } from "../lib/api";
+import { SystemAdminDashboard } from "./SystemAdminDashboard";
 
 type DashboardAssessment = {
   id: string;
@@ -44,8 +44,7 @@ function formatDue(value: string | null) {
 function dueStatus(value: string | null) {
   if (!value) return { label: "Scheduled", className: "border-navy-200 bg-navy-50 text-navy-700" };
   const ms = new Date(value).getTime() - Date.now();
-  if (ms < 0)
-    return { label: "Overdue", className: "border-red-200 bg-red-50 text-red-800" };
+  if (ms < 0) return { label: "Overdue", className: "border-red-200 bg-red-50 text-red-800" };
   if (ms < 1000 * 60 * 60 * 48)
     return { label: "Due soon", className: "border-amber-200 bg-amber-50 text-amber-900" };
   return { label: "Upcoming", className: "border-navy-200 bg-navy-50 text-navy-700" };
@@ -56,12 +55,7 @@ export function Dashboard() {
   const roles = user?.roles?.length ? user.roles : user?.systemRole ? [user.systemRole] : [];
   const hasRole = (
     ...wanted: Array<
-      | "SYSTEM_ADMIN"
-      | "ACADEMIC_REGISTRAR"
-      | "EXAM_OFFICER"
-      | "INSTRUCTOR"
-      | "STUDENT"
-      | "ADMIN"
+      "SYSTEM_ADMIN" | "ACADEMIC_REGISTRAR" | "EXAM_OFFICER" | "INSTRUCTOR" | "STUDENT" | "ADMIN"
     >
   ) =>
     wanted.some(
@@ -169,16 +163,22 @@ export function Dashboard() {
       };
 
       const publishedAssessments = results.flatMap((r) =>
-        (r.assessments ?? []).filter((a) => a.status === "PUBLISHED").map((a) => ({ ...a, courseCode: r.course.code, courseId: r.course.id })),
+        (r.assessments ?? [])
+          .filter((a) => a.status === "PUBLISHED")
+          .map((a) => ({ ...a, courseCode: r.course.code, courseId: r.course.id })),
       );
 
       let pendingGrading = 0;
       if (isInstructor) {
         const checks = await Promise.all(
-          results.flatMap((r) => (r.assignments ?? []).slice(0, 4).map(async (a) => {
-            const subs = await fetchSubmissions(r.course.id, a.id).catch(() => ({ items: [] as Array<{ status?: string }> }));
-            return (subs.items ?? []).filter((s: any) => s.status === "SUBMITTED").length;
-          })),
+          results.flatMap((r) =>
+            (r.assignments ?? []).slice(0, 4).map(async (a) => {
+              const subs = await fetchSubmissions(r.course.id, a.id).catch(() => ({
+                items: [] as Array<{ status?: string }>,
+              }));
+              return (subs.items ?? []).filter((s: any) => s.status === "SUBMITTED").length;
+            }),
+          ),
         );
         pendingGrading = checks.reduce((n: number, v: number) => n + v, 0);
       }
@@ -218,32 +218,107 @@ export function Dashboard() {
 
   const summary = isSystemAdmin
     ? [
-        { label: "System", value: systemStatus.label, valueClass: systemStatus.valueClass, dot: systemStatus.dot as string | null },
-        { label: "Users", value: users.data ? String(users.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-        { label: "Active enrollments", value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-", valueClass: "text-navy-900", dot: null as string | null },
+        {
+          label: "System",
+          value: systemStatus.label,
+          valueClass: systemStatus.valueClass,
+          dot: systemStatus.dot as string | null,
+        },
+        {
+          label: "Users",
+          value: users.data ? String(users.data.total) : "-",
+          valueClass: "text-navy-900",
+          dot: null as string | null,
+        },
+        {
+          label: "Active enrollments",
+          value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-",
+          valueClass: "text-navy-900",
+          dot: null as string | null,
+        },
       ]
     : isRegistrar
       ? [
-          { label: "Active terms", value: terms.data ? String(terms.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-          { label: "Courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-          { label: "Active enrollments", value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-", valueClass: "text-navy-900", dot: null as string | null },
+          {
+            label: "Active terms",
+            value: terms.data ? String(terms.data.total) : "-",
+            valueClass: "text-navy-900",
+            dot: null as string | null,
+          },
+          {
+            label: "Courses",
+            value: courses.data ? String(courses.data.total) : "-",
+            valueClass: "text-navy-900",
+            dot: null as string | null,
+          },
+          {
+            label: "Active enrollments",
+            value: enrollmentSummary.data ? String(enrollmentSummary.data.activeEnrollments) : "-",
+            valueClass: "text-navy-900",
+            dot: null as string | null,
+          },
         ]
-        : isExamOfficer
-          ? [
-              { label: "Courses in scope", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "System", value: systemStatus.label, valueClass: systemStatus.valueClass, dot: systemStatus.dot as string | null },
-            ]
+      : isExamOfficer
+        ? [
+            {
+              label: "Courses in scope",
+              value: courses.data ? String(courses.data.total) : "-",
+              valueClass: "text-navy-900",
+              dot: null as string | null,
+            },
+            {
+              label: "Assessments",
+              value: upcoming.data ? String(upcoming.data.assessments.length) : "-",
+              valueClass: "text-navy-900",
+              dot: null as string | null,
+            },
+            {
+              label: "System",
+              value: systemStatus.label,
+              valueClass: systemStatus.valueClass,
+              dot: systemStatus.dot as string | null,
+            },
+          ]
         : isInstructor
           ? [
-              { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "Pending grading", value: upcoming.data ? String(upcoming.data.pendingGrading ?? 0) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "Active quizzes", value: upcoming.data ? String(upcoming.data.activeQuizzes ?? 0) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              {
+                label: "My courses",
+                value: courses.data ? String(courses.data.total) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
+              {
+                label: "Pending grading",
+                value: upcoming.data ? String(upcoming.data.pendingGrading ?? 0) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
+              {
+                label: "Active quizzes",
+                value: upcoming.data ? String(upcoming.data.activeQuizzes ?? 0) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
             ]
           : [
-              { label: "My courses", value: courses.data ? String(courses.data.total) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "Assignments due", value: upcoming.data ? String(upcoming.data.assignments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
-              { label: "Assessments", value: upcoming.data ? String(upcoming.data.assessments.length) : "-", valueClass: "text-navy-900", dot: null as string | null },
+              {
+                label: "My courses",
+                value: courses.data ? String(courses.data.total) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
+              {
+                label: "Assignments due",
+                value: upcoming.data ? String(upcoming.data.assignments.length) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
+              {
+                label: "Assessments",
+                value: upcoming.data ? String(upcoming.data.assessments.length) : "-",
+                valueClass: "text-navy-900",
+                dot: null as string | null,
+              },
             ];
 
   const workItems = [
@@ -295,7 +370,9 @@ export function Dashboard() {
             <p className="page-lede mt-2 max-w-[68ch]">
               {resumeCourse && !isSystemAdmin ? (
                 <>
-                  <span className="font-mono text-xs text-navy-700 tabular-nums">{resumeCourse.code}</span>
+                  <span className="font-mono text-xs text-navy-700 tabular-nums">
+                    {resumeCourse.code}
+                  </span>
                   <span className="text-navy-500"> — </span>
                   {resumeCourse.term.name}
                   <span className="text-navy-500"> — </span>
@@ -313,7 +390,8 @@ export function Dashboard() {
             </Link>
           ) : resumeCourse ? (
             <Link to={`/courses/${resumeCourse.id}`} className="btn btn-primary shrink-0">
-              {isStudent ? "Continue" : "Open course"} <ArrowRight aria-hidden="true" className="size-4" />
+              {isStudent ? "Continue" : "Open course"}{" "}
+              <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           ) : (
             <Link to="/courses" className="btn btn-primary shrink-0">
@@ -326,18 +404,14 @@ export function Dashboard() {
         <dl className="grid divide-y divide-navy-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {summary.map((item) => (
             <div key={item.label} className="px-5 py-4">
-              <dt className="text-xs font-medium text-navy-500">
-                {item.label}
-              </dt>
+              <dt className="text-xs font-medium text-navy-500">{item.label}</dt>
               <dd
                 className={[
                   "mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight tabular-nums",
                   item.valueClass,
                 ].join(" ")}
               >
-                {item.dot ? (
-                  <span aria-hidden="true" className={`size-2 ${item.dot}`} />
-                ) : null}
+                {item.dot ? <span aria-hidden="true" className={`size-2 ${item.dot}`} /> : null}
                 <span>{item.value}</span>
               </dd>
             </div>
@@ -359,8 +433,14 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">{isStudent ? "Pending work & deadlines" : "Deadlines"}</h2>
-              <p className="mt-1 text-sm text-navy-600">{isStudent ? "Assignments and quizzes coming up in your enrolled courses." : "Upcoming work across assigned courses."}</p>
+              <h2 className="text-base font-semibold text-navy-900">
+                {isStudent ? "Pending work & deadlines" : "Deadlines"}
+              </h2>
+              <p className="mt-1 text-sm text-navy-600">
+                {isStudent
+                  ? "Assignments and quizzes coming up in your enrolled courses."
+                  : "Upcoming work across assigned courses."}
+              </p>
             </div>
             <Link
               to={isRegistrar || isExamOfficer ? "/quizzes" : "/assignments"}
@@ -401,18 +481,10 @@ export function Dashboard() {
               <table className="min-w-full divide-y divide-navy-200 text-sm">
                 <thead className="bg-navy-50 text-left">
                   <tr>
-                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
-                      Item
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
-                      Course
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
-                      Due
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">
-                      Status
-                    </th>
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">Item</th>
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">Course</th>
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">Due</th>
+                    <th className="px-5 py-3 text-xs font-semibold text-navy-600">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-100 bg-white">
@@ -449,8 +521,14 @@ export function Dashboard() {
         <section className="panel-surface overflow-hidden">
           <div className="flex items-end justify-between gap-4 border-b border-navy-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-navy-900">{isStudent ? "My courses" : "Courses"}</h2>
-              <p className="mt-1 text-sm text-navy-600">{isStudent ? "Courses you are officially enrolled in." : "Your active course workspaces."}</p>
+              <h2 className="text-base font-semibold text-navy-900">
+                {isStudent ? "My courses" : "Courses"}
+              </h2>
+              <p className="mt-1 text-sm text-navy-600">
+                {isStudent
+                  ? "Courses you are officially enrolled in."
+                  : "Your active course workspaces."}
+              </p>
             </div>
             <Link
               to="/courses"
@@ -512,10 +590,3 @@ export function Dashboard() {
     </div>
   );
 }
-
-
-
-
-
-
-

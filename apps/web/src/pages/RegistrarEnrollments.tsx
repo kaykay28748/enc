@@ -75,10 +75,7 @@ export function RegistrarEnrollments() {
   }
   if (courses.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load courses.{" "}
         <button type="button" onClick={() => void courses.refetch()} className="underline">
           Retry
@@ -88,10 +85,7 @@ export function RegistrarEnrollments() {
   }
   if (roster.isError) {
     return (
-      <div
-        role="alert"
-        className="notice notice-danger"
-      >
+      <div role="alert" className="notice notice-danger">
         Unable to load roster.{" "}
         <button type="button" onClick={() => void roster.refetch()} className="underline">
           Retry
@@ -108,7 +102,6 @@ export function RegistrarEnrollments() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          
           <h2 className="page-title">Candidate enrollments</h2>
         </div>
         {courseId ? (
@@ -123,10 +116,7 @@ export function RegistrarEnrollments() {
         ) : null}
       </div>
       {notice ? (
-        <div
-          role="status"
-          className="notice notice-success"
-        >
+        <div role="status" className="notice notice-success">
           {notice}
         </div>
       ) : null}
@@ -416,7 +406,10 @@ function AddCandidatesModal({
                       checked={isSelected}
                       onChange={(event) => toggleCandidate(candidate.id, event.target.checked)}
                     />
-                    <label htmlFor={`candidate-${candidate.id}`} className="min-w-0 flex-1 cursor-pointer">
+                    <label
+                      htmlFor={`candidate-${candidate.id}`}
+                      className="min-w-0 flex-1 cursor-pointer"
+                    >
                       <span className="block font-semibold">{candidate.displayName}</span>
                       <span className="block text-xs text-navy-600">
                         {[candidate.rank, candidate.serviceNumber].filter(Boolean).join(" · ")}

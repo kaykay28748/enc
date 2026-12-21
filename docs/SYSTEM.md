@@ -38,7 +38,7 @@ The browser-facing single-page application.
 - Shows role-appropriate metrics; the System Admin dashboard includes security and infrastructure status.
 - Is styled with Tailwind CSS.
 - Uses React Router for client-side routing.
-- Will host course content, assignments, and gradebook screens as they are built.
+- Hosts course content, assignments, gradebook, tests and quizzes, registrar, and exam-officer screens.
 
 Current routes:
 
@@ -51,6 +51,23 @@ Current routes:
 | `/assignments` | Assignment and submission workspace |
 | `/quizzes` | Assessment and quiz workspace |
 | `/gradebook` | Gradebook |
+| `/profile` | Current user profile |
+| `/exam-officer` | Exam Officer dashboard |
+| `/exam-officer/approvals` | Assessment approvals |
+| `/exam-officer/exam-schedule` | Approved exam schedule |
+| `/exam-officer/results-submissions` | Course result submissions |
+| `/exam-officer/final-grades` | Final grade adjustments |
+| `/exam-officer/results-approval` | Result approvals |
+| `/exam-officer/reports` | Examination reports |
+| `/exam-officer/corrections` | Correction requests |
+| `/exam-officer/audit` | Exam Officer audit trail |
+| `/registrar` | Registrar dashboard |
+| `/registrar/students` | Student registration |
+| `/registrar/courses` | Promotional courses and subjects |
+| `/registrar/enrollments` | Enrollment management |
+| `/registrar/assignments` | Instructor assignments |
+| `/registrar/exam-schedule` | Exam scheduling |
+| `/registrar/results` | Course results |
 | `/admin/users` | Permission-gated user and role directory |
 | `/admin/audit-logs` | Read-only, filtered audit trail |
 | `/admin/system-health` | Infrastructure and backup diagnostics |
@@ -71,7 +88,7 @@ The authoritative application backend.
 - Enforces authentication and permissions globally; role permissions are resolved by the shared contract.
 - Bootstraps an administrator from `ADMIN_EMAIL` when configured.
 - Owns terms, courses, sections, enrollment, and course content (modules/lessons), including role-aware visibility and course-scoped management rules.
-- Owns assignments, submissions, grading, notifications, and append-only audit logging.
+- Owns assignments, submissions, grading, registrar and exam-officer workflows, and append-only audit logging.
 - Connects to PostgreSQL through Prisma and the `pg` driver adapter.
 - Connects to Redis for sessions and OIDC state; BullMQ uses the same Redis instance.
 - System Admin endpoints are permission-gated; the role cannot access academic records or assessment content.
@@ -154,7 +171,7 @@ A shared package for schemas and types used across processes.
 
 The system of record.
 
-- Stores user profile and credential state, scoped roles, terms, courses, sections, enrollments, content, assignments, submissions, grades, announcements, notifications, backups, and append-only audit events.
+- Stores user profile and credential state, scoped roles, terms, courses, sections, enrollments, content, assignments, submissions, grades, announcements, backups, and append-only audit events.
 - Enforces uniqueness and relational integrity.
 - Uses Prisma migrations.
 - Uses UTC timestamps and full-text search initially.

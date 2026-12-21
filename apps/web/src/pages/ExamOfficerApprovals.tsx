@@ -57,7 +57,6 @@ export function ExamOfficerApprovals() {
   return (
     <div className="space-y-5">
       <div>
-        
         <h2 className="page-title">Assessment approvals</h2>
         <p className="mt-1 max-w-[70ch] text-sm text-navy-600">
           Review submitted assessments, then approve to publish or reject with a note so the
@@ -84,10 +83,7 @@ export function ExamOfficerApprovals() {
       </div>
 
       {review.isError ? (
-        <div
-          role="alert"
-          className="notice notice-danger"
-        >
+        <div role="alert" className="notice notice-danger">
           {review.error instanceof Error ? review.error.message : "Could not review assessment."}
         </div>
       ) : null}
@@ -160,7 +156,8 @@ export function ExamOfficerApprovals() {
                         Approve &amp; publish
                       </button>
                     ) : null}
-                    {assessment.status === "PENDING_APPROVAL" || assessment.status === "PUBLISHED" ? (
+                    {assessment.status === "PENDING_APPROVAL" ||
+                    assessment.status === "PUBLISHED" ? (
                       <button
                         type="button"
                         disabled={review.isPending}
@@ -201,7 +198,11 @@ export function ExamOfficerApprovals() {
                   rows={3}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder={rejecting.status === "PUBLISHED" ? "Explain why this published assessment is being unpublished" : "Explain what must change before this can be approved"}
+                  placeholder={
+                    rejecting.status === "PUBLISHED"
+                      ? "Explain why this published assessment is being unpublished"
+                      : "Explain what must change before this can be approved"
+                  }
                   className="mt-1 w-full border border-navy-300 p-3"
                 />
               </label>

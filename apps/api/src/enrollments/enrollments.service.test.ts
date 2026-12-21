@@ -17,8 +17,8 @@ const admin: AuthUser = {
   email: "admin@example.edu",
   displayName: "Admin",
   systemRole: "ADMIN" as const,
-  roles: ["ADMIN","SYSTEM_ADMIN"  ] as any,
-  permissions: ["user:read","user:manage","role:assign","audit:read","system:configure" ] as any,
+  roles: ["ADMIN", "SYSTEM_ADMIN"] as any,
+  permissions: ["user:read", "user:manage", "role:assign", "audit:read", "system:configure"] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -28,8 +28,16 @@ const instructor: AuthUser = {
   email: "instructor@example.edu",
   displayName: "Instructor",
   systemRole: "INSTRUCTOR" as const,
-  roles: ["INSTRUCTOR"  ] as any,
-  permissions: ["course:read","content:read","content:manage","assessment:read","assessment:manage","grade:read","grade:manage" ] as any,
+  roles: ["INSTRUCTOR"] as any,
+  permissions: [
+    "course:read",
+    "content:read",
+    "content:manage",
+    "assessment:read",
+    "assessment:manage",
+    "grade:read",
+    "grade:manage",
+  ] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -39,8 +47,8 @@ const student: AuthUser = {
   email: "student@example.edu",
   displayName: "Student",
   systemRole: "STUDENT" as const,
-  roles: ["STUDENT"  ] as any,
-  permissions: ["course:read","content:read","assessment:read","grade:read" ] as any,
+  roles: ["STUDENT"] as any,
+  permissions: ["course:read", "content:read", "assessment:read", "grade:read"] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -350,8 +358,3 @@ describe("EnrollmentsService", () => {
     expect(result.activeEnrollments).toBe(8);
   });
 });
-
-
-
-
-

@@ -1,6 +1,9 @@
 import { useCurrentUser } from "../auth/auth-hooks";
 
-const detailLabels: Array<{ key: "displayName" | "email" | "serviceNumber" | "rank"; label: string }> = [
+const detailLabels: Array<{
+  key: "displayName" | "email" | "serviceNumber" | "rank";
+  label: string;
+}> = [
   { key: "displayName", label: "Name" },
   { key: "email", label: "Email" },
   { key: "serviceNumber", label: "Service or student number" },

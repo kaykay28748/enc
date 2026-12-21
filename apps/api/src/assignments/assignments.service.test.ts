@@ -9,8 +9,8 @@ const actor = {
   email: "student@example.edu",
   displayName: "Student",
   systemRole: "STUDENT" as const,
-  roles: ["STUDENT"  ] as any,
-  permissions: ["course:read", "content:read", "assessment:read", "grade:read" ] as any,
+  roles: ["STUDENT"] as any,
+  permissions: ["course:read", "content:read", "assessment:read", "grade:read"] as any,
   isActive: true,
   lastLoginAt: null,
 };
@@ -116,7 +116,3 @@ describe("AssignmentsService gradebook visibility", () => {
     expect(tx.gradebookItem.update).not.toHaveBeenCalled();
   });
 });
-
-
-
-

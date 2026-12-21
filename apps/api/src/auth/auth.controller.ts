@@ -1,11 +1,11 @@
 import {
   type AuthConfig,
   type AuthUser,
-  type PasswordLoginInput,
   authConfigSchema,
   authUserSchema,
   type DevLoginInput,
   devLoginSchema,
+  type PasswordLoginInput,
   passwordLoginSchema,
 } from "@enc/contracts";
 import {

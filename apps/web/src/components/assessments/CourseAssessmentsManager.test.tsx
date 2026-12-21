@@ -95,13 +95,7 @@ describe("CourseAssessmentsManager", () => {
   });
 
   it("shows the empty state when a course has no quizzes", () => {
-    render(
-      <CourseAssessmentsManager
-        courseId="empty-course"
-        canManage={false}
-        isStudent
-      />,
-    );
+    render(<CourseAssessmentsManager courseId="empty-course" canManage={false} isStudent />);
 
     expect(screen.getByText("No assessments are available yet.")).toBeInTheDocument();
     expect(screen.queryByText("Internal server error")).not.toBeInTheDocument();

@@ -11,9 +11,9 @@ import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
 import { ExamOfficerApprovals } from "./pages/ExamOfficerApprovals";
-import { ExamOfficerDashboard } from "./pages/ExamOfficerDashboard";
 import { ExamOfficerAudit } from "./pages/ExamOfficerAudit";
 import { ExamOfficerCorrections } from "./pages/ExamOfficerCorrections";
+import { ExamOfficerDashboard } from "./pages/ExamOfficerDashboard";
 import { ExamOfficerFinalGrades } from "./pages/ExamOfficerFinalGrades";
 import { ExamOfficerReports } from "./pages/ExamOfficerReports";
 import { ExamOfficerResultSubmissions } from "./pages/ExamOfficerResultSubmissions";
@@ -22,6 +22,8 @@ import { Forbidden } from "./pages/Forbidden";
 import { Gradebook } from "./pages/Gradebook";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
+import { OfficialResults } from "./pages/OfficialResults";
+import { Profile } from "./pages/Profile";
 import { Quizzes } from "./pages/Quizzes";
 import { RegistrarAssignments } from "./pages/RegistrarAssignments";
 import { RegistrarCourses } from "./pages/RegistrarCourses";
@@ -30,8 +32,6 @@ import { RegistrarEnrollments } from "./pages/RegistrarEnrollments";
 import { ExamOfficerExamSchedule, RegistrarExamSchedule } from "./pages/RegistrarExamSchedule";
 import { RegistrarResults } from "./pages/RegistrarResults";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
-import { OfficialResults } from "./pages/OfficialResults";
-import { Profile } from "./pages/Profile";
 
 function AppLayout() {
   return (
@@ -64,12 +64,7 @@ const router = createBrowserRouter([
             path: "courses",
             element: (
               <RequireRole
-                requiredRole={[
-                  "ACADEMIC_REGISTRAR",
-                  "EXAM_OFFICER",
-                  "INSTRUCTOR",
-                  "STUDENT",
-                ]}
+                requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}
               >
                 <Courses />
               </RequireRole>
@@ -79,12 +74,7 @@ const router = createBrowserRouter([
             path: "courses/:courseId",
             element: (
               <RequireRole
-                requiredRole={[
-                  "ACADEMIC_REGISTRAR",
-                  "EXAM_OFFICER",
-                  "INSTRUCTOR",
-                  "STUDENT",
-                ]}
+                requiredRole={["ACADEMIC_REGISTRAR", "EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}
               >
                 <CourseDetail />
               </RequireRole>
@@ -111,9 +101,7 @@ const router = createBrowserRouter([
           {
             path: "gradebook",
             element: (
-              <RequireRole
-                requiredRole={["EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}
-              >
+              <RequireRole requiredRole={["EXAM_OFFICER", "INSTRUCTOR", "STUDENT"]}>
                 <Gradebook />
               </RequireRole>
             ),
@@ -154,12 +142,54 @@ const router = createBrowserRouter([
               </RequirePermission>
             ),
           },
-          { path: "exam-officer/results-submissions", element: (<RequirePermission requiredPermissions={["results:read"]}><ExamOfficerResultSubmissions /></RequirePermission>) },
-          { path: "exam-officer/final-grades", element: (<RequirePermission requiredPermissions={["results:verify"]}><ExamOfficerFinalGrades /></RequirePermission>) },
-          { path: "exam-officer/results-approval", element: (<RequirePermission requiredPermissions={["results:approve"]}><ExamOfficerResultsApproval /></RequirePermission>) },
-          { path: "exam-officer/reports", element: (<RequirePermission requiredPermissions={["results:read"]}><ExamOfficerReports /></RequirePermission>) },
-          { path: "exam-officer/corrections", element: (<RequirePermission requiredPermissions={["results:verify"]}><ExamOfficerCorrections /></RequirePermission>) },
-          { path: "exam-officer/audit", element: (<RequirePermission requiredPermissions={["audit:read"]}><ExamOfficerAudit /></RequirePermission>) },
+          {
+            path: "exam-officer/results-submissions",
+            element: (
+              <RequirePermission requiredPermissions={["results:read"]}>
+                <ExamOfficerResultSubmissions />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/final-grades",
+            element: (
+              <RequirePermission requiredPermissions={["results:verify"]}>
+                <ExamOfficerFinalGrades />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/results-approval",
+            element: (
+              <RequirePermission requiredPermissions={["results:approve"]}>
+                <ExamOfficerResultsApproval />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/reports",
+            element: (
+              <RequirePermission requiredPermissions={["results:read"]}>
+                <ExamOfficerReports />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/corrections",
+            element: (
+              <RequirePermission requiredPermissions={["results:verify"]}>
+                <ExamOfficerCorrections />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "exam-officer/audit",
+            element: (
+              <RequirePermission requiredPermissions={["audit:read"]}>
+                <ExamOfficerAudit />
+              </RequirePermission>
+            ),
+          },
           {
             path: "registrar",
             element: (

@@ -19,7 +19,11 @@ export class PermissionsGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<AuthRequest>();
-    const roles = request.user?.roles?.length ? request.user.roles : request.user?.systemRole ? [request.user.systemRole] : [];
+    const roles = request.user?.roles?.length
+      ? request.user.roles
+      : request.user?.systemRole
+        ? [request.user.systemRole]
+        : [];
     return required.every((permission) => hasPermission(roles, permission));
   }
 }

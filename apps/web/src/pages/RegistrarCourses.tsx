@@ -263,7 +263,10 @@ export function RegistrarCourses() {
                 </button>
               </form>
               {createSubject.isError ? (
-                <p role="alert" className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                <p
+                  role="alert"
+                  className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                >
                   {createSubject.error instanceof Error
                     ? createSubject.error.message
                     : "Could not add subject."}
@@ -290,7 +293,10 @@ export function RegistrarCourses() {
         ) : courseOfferings?.length ? (
           <div className="divide-y divide-navy-100">
             {courseOfferings.map((course) => (
-              <div key={course.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div
+                key={course.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+              >
                 <div>
                   <p className="font-semibold text-navy-950">{course.code}</p>
                   <p className="mt-1 text-xs text-navy-600">
@@ -308,10 +314,16 @@ export function RegistrarCourses() {
                   ) : (
                     <span>No sections</span>
                   )}
-                  <Link to={`/courses/${course.id}/enrollments`} className="font-semibold text-navy-800 underline">
+                  <Link
+                    to={`/courses/${course.id}/enrollments`}
+                    className="font-semibold text-navy-800 underline"
+                  >
                     Enroll
                   </Link>
-                  <Link to={`/registrar/assignments?courseId=${course.id}`} className="font-semibold text-navy-800 underline">
+                  <Link
+                    to={`/registrar/assignments?courseId=${course.id}`}
+                    className="font-semibold text-navy-800 underline"
+                  >
                     Assign instructors
                   </Link>
                 </div>
@@ -441,7 +453,11 @@ function CourseDialog({
             </div>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-navy-100 pt-4">
-            <button type="button" onClick={onClose} className="min-h-10 border border-navy-300 px-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-10 border border-navy-300 px-4"
+            >
               Cancel
             </button>
             <button
@@ -467,7 +483,12 @@ function OfferingDialog({
   onSubmit,
 }: {
   course: RegistrarPromotionalCourse;
-  instructors: { id: string; displayName: string; rank: string | null; serviceNumber: string | null }[];
+  instructors: {
+    id: string;
+    displayName: string;
+    rank: string | null;
+    serviceNumber: string | null;
+  }[];
   pending: boolean;
   error: string | null;
   onClose(): void;
@@ -481,7 +502,11 @@ function OfferingDialog({
   ]);
 
   function updateSection(index: number, patch: Partial<SectionDraft>) {
-    setSections((current) => current.map((section, itemIndex) => (itemIndex === index ? { ...section, ...patch } : section)));
+    setSections((current) =>
+      current.map((section, itemIndex) =>
+        itemIndex === index ? { ...section, ...patch } : section,
+      ),
+    );
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -594,7 +619,9 @@ function OfferingDialog({
                 />
                 <button
                   type="button"
-                  onClick={() => setSections((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  onClick={() =>
+                    setSections((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                  }
                   disabled={sections.length === 1}
                   aria-label={`Remove section ${index + 1}`}
                   className="grid min-h-10 place-items-center border border-navy-300 disabled:opacity-50"
@@ -624,7 +651,11 @@ function OfferingDialog({
             </div>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-navy-100 pt-4">
-            <button type="button" onClick={onClose} className="min-h-10 border border-navy-300 px-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-10 border border-navy-300 px-4"
+            >
               Cancel
             </button>
             <button

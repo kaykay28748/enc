@@ -88,7 +88,6 @@ export function Login() {
       </header>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-
         <div className="grid flex-1 items-start gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-12">
           <section aria-label="Leadership Training School" className="max-w-2xl self-start lg:pt-2">
             <p className="login-reveal max-w-2xl text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance text-navy-950 sm:text-5xl sm:leading-[1.1]">
@@ -103,15 +102,21 @@ export function Login() {
               <dl className="grid gap-6 sm:grid-cols-3">
                 <div>
                   <dt className="text-base font-semibold text-navy-900">Course materials</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">Lessons and resources for your programme.</dd>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">
+                    Lessons and resources for your programme.
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-base font-semibold text-navy-900">Assessments</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">Assignments, tests, and grades.</dd>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">
+                    Assignments, tests, and grades.
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-base font-semibold text-navy-900">Academic records</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">Results and progress in one place.</dd>
+                  <dd className="mt-1 text-sm leading-6 text-navy-600">
+                    Results and progress in one place.
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -137,7 +142,11 @@ export function Login() {
               ) : null}
 
               {authConfig.isPending ? (
-                <div className="mt-8 flex items-center gap-3 text-sm text-navy-600" role="status" aria-live="polite">
+                <div
+                  className="mt-8 flex items-center gap-3 text-sm text-navy-600"
+                  role="status"
+                  aria-live="polite"
+                >
                   <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
                   Checking sign-in options
                 </div>

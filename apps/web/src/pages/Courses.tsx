@@ -234,11 +234,7 @@ export function Courses() {
                 />
                 Show archived
               </label>
-              <button
-                type="button"
-                onClick={openNewTerm}
-                className="btn btn-primary"
-              >
+              <button type="button" onClick={openNewTerm} className="btn btn-primary">
                 <Plus aria-hidden="true" className="size-4" />
                 Add term
               </button>

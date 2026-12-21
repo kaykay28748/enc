@@ -1243,9 +1243,7 @@ export class ContentService {
     const roles = actor.roles?.length ? actor.roles : [actor.systemRole];
     return (
       hasPermission(roles, "assessment:manage") &&
-      (roles.includes("EXAM_OFFICER") ||
-        roles.includes("ADMIN") ||
-        roles.includes("SYSTEM_ADMIN"))
+      (roles.includes("EXAM_OFFICER") || roles.includes("ADMIN") || roles.includes("SYSTEM_ADMIN"))
     );
   }
 
@@ -1631,5 +1629,3 @@ export class ContentService {
     }
   }
 }
-
-

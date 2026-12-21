@@ -189,4 +189,4 @@ npm run db:migrate
 
 ## Status
 
-Authentication, catalog, enrollment, and course-content milestones are in place: Redis-backed sessions, development sign-in, OIDC SSO integration, role guards, administrator bootstrap, user management, academic terms, courses, sections, enrollment, course modules/lessons, and a navy-and-white role-aware web app. The next milestone is assignments and gradebook.
+Authentication, catalog, enrollment, course content, assignments, gradebook, tests and quizzes, registrar workflows, and exam-officer results are in place, with a navy-and-white role-aware web app. Announcements and notifications are the next milestone, followed by pilot hardening.

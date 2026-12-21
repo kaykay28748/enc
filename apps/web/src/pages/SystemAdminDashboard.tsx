@@ -81,31 +81,37 @@ export function SystemAdminDashboard() {
             {utcNow.toISOString().slice(11, 16)} <span className="font-sans text-xs">GMT</span>
           </p>
           <div className="flex flex-wrap gap-2">
-            {permissions.includes("user:create") ? <Link
-              to="/admin/users?action=create"
-              className="inline-flex min-h-11 items-center gap-2 bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
-            >
-              <Plus aria-hidden="true" className="size-4" /> Create User
-            </Link> : null}
-            {permissions.includes("user:create") ? <Link
-              to="/admin/users?action=import"
-              className="inline-flex min-h-11 items-center border-b border-navy-400 px-3 py-2 text-sm font-semibold text-navy-900 hover:border-navy-900"
-            >
-              Import CSV
-            </Link> : null}
-            {permissions.includes("audit:read") ? <button
-              type="button"
-              onClick={() => exportLogs.mutate()}
-              disabled={exportLogs.isPending}
-              className="inline-flex min-h-11 items-center gap-2 border-b border-navy-400 px-3 py-2 text-sm font-semibold text-navy-900 hover:border-navy-900 disabled:opacity-60"
-            >
-              {exportLogs.isPending ? (
-                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-              ) : (
-                <ArrowDownToLine aria-hidden="true" className="size-4" />
-              )}
-              Export Audit Logs
-            </button> : null}
+            {permissions.includes("user:create") ? (
+              <Link
+                to="/admin/users?action=create"
+                className="inline-flex min-h-11 items-center gap-2 bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+              >
+                <Plus aria-hidden="true" className="size-4" /> Create User
+              </Link>
+            ) : null}
+            {permissions.includes("user:create") ? (
+              <Link
+                to="/admin/users?action=import"
+                className="inline-flex min-h-11 items-center border-b border-navy-400 px-3 py-2 text-sm font-semibold text-navy-900 hover:border-navy-900"
+              >
+                Import CSV
+              </Link>
+            ) : null}
+            {permissions.includes("audit:read") ? (
+              <button
+                type="button"
+                onClick={() => exportLogs.mutate()}
+                disabled={exportLogs.isPending}
+                className="inline-flex min-h-11 items-center gap-2 border-b border-navy-400 px-3 py-2 text-sm font-semibold text-navy-900 hover:border-navy-900 disabled:opacity-60"
+              >
+                {exportLogs.isPending ? (
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <ArrowDownToLine aria-hidden="true" className="size-4" />
+                )}
+                Export Audit Logs
+              </button>
+            ) : null}
           </div>
         </div>
       </header>
@@ -116,10 +122,7 @@ export function SystemAdminDashboard() {
         </p>
       ) : null}
       {exportLogs.isError || backup.isError ? (
-        <div
-          role="alert"
-          className="notice notice-danger flex items-center justify-between gap-4"
-        >
+        <div role="alert" className="notice notice-danger flex items-center justify-between gap-4">
           <span>
             {(exportLogs.error ?? backup.error) instanceof Error
               ? (exportLogs.error ?? backup.error)?.message
@@ -156,7 +159,8 @@ export function SystemAdminDashboard() {
       ) : summary.isPending ? (
         <div
           className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-          role="status" aria-label="Loading system metrics"
+          role="status"
+          aria-label="Loading system metrics"
         >
           {[0, 1, 2, 3].map((item) => (
             <div key={item} className="skeleton h-32" />
@@ -164,10 +168,7 @@ export function SystemAdminDashboard() {
         </div>
       ) : data ? (
         <>
-          <section
-            aria-label="System KPIs"
-            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-          >
+          <section aria-label="System KPIs" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiMetric
               label="Active users"
               value={data.activeUsers.total}
@@ -196,9 +197,7 @@ export function SystemAdminDashboard() {
                 value={data.failedJobs24h ?? "—"}
                 alert={data.failedJobs24h !== null && data.failedJobs24h > 0}
                 detail={
-                  data.failedJobs24h === null
-                    ? "Queue metrics unavailable"
-                    : "View system health"
+                  data.failedJobs24h === null ? "Queue metrics unavailable" : "View system health"
                 }
               />
             </Link>
@@ -241,10 +240,7 @@ export function SystemAdminDashboard() {
                       {data.recentEvents.map((event) => (
                         <tr key={event.id}>
                           <td className="font-mono text-xs whitespace-nowrap tabular-nums">
-                            {new Date(event.timestamp)
-                              .toISOString()
-                              .replace("T", " ")
-                              .slice(0, 19)}
+                            {new Date(event.timestamp).toISOString().replace("T", " ").slice(0, 19)}
                           </td>
                           <td>{event.actor.displayName ?? "System"}</td>
                           <td className="text-xs font-medium text-navy-900">{event.action}</td>
@@ -272,10 +268,7 @@ export function SystemAdminDashboard() {
               </header>
               <div className="divide-y divide-navy-100 px-5">
                 {data.services.map((service) => (
-                  <div
-                    key={service.name}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
+                  <div key={service.name} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-navy-800">{service.name}</p>
                       <p className="text-xs text-navy-500">
@@ -284,10 +277,7 @@ export function SystemAdminDashboard() {
                       </p>
                     </div>
                     <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-navy-700">
-                      <span
-                        aria-hidden="true"
-                        className={`size-2 ${statusDot(service.status)}`}
-                      />
+                      <span aria-hidden="true" className={`size-2 ${statusDot(service.status)}`} />
                       {service.status}
                     </span>
                   </div>
