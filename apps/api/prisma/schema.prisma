@@ -337,25 +337,30 @@ model Grade {
 }
 
 model Assessment {
-  id               String        @id @default(uuid()) @db.Uuid
-  courseId         String        @db.Uuid
-  title            String
-  instructions     String?       @db.Text
-  status           ContentStatus @default(DRAFT)
-  availableAt      DateTime?
-  dueAt            DateTime?
-  timeLimitMinutes Int?
-  attemptsAllowed  Int           @default(1)
-  points           Int           @default(100)
-  approvalNote     String?       @db.Text
-  approvedAt       DateTime?
-  approvedById     String?       @db.Uuid
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id                   String        @id @default(uuid()) @db.Uuid
+  courseId             String        @db.Uuid
+  title                String
+  instructions         String?       @db.Text
+  status               ContentStatus @default(DRAFT)
+  availableAt          DateTime?
+  dueAt                DateTime?
+  timeLimitMinutes     Int?
+  attemptsAllowed      Int           @default(1)
+  shuffleQuestions     Boolean       @default(false)
+  shuffleOptions       Boolean       @default(false)
+  showFeedback         Boolean       @default(true)
+  showCorrectAnswers   Boolean       @default(false)
+  points               Int           @default(100)
+  approvalNote         String?       @db.Text
+  approvedAt           DateTime?
+  approvedById         String?       @db.Uuid
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
-  course        Course               @relation(fields: [courseId], references: [id])
-  approvedBy    User?                @relation("AssessmentApprover", fields: [approvedById], references: [id])
+  course        Course                   @relation(fields: [courseId], references: [id])
+  approvedBy    User?                    @relation("AssessmentApprover", fields: [approvedById], references: [id])
   questions     AssessmentQuestion[]
+  questionDraws AssessmentQuestionDraw[]
   attempts      AssessmentAttempt[]
   gradebookItem GradebookItem?
   examSchedules ExamSchedule[]
@@ -397,35 +402,62 @@ model ExamSchedule {
 }
 
 model AssessmentQuestion {
-  id            String       @id @default(uuid()) @db.Uuid
-  assessmentId  String       @db.Uuid
-  type          QuestionType
-  prompt        String       @db.Text
-  options       Json?
-  correctAnswer Json?
-  points        Int          @default(1)
-  position      Int
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                 String       @id @default(uuid()) @db.Uuid
+  assessmentId       String       @db.Uuid
+  sourceBankQuestionId String?    @db.Uuid
+  type               QuestionType
+  prompt             String       @db.Text
+  options            Json?
+  correctAnswer      Json?
+  points             Int          @default(1)
+  position           Int
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
-  assessment Assessment      @relation(fields: [assessmentId], references: [id])
-  answers    AttemptAnswer[]
+  assessment           Assessment          @relation(fields: [assessmentId], references: [id])
+  sourceBankQuestion   QuestionBankQuestion? @relation(fields: [sourceBankQuestionId], references: [id], onDelete: SetNull)
+  answers              AttemptAnswer[]
 
   @@unique([assessmentId, position])
+  @@index([assessmentId])
+  @@index([sourceBankQuestionId])
+}
+
+model AssessmentQuestionDraw {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @db.Uuid
+  poolId       String   @db.Uuid
+  drawCount    Int
+  pointsPerQuestion Int @default(1)
+  position     Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assessment Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  pool       QuestionPool @relation(fields: [poolId], references: [id], onDelete: Restrict)
+
+  @@index([assessmentId, position])
+  @@index([poolId])
 }
 
 model QuestionPool {
-  id        String   @id @default(uuid()) @db.Uuid
-  courseId  String   @db.Uuid
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(uuid()) @db.Uuid
+  courseId    String   @db.Uuid
+  parentPoolId String? @db.Uuid
+  name        String
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  course    Course                 @relation(fields: [courseId], references: [id])
-  questions QuestionBankQuestion[]
+  course      Course                 @relation(fields: [courseId], references: [id])
+  parentPool  QuestionPool?          @relation("QuestionPoolChildren", fields: [parentPoolId], references: [id], onDelete: Restrict)
+  subPools    QuestionPool[]         @relation("QuestionPoolChildren")
+  questions   QuestionBankQuestion[]
+  draws       AssessmentQuestionDraw[]
 
-  @@unique([courseId, name])
+  @@unique([courseId, parentPoolId, name])
   @@index([courseId])
+  @@index([parentPoolId])
 }
 
 model QuestionBankQuestion {
@@ -436,12 +468,16 @@ model QuestionBankQuestion {
   options       Json?
   correctAnswer Json?
   points        Int          @default(1)
+  explanation   String?      @db.Text
+  isArchived    Boolean      @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
-  pool QuestionPool @relation(fields: [poolId], references: [id])
+  pool              QuestionPool          @relation(fields: [poolId], references: [id])
+  assessmentSources AssessmentQuestion[]
 
   @@index([poolId, createdAt])
+  @@index([poolId, isArchived])
 }
 
 model AssessmentAttempt {
@@ -453,31 +489,57 @@ model AssessmentAttempt {
   startedAt    DateTime      @default(now())
   submittedAt  DateTime?
   score        Float?
+  selectedQuestionIds Json?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   assessment Assessment      @relation(fields: [assessmentId], references: [id])
   student    User            @relation("AssessmentAttemptStudent", fields: [studentId], references: [id])
+  questions  AttemptQuestion[]
   answers    AttemptAnswer[]
 
   @@unique([assessmentId, studentId, attemptNo])
   @@index([assessmentId, studentId, status])
 }
 
-model AttemptAnswer {
-  id         String   @id @default(uuid()) @db.Uuid
-  attemptId  String   @db.Uuid
-  questionId String   @db.Uuid
-  answer     Json?
-  score      Float?
-  feedback   String?  @db.Text
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+model AttemptQuestion {
+  id                   String       @id @default(uuid()) @db.Uuid
+  attemptId            String       @db.Uuid
+  sourceBankQuestionId String?      @db.Uuid
+  type                 QuestionType
+  prompt               String       @db.Text
+  options              Json?
+  correctAnswer        Json?
+  points               Int          @default(1)
+  position             Int
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
-  attempt  AssessmentAttempt  @relation(fields: [attemptId], references: [id])
-  question AssessmentQuestion @relation(fields: [questionId], references: [id])
+  attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@unique([attemptId, position])
+  @@index([attemptId])
+}
+
+model AttemptAnswer {
+  id                String   @id @default(uuid()) @db.Uuid
+  attemptId         String   @db.Uuid
+  questionId        String?  @db.Uuid
+  attemptQuestionId String?  @db.Uuid
+  answer            Json?
+  score             Float?
+  feedback          String?  @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  attempt         AssessmentAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question        AssessmentQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attemptQuestion AttemptQuestion?    @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
 
   @@unique([attemptId, questionId])
+  @@unique([attemptId, attemptQuestionId])
+  @@index([attemptId])
 }
 
 model Announcement {

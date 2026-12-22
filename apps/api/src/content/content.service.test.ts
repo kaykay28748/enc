@@ -62,8 +62,15 @@ function makeService(overrides: Record<string, unknown> = {}) {
       findUnique: vi.fn(),
     },
     assessmentQuestion: { deleteMany: vi.fn() },
-    questionPool: { create: vi.fn(), delete: vi.fn() },
-    questionBankQuestion: { create: vi.fn(), deleteMany: vi.fn() },
+    assessmentQuestionDraw: { deleteMany: vi.fn() },
+    attemptQuestion: { create: vi.fn() },
+    questionPool: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    questionBankQuestion: {
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     assessmentAttempt: {
       create: vi.fn(),
       update: vi.fn(),
@@ -104,7 +111,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
     },
     assessment: { findMany: vi.fn(), findUnique: vi.fn() },
     questionPool: { findMany: vi.fn(), findFirst: vi.fn() },
-    questionBankQuestion: { findMany: vi.fn() },
+    questionBankQuestion: { findMany: vi.fn(), findFirst: vi.fn() },
     assessmentAttempt: {
       findFirst: vi.fn(),
       count: vi.fn(),
@@ -112,6 +119,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
       aggregate: vi.fn(),
       create: vi.fn(),
     },
+    auditEvent: { create: vi.fn() },
     course: { findUnique: vi.fn(), findFirst: vi.fn() },
     $transaction: vi.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
     ...overrides,
@@ -155,6 +163,11 @@ function makeAssessment(overrides: Record<string, unknown> = {}) {
     dueAt: null,
     timeLimitMinutes: null,
     attemptsAllowed: 2,
+    shuffleQuestions: false,
+    shuffleOptions: false,
+    showFeedback: true,
+    showCorrectAnswers: false,
+    questionDraws: [],
     points: 2,
     createdAt: now,
     updatedAt: now,
@@ -189,6 +202,11 @@ describe("ContentService", () => {
       dueAt: null,
       timeLimitMinutes: null,
       attemptsAllowed: 1,
+      shuffleQuestions: false,
+      shuffleOptions: false,
+      showFeedback: true,
+      showCorrectAnswers: false,
+      draws: [],
       questions: [
         {
           type: "MCQ_SINGLE",
@@ -214,20 +232,40 @@ describe("ContentService", () => {
     await expect(service.listQuestionPools(actor, courseId)).resolves.toEqual({ items: [] });
   });
 
-  it("deletes a question pool and its bank questions in one transaction", async () => {
+  it("requires confirmation before deleting a pool with questions", async () => {
     const { service, prisma, tx } = makeService();
     const poolId = "88888888-8888-4888-8888-888888888888";
     prisma.questionPool.findFirst.mockResolvedValue({
       id: poolId,
       name: "Midterm review",
-      _count: { questions: 3 },
+      _count: { questions: 3, subPools: 0, draws: 0 },
     });
 
-    await expect(service.removeQuestionPool(actor, courseId, poolId)).resolves.toBeUndefined();
+    await expect(service.removeQuestionPool(actor, courseId, poolId)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(
+      service.removeQuestionPool(actor, courseId, poolId, true),
+    ).resolves.toBeUndefined();
 
     expect(tx.questionBankQuestion.deleteMany).toHaveBeenCalledWith({ where: { poolId } });
     expect(tx.questionPool.delete).toHaveBeenCalledWith({ where: { id: poolId } });
     expect(tx.auditEvent.create).toHaveBeenCalled();
+  });
+
+  it("blocks deletion of a pool used by random draws", async () => {
+    const { service, prisma, tx } = makeService();
+    const poolId = "88888888-8888-4888-8888-888888888888";
+    prisma.questionPool.findFirst.mockResolvedValue({
+      id: poolId,
+      name: "Midterm review",
+      _count: { questions: 3, subPools: 0, draws: 1 },
+    });
+
+    await expect(service.removeQuestionPool(actor, courseId, poolId, true)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(tx.questionPool.delete).not.toHaveBeenCalled();
   });
 
   it("adds validated imported questions to a course pool", async () => {
@@ -243,6 +281,8 @@ describe("ContentService", () => {
       options: ["A", "B"],
       correctAnswer: "A",
       points: 2,
+      explanation: null,
+      isArchived: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -270,6 +310,7 @@ describe("ContentService", () => {
         options: ["A", "B"],
         correctAnswer: "A",
         points: 2,
+        explanation: null,
       },
     });
   });
@@ -388,8 +429,8 @@ describe("ContentService", () => {
       "77777777-7777-4777-8777-777777777777",
     );
 
-    expect(result.questions[0]).not.toHaveProperty("correctAnswer");
-    expect(result.questions[0].options).toEqual(["A", "B"]);
+    expect(result.questions).toEqual([]);
+    expect(result.draws).toEqual([]);
   });
 
   it("returns an empty assessment list when the course has no quizzes", async () => {
@@ -414,6 +455,8 @@ describe("ContentService", () => {
       startedAt: new Date("2026-01-01T00:00:00Z"),
       submittedAt: null,
       score: null,
+      selectedQuestionIds: null,
+      questions: [],
       answers: [],
     });
     tx.assessmentAttempt.update.mockResolvedValue({
@@ -425,6 +468,8 @@ describe("ContentService", () => {
       startedAt: new Date("2026-01-01T00:00:00Z"),
       submittedAt: new Date("2026-01-01T00:01:00Z"),
       score: 2,
+      selectedQuestionIds: null,
+      questions: [],
       answers: [],
     });
     tx.gradebookItem.findUnique.mockResolvedValue(null);
@@ -467,6 +512,8 @@ describe("ContentService", () => {
       startedAt: new Date("2026-01-01T00:00:00Z"),
       submittedAt: null,
       score: null,
+      selectedQuestionIds: null,
+      questions: [],
       answers: [],
     });
     tx.assessmentAttempt.update.mockResolvedValue({
@@ -478,6 +525,8 @@ describe("ContentService", () => {
       startedAt: new Date("2026-01-01T00:00:00Z"),
       submittedAt: new Date("2026-01-01T00:01:00Z"),
       score: 2,
+      selectedQuestionIds: null,
+      questions: [],
       answers: [],
     });
     tx.gradebookItem.findUnique.mockResolvedValue(null);
@@ -508,6 +557,8 @@ describe("ContentService", () => {
       startedAt: new Date(),
       submittedAt: null,
       score: null,
+      selectedQuestionIds: null,
+      questions: [],
       answers: [],
     });
 
@@ -537,5 +588,166 @@ describe("ContentService", () => {
         "77777777-7777-4777-8777-777777777777",
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("freezes randomly drawn pool questions into the attempt snapshot", async () => {
+    const { service, prisma, tx } = makeService();
+    const assessmentId = "77777777-7777-4777-8777-777777777777";
+    const poolId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const attemptId = "99999999-9999-4999-8999-999999999999";
+    const now = new Date("2026-01-01T00:00:00Z");
+    const bankQuestions = ["1", "2", "3"].map((suffix) => ({
+      id: `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb${suffix}`,
+      poolId,
+      type: "MCQ_SINGLE",
+      prompt: `Bank question ${suffix}`,
+      options: ["A", "B"],
+      correctAnswer: "A",
+      points: 1,
+      explanation: null,
+      isArchived: false,
+      createdAt: now,
+      updatedAt: now,
+    }));
+    prisma.assessment.findUnique.mockResolvedValue(
+      makeAssessment({
+        questions: [],
+        questionDraws: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            assessmentId,
+            poolId,
+            drawCount: 2,
+            pointsPerQuestion: 3,
+            position: 0,
+            pool: { id: poolId, name: "Review pool" },
+          },
+        ],
+      }),
+    );
+    prisma.assessmentAttempt.findFirst.mockResolvedValue(null);
+    prisma.assessmentAttempt.count.mockResolvedValue(0);
+    prisma.questionPool.findMany.mockResolvedValue([{ id: poolId, parentPoolId: null }]);
+    prisma.questionBankQuestion.findMany.mockResolvedValue(bankQuestions);
+    tx.assessmentAttempt.create.mockResolvedValue({ id: attemptId });
+    let createdIndex = 0;
+    tx.attemptQuestion.create.mockImplementation(async () => ({
+      id: `snapshot-${++createdIndex}`,
+    }));
+    tx.assessmentAttempt.update.mockImplementation(async ({ data }) => ({
+      id: attemptId,
+      assessmentId,
+      studentId: actor.id,
+      attemptNo: 1,
+      status: "IN_PROGRESS",
+      startedAt: now,
+      submittedAt: null,
+      score: null,
+      selectedQuestionIds: data.selectedQuestionIds,
+      questions: [
+        {
+          id: "snapshot-1",
+          attemptId,
+          sourceBankQuestionId: bankQuestions[0].id,
+          type: "MCQ_SINGLE",
+          prompt: "Bank question 1",
+          options: ["A", "B"],
+          correctAnswer: "A",
+          points: 3,
+          position: 0,
+        },
+        {
+          id: "snapshot-2",
+          attemptId,
+          sourceBankQuestionId: bankQuestions[1].id,
+          type: "MCQ_SINGLE",
+          prompt: "Bank question 2",
+          options: ["A", "B"],
+          correctAnswer: "A",
+          points: 3,
+          position: 1,
+        },
+      ],
+      answers: [],
+    }));
+
+    const attempt = await service.startAttempt(
+      { ...actor, systemRole: "STUDENT" },
+      courseId,
+      assessmentId,
+    );
+
+    expect(tx.attemptQuestion.create).toHaveBeenCalledTimes(2);
+    expect(tx.attemptQuestion.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ points: 3 }) }),
+    );
+    expect(attempt.selectedQuestionIds).toEqual(["snapshot-1", "snapshot-2"]);
+    expect(attempt.questions).toHaveLength(2);
+    expect(attempt.questions?.[0]).not.toHaveProperty("correctAnswer");
+  });
+
+  it("blocks deletion of a bank question referenced by an assessment", async () => {
+    const { service, prisma, tx } = makeService();
+    const poolId = "88888888-8888-4888-8888-888888888888";
+    const questionId = "99999999-9999-4999-8999-999999999999";
+    prisma.questionBankQuestion.findFirst.mockResolvedValue({
+      id: questionId,
+      poolId,
+      prompt: "Used in quiz",
+      _count: { assessmentSources: 1 },
+    });
+
+    await expect(
+      service.removeQuestionBankQuestion(actor, courseId, poolId, questionId),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.questionBankQuestion.delete).not.toHaveBeenCalled();
+  });
+
+  it("archives a bank question without modifying assessment snapshots", async () => {
+    const { service, prisma, tx } = makeService();
+    const poolId = "88888888-8888-4888-8888-888888888888";
+    const questionId = "99999999-9999-4999-8999-999999999999";
+    const now = new Date("2026-01-01T00:00:00Z");
+    prisma.questionBankQuestion.findFirst.mockResolvedValue({
+      id: questionId,
+      poolId,
+      type: "MCQ_SINGLE",
+      prompt: "Archive me",
+      options: ["A", "B"],
+      correctAnswer: "A",
+      points: 1,
+      explanation: null,
+      isArchived: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+    tx.questionBankQuestion.update.mockResolvedValue({
+      id: questionId,
+      poolId,
+      type: "MCQ_SINGLE",
+      prompt: "Archive me",
+      options: ["A", "B"],
+      correctAnswer: "A",
+      points: 1,
+      explanation: null,
+      isArchived: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const result = await service.updateQuestionBankQuestion(actor, courseId, poolId, questionId, {
+      type: "MCQ_SINGLE",
+      prompt: "Archive me",
+      options: ["A", "B"],
+      correctAnswer: "A",
+      points: 1,
+      isArchived: true,
+    });
+
+    expect(result.isArchived).toBe(true);
+    expect(tx.questionBankQuestion.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ isArchived: true }) }),
+    );
+    expect(tx.assessmentQuestion.deleteMany).not.toHaveBeenCalled();
   });
 });

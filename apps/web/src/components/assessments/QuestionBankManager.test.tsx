@@ -23,9 +23,14 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("../../lib/api", () => ({
   addQuestionBankQuestions: vi.fn(),
+  copyQuestionToPool: vi.fn(),
   createQuestionPool: vi.fn(),
+  deleteQuestionBankQuestion: vi.fn(),
   deleteQuestionPool: vi.fn(),
+  fetchQuestionBankQuestions: vi.fn(),
   fetchQuestionPools: vi.fn(),
+  updateQuestionBankQuestion: vi.fn(),
+  updateQuestionPool: vi.fn(),
 }));
 
 vi.mock("../../lib/assessment-import", () => ({
@@ -44,12 +49,12 @@ const pool = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.useMutation.mockReturnValue(mocks.mutationResult);
-  mocks.useQuery.mockReturnValue({
-    data: { items: [pool] },
+  mocks.useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => ({
+    data: queryKey[0] === "questionPools" ? { items: [pool] } : { items: [] },
     isError: false,
     isPending: false,
     isSuccess: true,
-  });
+  }));
   mocks.validateQuestionDrafts.mockReturnValue(null);
   mocks.extractQuestionsFromFile.mockResolvedValue({
     questions: Array.from({ length: 100 }, (_, index) => ({
@@ -99,9 +104,7 @@ describe("QuestionBankManager", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete pool Review pool" }));
 
-    expect(confirm).toHaveBeenCalledWith(
-      expect.stringContaining('Delete pool "Review pool" and its 2 questions?'),
-    );
-    expect(mocks.mutationResult.mutate).toHaveBeenCalledWith(pool.id);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Delete pool "Review pool"'));
+    expect(mocks.mutationResult.mutate).toHaveBeenCalledWith({ id: pool.id, force: true });
   });
 });

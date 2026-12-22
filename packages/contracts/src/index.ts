@@ -1311,6 +1311,7 @@ export type AttemptStatus = z.infer<typeof attemptStatusSchema>;
 export const assessmentQuestionSchema = z.object({
   id: z.string().uuid(),
   assessmentId: z.string().uuid(),
+  sourceBankQuestionId: z.string().uuid().nullable().optional(),
   type: questionTypeSchema,
   prompt: z.string().min(1),
   options: z.array(z.string()).nullable(),
@@ -1320,6 +1321,16 @@ export const assessmentQuestionSchema = z.object({
 });
 
 export type AssessmentQuestion = z.infer<typeof assessmentQuestionSchema>;
+
+export const assessmentDrawSchema = z.object({
+  id: z.string().uuid(),
+  assessmentId: z.string().uuid(),
+  poolId: z.string().uuid(),
+  poolName: z.string().min(1).optional(),
+  drawCount: z.number().int().positive(),
+  pointsPerQuestion: z.number().int().positive(),
+  position: z.number().int().nonnegative(),
+});
 
 export const assessmentSchema = z.object({
   id: z.string().uuid(),
@@ -1331,6 +1342,10 @@ export const assessmentSchema = z.object({
   dueAt: z.string().datetime().nullable(),
   timeLimitMinutes: z.number().int().positive().nullable(),
   attemptsAllowed: z.number().int().positive(),
+  shuffleQuestions: z.boolean().optional(),
+  shuffleOptions: z.boolean().optional(),
+  showFeedback: z.boolean().optional(),
+  showCorrectAnswers: z.boolean().optional(),
   points: z.number().int().nonnegative(),
   approvedAt: z.string().datetime().nullable().optional(),
   approvalNote: z.string().nullable().optional(),
@@ -1339,6 +1354,7 @@ export const assessmentSchema = z.object({
     .nullable()
     .optional(),
   questionCount: z.number().int().nonnegative().optional(),
+  drawCount: z.number().int().nonnegative().optional(),
   attemptCount: z.number().int().nonnegative().optional(),
   myBestScore: z.number().nullable().optional(),
   createdAt: z.string().datetime(),
@@ -1349,6 +1365,7 @@ export type Assessment = z.infer<typeof assessmentSchema>;
 
 export const assessmentDetailSchema = assessmentSchema.extend({
   questions: z.array(assessmentQuestionSchema),
+  draws: z.array(assessmentDrawSchema).default([]),
 });
 
 export type AssessmentDetail = z.infer<typeof assessmentDetailSchema>;
@@ -1376,18 +1393,33 @@ const questionInputSchema = z.object({
   options: z.array(z.string().trim().min(1).max(500)).max(10).optional(),
   correctAnswer: z.unknown().optional(),
   points: z.coerce.number().int().min(1).max(1000).default(1),
+  explanation: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().max(5000).nullable().optional(),
+  ),
+  sourceBankQuestionId: z.string().uuid().optional(),
 });
 
 export const createQuestionPoolSchema = z.object({
   name: z.string().trim().min(1).max(120),
+  description: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().max(2000).nullable().optional(),
+  ),
+  parentPoolId: z.string().uuid().nullable().optional(),
 });
 export type CreateQuestionPoolInput = z.infer<typeof createQuestionPoolSchema>;
+export const updateQuestionPoolSchema = createQuestionPoolSchema;
+export type UpdateQuestionPoolInput = z.infer<typeof updateQuestionPoolSchema>;
 
 export const questionPoolSchema = z.object({
   id: z.string().uuid(),
   courseId: z.string().uuid(),
+  parentPoolId: z.string().uuid().nullable().optional(),
   name: z.string().min(1),
+  description: z.string().nullable().optional(),
   questionCount: z.number().int().nonnegative(),
+  subPoolCount: z.number().int().nonnegative().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -1399,11 +1431,14 @@ export type QuestionPoolList = z.infer<typeof questionPoolListSchema>;
 export const questionBankQuestionSchema = z.object({
   id: z.string().uuid(),
   poolId: z.string().uuid(),
+  poolName: z.string().min(1).optional(),
   type: questionTypeSchema,
   prompt: z.string().min(1),
   options: z.array(z.string()).nullable(),
   correctAnswer: z.unknown().nullable().optional(),
   points: z.number().int().positive(),
+  explanation: z.string().nullable().optional(),
+  isArchived: z.boolean().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -1418,6 +1453,20 @@ export const addQuestionBankQuestionsSchema = z.object({
   questions: z.array(questionInputSchema).min(1).max(100),
 });
 export type AddQuestionBankQuestionsInput = z.infer<typeof addQuestionBankQuestionsSchema>;
+export const updateQuestionBankQuestionSchema = questionInputSchema.extend({
+  isArchived: z.boolean().optional(),
+});
+export type UpdateQuestionBankQuestionInput = z.infer<typeof updateQuestionBankQuestionSchema>;
+export const copyQuestionToPoolSchema = z.object({
+  targetPoolId: z.string().uuid(),
+});
+export type CopyQuestionToPoolInput = z.infer<typeof copyQuestionToPoolSchema>;
+
+export const assessmentDrawInputSchema = z.object({
+  poolId: z.string().uuid(),
+  drawCount: z.coerce.number().int().min(1).max(200),
+  pointsPerQuestion: z.coerce.number().int().min(1).max(1000).default(1),
+});
 
 export const createAssessmentSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -1439,7 +1488,12 @@ export const createAssessmentSchema = z.object({
     z.coerce.number().int().min(1).max(600).nullable().optional(),
   ),
   attemptsAllowed: z.coerce.number().int().min(1).max(20).default(1),
+  shuffleQuestions: z.boolean().default(false),
+  shuffleOptions: z.boolean().default(false),
+  showFeedback: z.boolean().default(true),
+  showCorrectAnswers: z.boolean().default(false),
   questions: z.array(questionInputSchema).default([]),
+  draws: z.array(assessmentDrawInputSchema).default([]),
 });
 export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;
 
@@ -1469,9 +1523,23 @@ export const submitAttemptSchema = z.object({
 });
 export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;
 
+export const attemptQuestionSchema = z.object({
+  id: z.string().uuid(),
+  attemptId: z.string().uuid(),
+  sourceBankQuestionId: z.string().uuid().nullable().optional(),
+  type: questionTypeSchema,
+  prompt: z.string().min(1),
+  options: z.array(z.string()).nullable(),
+  correctAnswer: z.unknown().nullable().optional(),
+  points: z.number().int().positive(),
+  position: z.number().int().nonnegative(),
+});
+export type AttemptQuestion = z.infer<typeof attemptQuestionSchema>;
+
 export const attemptAnswerSchema = z.object({
   id: z.string().uuid(),
-  questionId: z.string().uuid(),
+  questionId: z.string().uuid().nullable(),
+  attemptQuestionId: z.string().uuid().nullable().optional(),
   answer: z.unknown().nullable(),
   score: z.number().nullable(),
   feedback: z.string().nullable(),
@@ -1487,6 +1555,8 @@ export const assessmentAttemptSchema = z.object({
   startedAt: z.string().datetime(),
   submittedAt: z.string().datetime().nullable(),
   score: z.number().nullable(),
+  selectedQuestionIds: z.array(z.string().uuid()).optional(),
+  questions: z.array(attemptQuestionSchema).optional(),
   answers: z.array(attemptAnswerSchema),
   student: z
     .object({ id: z.string().uuid(), displayName: z.string().min(1), email: z.string().email() })

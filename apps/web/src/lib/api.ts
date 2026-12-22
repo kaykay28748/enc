@@ -35,6 +35,7 @@ import {
   backupSchema,
   bulkEnrollmentResultSchema,
   type ChangeAdminUserStatusInput,
+  type CopyQuestionToPoolInput,
   type Course,
   type CourseList,
   type CourseListQuery,
@@ -83,10 +84,12 @@ import {
   moduleListSchema,
   moduleSchema,
   type OverrideGradeInput,
+  type QuestionBankQuestion,
   type QuestionBankQuestionList,
   type QuestionPool,
   type QuestionPoolList,
   questionBankQuestionListSchema,
+  questionBankQuestionSchema,
   questionPoolListSchema,
   questionPoolSchema,
   type RegistrarCourseCreateInput,
@@ -138,6 +141,8 @@ import {
   type UpdateExamScheduleInput,
   type UpdateLessonInput,
   type UpdateModuleInput,
+  type UpdateQuestionBankQuestionInput,
+  type UpdateQuestionPoolInput,
   type UpdateSectionInput,
   type UpdateTermInput,
   type UpsertSubmissionInput,
@@ -816,18 +821,45 @@ export function createQuestionPool(
   );
 }
 
-export function deleteQuestionPool(courseId: string, poolId: string): Promise<void> {
-  return requestVoid(`/api/v1/courses/${courseId}/question-pools/${poolId}`, {
-    method: "DELETE",
-  });
+export function updateQuestionPool(
+  courseId: string,
+  poolId: string,
+  input: UpdateQuestionPoolInput,
+): Promise<QuestionPool> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    questionPoolSchema,
+  );
+}
+
+export function deleteQuestionPool(courseId: string, poolId: string, force = false): Promise<void> {
+  return requestVoid(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}${force ? "?force=true" : ""}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
 export function fetchQuestionBankQuestions(
   courseId: string,
   poolId: string,
+  filters: {
+    q?: string;
+    type?: string;
+    includeSubPools?: boolean;
+    includeArchived?: boolean;
+  } = {},
 ): Promise<QuestionBankQuestionList> {
+  const query = new URLSearchParams();
+  if (filters.q) query.set("q", filters.q);
+  if (filters.type) query.set("type", filters.type);
+  if (filters.includeSubPools) query.set("includeSubPools", "true");
+  if (filters.includeArchived) query.set("includeArchived", "true");
+  const suffix = query.toString() ? `?${query.toString()}` : "";
   return request(
-    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions`,
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions${suffix}`,
     { method: "GET" },
     questionBankQuestionListSchema,
   );
@@ -841,6 +873,60 @@ export function addQuestionBankQuestions(
   return request(
     `/api/v1/courses/${courseId}/question-pools/${poolId}/questions`,
     { method: "POST", body: JSON.stringify(input) },
+    questionBankQuestionListSchema,
+  );
+}
+
+export function updateQuestionBankQuestion(
+  courseId: string,
+  poolId: string,
+  questionId: string,
+  input: UpdateQuestionBankQuestionInput,
+): Promise<QuestionBankQuestion> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions/${questionId}`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    questionBankQuestionSchema,
+  );
+}
+
+export function copyQuestionToPool(
+  courseId: string,
+  poolId: string,
+  questionId: string,
+  input: CopyQuestionToPoolInput,
+): Promise<QuestionBankQuestion> {
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions/${questionId}/copy`,
+    { method: "POST", body: JSON.stringify(input) },
+    questionBankQuestionSchema,
+  );
+}
+
+export function deleteQuestionBankQuestion(
+  courseId: string,
+  poolId: string,
+  questionId: string,
+): Promise<void> {
+  return requestVoid(
+    `/api/v1/courses/${courseId}/question-pools/${poolId}/questions/${questionId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function searchQuestionBank(
+  courseId: string,
+  filters: { q?: string; type?: string; poolId?: string; archived?: boolean } = {},
+): Promise<QuestionBankQuestionList> {
+  const query = new URLSearchParams();
+  if (filters.q) query.set("q", filters.q);
+  if (filters.type) query.set("type", filters.type);
+  if (filters.poolId) query.set("poolId", filters.poolId);
+  if (filters.archived !== undefined) query.set("archived", String(filters.archived));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return request(
+    `/api/v1/courses/${courseId}/question-pools/search/questions${suffix}`,
+    { method: "GET" },
     questionBankQuestionListSchema,
   );
 }

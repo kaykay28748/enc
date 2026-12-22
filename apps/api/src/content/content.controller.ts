@@ -6,10 +6,12 @@
   type AttemptList,
   type AuthUser,
   addQuestionBankQuestionsSchema,
+  type CopyQuestionToPoolInput,
   type CreateAssessmentInput,
   type CreateLessonInput,
   type CreateModuleInput,
   type CreateQuestionPoolInput,
+  copyQuestionToPoolSchema,
   createAssessmentSchema,
   createLessonSchema,
   createModuleSchema,
@@ -21,6 +23,7 @@
   type ModuleList,
   type QuestionBankQuestionList,
   type QuestionPoolList,
+  type QuestionType,
   type ReorderLessonsInput,
   type ReorderModulesInput,
   type ReviewAssessmentInput,
@@ -32,9 +35,13 @@
   type UpdateAssessmentInput,
   type UpdateLessonInput,
   type UpdateModuleInput,
+  type UpdateQuestionBankQuestionInput,
+  type UpdateQuestionPoolInput,
   updateAssessmentSchema,
   updateLessonSchema,
   updateModuleSchema,
+  updateQuestionBankQuestionSchema,
+  updateQuestionPoolSchema,
 } from "@enc/contracts";
 import {
   Body,
@@ -48,6 +55,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
@@ -340,27 +348,68 @@ export class QuestionBankController {
     return this.contentService.createQuestionPool(actor, courseId, input);
   }
 
+  @Patch(":poolId")
+  @RequirePermissions("assessment:manage")
+  @ApiOkResponse({ description: "Updates a question pool, including subpool placement." })
+  updatePool(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Body(new ZodValidationPipe(updateQuestionPoolSchema)) input: UpdateQuestionPoolInput,
+  ): Promise<QuestionPoolList["items"][number]> {
+    return this.contentService.updateQuestionPool(actor, courseId, poolId, input);
+  }
+
   @Delete(":poolId")
   @RequirePermissions("assessment:manage")
   @HttpCode(204)
-  @ApiNoContentResponse({ description: "Deletes a course question pool and its questions." })
+  @ApiNoContentResponse({ description: "Deletes an empty or confirmed question pool." })
   async removePool(
     @CurrentUser() actor: AuthUser,
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Query("force") force?: string,
   ): Promise<void> {
-    await this.contentService.removeQuestionPool(actor, courseId, poolId);
+    await this.contentService.removeQuestionPool(actor, courseId, poolId, force === "true");
+  }
+
+  @Get("search/questions")
+  @RequirePermissions("assessment:manage")
+  @ApiOkResponse({ description: "Searches all bank questions across pools in a course." })
+  searchQuestions(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Query("q") q?: string,
+    @Query("type") type?: QuestionType,
+    @Query("poolId") poolId?: string,
+    @Query("archived") archived?: string,
+  ): Promise<QuestionBankQuestionList> {
+    return this.contentService.searchQuestionBank(actor, courseId, {
+      q,
+      type,
+      poolId,
+      archived: archived === undefined ? undefined : archived === "true",
+    });
   }
 
   @Get(":poolId/questions")
   @RequirePermissions("assessment:manage")
-  @ApiOkResponse({ description: "Lists questions in a course question pool." })
+  @ApiOkResponse({ description: "Lists and filters questions in a course question pool." })
   listQuestions(
     @CurrentUser() actor: AuthUser,
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Query("q") q?: string,
+    @Query("type") type?: QuestionType,
+    @Query("includeSubPools") includeSubPools?: string,
+    @Query("includeArchived") includeArchived?: string,
   ): Promise<QuestionBankQuestionList> {
-    return this.contentService.listQuestionBankQuestions(actor, courseId, poolId);
+    return this.contentService.listQuestionBankQuestions(actor, courseId, poolId, {
+      q,
+      type,
+      includeSubPools: includeSubPools === "true",
+      includeArchived: includeArchived === "true",
+    });
   }
 
   @Post(":poolId/questions")
@@ -374,5 +423,59 @@ export class QuestionBankController {
     input: AddQuestionBankQuestionsInput,
   ): Promise<QuestionBankQuestionList> {
     return this.contentService.addQuestionBankQuestions(actor, courseId, poolId, input);
+  }
+
+  @Patch(":poolId/questions/:questionId")
+  @RequirePermissions("assessment:manage")
+  @ApiOkResponse({ description: "Updates or archives a question in the bank." })
+  updateQuestion(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Param("questionId", new ParseUUIDPipe()) questionId: string,
+    @Body(new ZodValidationPipe(updateQuestionBankQuestionSchema))
+    input: UpdateQuestionBankQuestionInput,
+  ): Promise<QuestionBankQuestionList["items"][number]> {
+    return this.contentService.updateQuestionBankQuestion(
+      actor,
+      courseId,
+      poolId,
+      questionId,
+      input,
+    );
+  }
+
+  @Post(":poolId/questions/:questionId/copy")
+  @RequirePermissions("assessment:manage")
+  @ApiCreatedResponse({ description: "Copies a question into another pool." })
+  copyQuestion(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Param("questionId", new ParseUUIDPipe()) questionId: string,
+    @Body(new ZodValidationPipe(copyQuestionToPoolSchema)) input: CopyQuestionToPoolInput,
+  ): Promise<QuestionBankQuestionList["items"][number]> {
+    return this.contentService.duplicateQuestionBankQuestion(
+      actor,
+      courseId,
+      poolId,
+      questionId,
+      input,
+    );
+  }
+
+  @Delete(":poolId/questions/:questionId")
+  @RequirePermissions("assessment:manage")
+  @HttpCode(204)
+  @ApiNoContentResponse({
+    description: "Deletes a bank question that is not referenced by assessments.",
+  })
+  async removeQuestion(
+    @CurrentUser() actor: AuthUser,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
+    @Param("poolId", new ParseUUIDPipe()) poolId: string,
+    @Param("questionId", new ParseUUIDPipe()) questionId: string,
+  ): Promise<void> {
+    await this.contentService.removeQuestionBankQuestion(actor, courseId, poolId, questionId);
   }
 }

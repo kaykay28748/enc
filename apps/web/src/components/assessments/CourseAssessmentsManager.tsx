@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createAssessment,
   deleteAssessment,
@@ -45,6 +45,7 @@ interface Props {
 
 interface QuestionDraft {
   key: string;
+  sourceBankQuestionId?: string | null;
   type: QuestionType;
   prompt: string;
   options: string;
@@ -82,7 +83,11 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
   const [attemptsFor, setAttemptsFor] = useState<string | null>(null);
   const [questionBankOpen, setQuestionBankOpen] = useState(false);
   const [activeAttempt, setActiveAttempt] = useState<
-    (ActiveAttempt & { answers?: Record<string, string | string[]> }) | null
+    | (ActiveAttempt & {
+        attempt: AssessmentAttempt;
+        answers?: Record<string, string | string[]>;
+      })
+    | null
   >(null);
   const assessments = useQuery({
     queryKey: ["assessments", courseId],
@@ -98,12 +103,13 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
     onSuccess: async (attempt, assessmentId) => {
       const initial: Record<string, string | string[]> = {};
       for (const a of attempt.answers ?? []) {
-        if (a.answer === null || a.answer === undefined) continue;
-        if (typeof a.answer === "boolean") initial[a.questionId] = a.answer ? "true" : "false";
+        const key = a.attemptQuestionId ?? a.questionId;
+        if (!key || a.answer === null || a.answer === undefined) continue;
+        if (typeof a.answer === "boolean") initial[key] = a.answer ? "true" : "false";
         else if (typeof a.answer === "string" || Array.isArray(a.answer))
-          initial[a.questionId] = a.answer as any;
+          initial[key] = a.answer as string | string[];
       }
-      setActiveAttempt({ assessmentId, attemptId: attempt.id, answers: initial });
+      setActiveAttempt({ assessmentId, attemptId: attempt.id, attempt, answers: initial });
       await queryClient.invalidateQueries({ queryKey: ["assessments", courseId] });
     },
   });
@@ -259,8 +265,11 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
                       {assessment.points} pts
                     </span>
                     <span className="rounded-sm bg-navy-100 px-2 py-0.5 text-xs text-navy-600">
-                      {assessment.questionCount ?? 0}{" "}
-                      {(assessment.questionCount ?? 0) === 1 ? "question" : "questions"}
+                      {(assessment.questionCount ?? 0) + (assessment.drawCount ?? 0)}{" "}
+                      {(assessment.questionCount ?? 0) + (assessment.drawCount ?? 0) === 1
+                        ? "question"
+                        : "questions"}
+                      {(assessment.drawCount ?? 0) > 0 ? " (randomised)" : ""}
                     </span>
                     {!canManage &&
                     assessment.myBestScore !== null &&
@@ -400,6 +409,7 @@ export function CourseAssessmentsManager({ courseId, canManage, isStudent }: Pro
             <AssessmentTaker
               courseId={courseId}
               detail={assessmentDetail.data}
+              attempt={activeAttempt.attempt}
               attemptId={activeAttempt.attemptId}
               initialAnswers={activeAttempt.answers ?? {}}
               onSubmitted={async () => {
@@ -483,8 +493,8 @@ function AssessmentEditor({
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
-  const [status, setStatus] = useState<"DRAFT" | "PENDING_APPROVAL" | "PUBLISHED">(
-    initial?.status ?? "DRAFT",
+  const [status, setStatus] = useState<"DRAFT" | "PENDING_APPROVAL">(
+    initial?.status === "PUBLISHED" ? "DRAFT" : (initial?.status ?? "DRAFT"),
   );
   const [availableAt, setAvailableAt] = useState(toLocalDateTime(initial?.availableAt));
   const [dueAt, setDueAt] = useState(toLocalDateTime(initial?.dueAt));
@@ -495,7 +505,25 @@ function AssessmentEditor({
   const [questions, setQuestions] = useState<QuestionDraft[]>(
     initial?.questions.map(toQuestionDraft) ?? [emptyQuestion()],
   );
+  const [shuffleQuestions, setShuffleQuestions] = useState(initial?.shuffleQuestions ?? false);
+  const [shuffleOptions, setShuffleOptions] = useState(initial?.shuffleOptions ?? false);
+  const [showFeedback, setShowFeedback] = useState(initial?.showFeedback ?? true);
+  const [showCorrectAnswers, setShowCorrectAnswers] = useState(
+    initial?.showCorrectAnswers ?? false,
+  );
+  const [draws, setDraws] = useState<CreateAssessmentInput["draws"]>(
+    initial?.draws.map((draw) => ({
+      poolId: draw.poolId,
+      drawCount: draw.drawCount,
+      pointsPerQuestion: draw.pointsPerQuestion,
+    })) ?? [],
+  );
   const [selectedPoolId, setSelectedPoolId] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bankQuery, setBankQuery] = useState("");
+  const [bankType, setBankType] = useState("");
+  const [includeSubPools, setIncludeSubPools] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const save = useMutation({
     mutationFn: (input: CreateAssessmentInput) =>
       initial ? updateAssessment(courseId, initial.id, input) : createAssessment(courseId, input),
@@ -506,8 +534,20 @@ function AssessmentEditor({
     queryFn: () => fetchQuestionPools(courseId),
   });
   const bankQuestions = useQuery({
-    queryKey: ["questionBankQuestions", courseId, selectedPoolId],
-    queryFn: () => fetchQuestionBankQuestions(courseId, selectedPoolId),
+    queryKey: [
+      "questionBankQuestions",
+      courseId,
+      selectedPoolId,
+      bankQuery,
+      bankType,
+      includeSubPools,
+    ],
+    queryFn: () =>
+      fetchQuestionBankQuestions(courseId, selectedPoolId, {
+        q: bankQuery,
+        type: bankType,
+        includeSubPools,
+      }),
     enabled: Boolean(selectedPoolId),
   });
 
@@ -539,6 +579,11 @@ function AssessmentEditor({
       dueAt: dueAt ? new Date(dueAt).toISOString() : null,
       timeLimitMinutes: timeLimit ? Number(timeLimit) : null,
       attemptsAllowed: Number(attemptsAllowed),
+      shuffleQuestions,
+      shuffleOptions,
+      showFeedback,
+      showCorrectAnswers,
+      draws,
       questions: parsedQuestions,
     };
     save.mutate(input);
@@ -612,24 +657,81 @@ function AssessmentEditor({
           <span className="font-medium text-navy-700">Status</span>
           <select
             value={status}
-            onChange={(event) =>
-              setStatus(event.target.value as "DRAFT" | "PENDING_APPROVAL" | "PUBLISHED")
-            }
+            onChange={(event) => setStatus(event.target.value as "DRAFT" | "PENDING_APPROVAL")}
             className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           >
             <option value="DRAFT">Draft</option>
             <option value="PENDING_APPROVAL">Pending approval</option>
-            <option value="PUBLISHED">Published</option>
           </select>
         </label>
+        <div className="space-y-2 text-sm sm:col-span-2">
+          <span className="font-medium text-navy-700">Delivery settings</span>
+          <div className="flex flex-wrap gap-4 rounded-sm border border-navy-200 bg-white p-3">
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={shuffleQuestions}
+                onChange={(event) => setShuffleQuestions(event.target.checked)}
+              />
+              Shuffle questions
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={shuffleOptions}
+                onChange={(event) => setShuffleOptions(event.target.checked)}
+              />
+              Shuffle options
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showFeedback}
+                onChange={(event) => setShowFeedback(event.target.checked)}
+              />
+              Show feedback after submission
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showCorrectAnswers}
+                onChange={(event) => setShowCorrectAnswers(event.target.checked)}
+              />
+              Show correct answers to students
+            </label>
+          </div>
+        </div>
       </div>
+
+      <DrawsEditor
+        pools={(questionPools.data?.items ?? []).filter((pool) => !pool.parentPoolId)}
+        draws={draws}
+        onChange={setDraws}
+      />
 
       <div className="space-y-3">
         <QuestionBankPicker
-          key={selectedPoolId}
           pools={questionPools.data?.items ?? []}
           selectedPoolId={selectedPoolId}
-          onPoolChange={(value) => setSelectedPoolId(value)}
+          onPoolChange={(value) => {
+            setSelectedPoolId(value);
+            setSelectedIds([]);
+          }}
+          query={bankQuery}
+          onQueryChange={setBankQuery}
+          type={bankType}
+          onTypeChange={setBankType}
+          includeSubPools={includeSubPools}
+          onIncludeSubPoolsChange={setIncludeSubPools}
+          includedBankQuestionIds={
+            new Set(
+              questions
+                .map((question) => question.sourceBankQuestionId)
+                .filter((id): id is string => Boolean(id)),
+            )
+          }
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
           questions={bankQuestions.data?.items ?? []}
           isLoading={
             questionPools.isPending || (Boolean(selectedPoolId) && bankQuestions.isPending)
@@ -649,18 +751,61 @@ function AssessmentEditor({
           <div>
             <h4 className="font-medium text-navy-900">Questions</h4>
             <p className="text-xs text-navy-500">
-              Question points add up to the quiz total. Short answers are graded by an instructor.
+              {questions.length} selected question{questions.length === 1 ? "" : "s"},{" "}
+              {questions.reduce((total, question) => total + (Number(question.points) || 0), 0)}{" "}
+              fixed points
+              {draws.length
+                ? `, plus ${draws.reduce((total, draw) => total + draw.drawCount * draw.pointsPerQuestion, 0)} random draw points`
+                : ""}
+              . Short answers are graded by an instructor.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setQuestions((current) => [...current, emptyQuestion()])}
-            className="inline-flex items-center gap-1 rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
-          >
-            <Plus aria-hidden="true" className="size-3.5" />
-            Add question
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen((open) => !open)}
+              className="inline-flex items-center gap-1 rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+            >
+              <Eye aria-hidden="true" className="size-3.5" />
+              {previewOpen ? "Hide preview" : "Preview"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuestions((current) => [...current, emptyQuestion()])}
+              className="inline-flex items-center gap-1 rounded-sm border border-navy-300 bg-white px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50"
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              Add question
+            </button>
+          </div>
         </div>
+        {previewOpen ? (
+          <div className="space-y-2 rounded-sm border border-navy-200 bg-white p-3">
+            <h5 className="text-xs font-semibold uppercase tracking-wide text-navy-600">
+              Student view preview (fixed questions)
+            </h5>
+            {questions.length ? (
+              <ol className="list-decimal space-y-2 pl-5 text-sm text-navy-800">
+                {questions.map((question) => (
+                  <li key={question.key}>
+                    <p>{question.prompt || "(empty prompt)"}</p>
+                    {question.options ? (
+                      <ul className="mt-1 list-disc pl-4 text-xs text-navy-600">
+                        {withOptionKeys(splitOptions(question.options), question.key).map(
+                          ({ key, value }) => (
+                            <li key={key}>{value}</li>
+                          ),
+                        )}
+                      </ul>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-navy-500">No questions to preview.</p>
+            )}
+          </div>
+        ) : null}
         {questions.map((question, index) => {
           const options = splitOptions(question.options);
           const keyedOptions = withOptionKeys(options, question.key);
@@ -818,20 +963,52 @@ function AssessmentEditor({
                 </label>
               ) : null}
 
-              {questions.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setQuestions((current) =>
-                      current.filter((_, currentIndex) => currentIndex !== index),
-                    )
-                  }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline"
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                  Remove question
-                </button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-3">
+                {index > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuestions((current) => {
+                        const next = [...current];
+                        [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                        return next;
+                      })
+                    }
+                    className="text-xs font-medium text-navy-700 hover:underline"
+                  >
+                    Move up
+                  </button>
+                ) : null}
+                {index < questions.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuestions((current) => {
+                        const next = [...current];
+                        [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                        return next;
+                      })
+                    }
+                    className="text-xs font-medium text-navy-700 hover:underline"
+                  >
+                    Move down
+                  </button>
+                ) : null}
+                {questions.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuestions((current) =>
+                        current.filter((_, currentIndex) => currentIndex !== index),
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline"
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                    Remove question
+                  </button>
+                ) : null}
+              </div>
             </fieldset>
           );
         })}
@@ -866,25 +1043,164 @@ function AssessmentEditor({
   );
 }
 
+function DrawsEditor({
+  pools,
+  draws,
+  onChange,
+}: {
+  pools: Array<{ id: string; name: string; questionCount: number; subPoolCount?: number }>;
+  draws: CreateAssessmentInput["draws"];
+  onChange: (draws: CreateAssessmentInput["draws"]) => void;
+}) {
+  return (
+    <section className="space-y-2 rounded-sm border border-navy-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="font-medium text-navy-900">Random questions from pools</h4>
+          <p className="text-xs text-navy-500">
+            Each selected student receives a random set at attempt start. Questions are frozen in
+            the attempt so later bank edits do not change it.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!pools.length || draws.length >= pools.length}
+          onClick={() =>
+            onChange([
+              ...draws,
+              {
+                poolId:
+                  pools.find((pool) => !draws.some((draw) => draw.poolId === pool.id))?.id ?? "",
+                drawCount: 1,
+                pointsPerQuestion: 1,
+              },
+            ])
+          }
+          className="inline-flex items-center gap-1 rounded-sm border border-navy-300 px-2.5 py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
+        >
+          <Plus aria-hidden="true" className="size-3.5" />
+          Add random draw
+        </button>
+      </div>
+      {draws.map((draw, index) => (
+        <div
+          key={draw.poolId || `draw-${index}`}
+          className="grid gap-2 rounded-sm border border-navy-100 bg-navy-50 p-2 sm:grid-cols-[1fr_100px_120px_auto]"
+        >
+          <label className="space-y-1 text-xs">
+            <span className="font-medium text-navy-700">Top-level pool</span>
+            <select
+              value={draw.poolId}
+              onChange={(event) =>
+                onChange(
+                  draws.map((item, currentIndex) =>
+                    currentIndex === index ? { ...item, poolId: event.target.value } : item,
+                  ),
+                )
+              }
+              className="w-full rounded-sm border border-navy-300 bg-white px-2 py-1.5"
+            >
+              {pools.map((pool) => (
+                <option key={pool.id} value={pool.id}>
+                  {pool.name} ({pool.questionCount + (pool.subPoolCount ?? 0)} available)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="font-medium text-navy-700">Draw count</span>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              required
+              value={draw.drawCount}
+              onChange={(event) =>
+                onChange(
+                  draws.map((item, currentIndex) =>
+                    currentIndex === index
+                      ? { ...item, drawCount: Number(event.target.value) }
+                      : item,
+                  ),
+                )
+              }
+              className="w-full rounded-sm border border-navy-300 bg-white px-2 py-1.5"
+            />
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="font-medium text-navy-700">Points each</span>
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              required
+              value={draw.pointsPerQuestion}
+              onChange={(event) =>
+                onChange(
+                  draws.map((item, currentIndex) =>
+                    currentIndex === index
+                      ? { ...item, pointsPerQuestion: Number(event.target.value) }
+                      : item,
+                  ),
+                )
+              }
+              className="w-full rounded-sm border border-navy-300 bg-white px-2 py-1.5"
+            />
+          </label>
+          <button
+            type="button"
+            aria-label={`Remove draw ${index + 1}`}
+            onClick={() => onChange(draws.filter((_, currentIndex) => currentIndex !== index))}
+            className="self-end rounded-sm border border-red-200 p-1.5 text-red-700 hover:bg-red-50"
+          >
+            <Trash2 aria-hidden="true" className="size-3.5" />
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function QuestionBankPicker({
   pools,
   selectedPoolId,
   onPoolChange,
+  query,
+  onQueryChange,
+  type,
+  onTypeChange,
+  includeSubPools,
+  onIncludeSubPoolsChange,
+  includedBankQuestionIds,
+  selectedIds,
+  onSelectedIdsChange,
   questions,
   isLoading,
   error,
   onAdd,
 }: {
-  pools: Array<{ id: string; name: string; questionCount: number }>;
+  pools: Array<{
+    id: string;
+    name: string;
+    parentPoolId?: string | null;
+    questionCount: number;
+  }>;
   selectedPoolId: string;
   onPoolChange: (poolId: string) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+  type: string;
+  onTypeChange: (type: string) => void;
+  includeSubPools: boolean;
+  onIncludeSubPoolsChange: (include: boolean) => void;
+  includedBankQuestionIds: Set<string>;
+  selectedIds: string[];
+  onSelectedIdsChange: (ids: string[]) => void;
   questions: QuestionBankQuestion[];
   isLoading: boolean;
   error: string | null;
   onAdd: (questions: QuestionBankQuestion[]) => void;
 }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
   const selectedQuestions = questions.filter((question) => selectedIds.includes(question.id));
 
   return (
@@ -901,17 +1217,50 @@ function QuestionBankPicker({
             <option value="">Select a pool</option>
             {pools.map((pool) => (
               <option key={pool.id} value={pool.id}>
+                {pool.parentPoolId ? "↳ " : ""}
                 {pool.name} ({pool.questionCount})
               </option>
             ))}
           </select>
+        </label>
+        <label className="w-44 space-y-1 text-sm">
+          <span className="font-medium text-navy-700">Search prompt</span>
+          <input
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="Filter questions"
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
+          />
+        </label>
+        <label className="w-44 space-y-1 text-sm">
+          <span className="font-medium text-navy-700">Question type</span>
+          <select
+            value={type}
+            onChange={(event) => onTypeChange(event.target.value)}
+            className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
+          >
+            <option value="">All types</option>
+            {questionTypes.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-flex items-center gap-2 pb-2 text-xs text-navy-700">
+          <input
+            type="checkbox"
+            checked={includeSubPools}
+            onChange={(event) => onIncludeSubPoolsChange(event.target.checked)}
+          />
+          Include subpools
         </label>
         <button
           type="button"
           disabled={!selectedQuestions.length}
           onClick={() => {
             onAdd(selectedQuestions);
-            setSelectedIds([]);
+            onSelectedIdsChange([]);
           }}
           className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
@@ -932,32 +1281,43 @@ function QuestionBankPicker({
         <p className="text-sm text-navy-500">Create a pool in the Question bank first.</p>
       ) : null}
       {!isLoading && selectedPoolId && !questions.length ? (
-        <p className="text-sm text-navy-500">This pool has no questions yet.</p>
+        <p className="text-sm text-navy-500">No matching questions in this pool.</p>
       ) : null}
       {questions.length ? (
         <ul className="max-h-52 space-y-1 overflow-y-auto rounded-sm border border-navy-100 p-2">
-          {questions.map((question) => (
-            <li key={question.id}>
-              <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-navy-50">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(question.id)}
-                  onChange={(event) =>
-                    setSelectedIds((current) =>
-                      event.target.checked
-                        ? [...current, question.id]
-                        : current.filter((id) => id !== question.id),
-                    )
-                  }
-                  className="mt-1"
-                />
-                <span className="min-w-0 flex-1 text-sm text-navy-800">{question.prompt}</span>
-                <span className="shrink-0 text-xs text-navy-500">
-                  {question.type.replace("_", " ")}, {question.points} pts
-                </span>
-              </label>
-            </li>
-          ))}
+          {questions.map((question) => {
+            const included = includedBankQuestionIds.has(question.id);
+            return (
+              <li key={question.id}>
+                <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-navy-50">
+                  <input
+                    type="checkbox"
+                    disabled={included}
+                    checked={included || selectedIds.includes(question.id)}
+                    onChange={(event) =>
+                      onSelectedIdsChange(
+                        event.target.checked
+                          ? [...selectedIds, question.id]
+                          : selectedIds.filter((id) => id !== question.id),
+                      )
+                    }
+                    className="mt-1"
+                  />
+                  <span className="min-w-0 flex-1 text-sm text-navy-800">
+                    {question.prompt}
+                    {included ? (
+                      <span className="ml-2 rounded-sm bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-700">
+                        Already included
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 text-xs text-navy-500">
+                    {question.type.replace("_", " ")}, {question.points} pts
+                  </span>
+                </label>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </section>
@@ -979,6 +1339,7 @@ function toQuestionDraftFromBank(question: QuestionBankQuestion): QuestionDraft 
             : "";
   return {
     key: `bank-${question.id}-${nextQuestionKey++}`,
+    sourceBankQuestionId: question.id,
     type: question.type,
     prompt: question.prompt,
     options: question.options?.join("\n") ?? "",
@@ -1000,6 +1361,7 @@ function toQuestionDraft(question: AssessmentDetail["questions"][number]): Quest
             : "";
   return {
     key: question.id,
+    sourceBankQuestionId: question.sourceBankQuestionId,
     type: question.type,
     prompt: question.prompt,
     options: question.options?.join("\n") ?? "",
@@ -1012,6 +1374,9 @@ function toQuestionInput(question: QuestionDraft): CreateAssessmentInput["questi
   const common = {
     prompt: question.prompt.trim(),
     points: Number(question.points),
+    ...(question.sourceBankQuestionId
+      ? { sourceBankQuestionId: question.sourceBankQuestionId }
+      : {}),
   };
   if (question.type === "MCQ_SINGLE") {
     return {
@@ -1040,6 +1405,12 @@ function toQuestionInput(question: QuestionDraft): CreateAssessmentInput["questi
     };
   }
   return { ...common, type: question.type };
+}
+
+function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
 }
 
 function splitOptions(value: string): string[] {
@@ -1087,22 +1458,39 @@ function toLocalDateTime(value?: string | null): string {
 function AssessmentTaker({
   courseId,
   detail,
+  attempt,
   attemptId,
   initialAnswers,
   onSubmitted,
 }: {
   courseId: string;
   detail: AssessmentDetail;
+  attempt: AssessmentAttempt;
   attemptId: string;
   initialAnswers: Record<string, string | string[]>;
   onSubmitted: () => Promise<void>;
 }) {
+  const attemptQuestions = attempt.questions?.length ? attempt.questions : detail.questions;
   const [answers, setAnswers] = useState<Record<string, string | string[]>>(initialAnswers);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(() =>
+    detail.timeLimitMinutes
+      ? Math.max(
+          0,
+          Math.ceil(
+            (new Date(attempt.startedAt).getTime() +
+              detail.timeLimitMinutes * 60_000 -
+              Date.now()) /
+              1000,
+          ),
+        )
+      : null,
+  );
+  const autoSubmitted = useRef(false);
 
   const payload = useCallback(
     () => ({
-      answers: detail.questions.map((question) => {
+      answers: attemptQuestions.map((question) => {
         const answer = answers[question.id];
         return {
           questionId: question.id,
@@ -1115,7 +1503,7 @@ function AssessmentTaker({
         };
       }),
     }),
-    [answers, detail.questions],
+    [answers, attemptQuestions],
   );
 
   const saveProgress = useMutation({
@@ -1131,12 +1519,28 @@ function AssessmentTaker({
   });
 
   useEffect(() => {
+    if (!detail.timeLimitMinutes) return;
+    const deadline = new Date(attempt.startedAt).getTime() + detail.timeLimitMinutes * 60_000;
+    const tick = () => setRemainingSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt.startedAt, detail.timeLimitMinutes]);
+
+  useEffect(() => {
+    if (remainingSeconds !== 0 || autoSubmitted.current || submit.isPending) return;
+    autoSubmitted.current = true;
+    submit.mutate();
+  }, [remainingSeconds, submit.isPending, submit.mutate]);
+
+  useEffect(() => {
+    if (remainingSeconds === 0) return;
     const input = payload();
     const t = window.setTimeout(() => {
       if (!submit.isPending) saveProgress.mutate(input);
     }, 1500);
     return () => window.clearTimeout(t);
-  }, [payload, saveProgress.mutate, submit.isPending]);
+  }, [payload, saveProgress.mutate, submit.isPending, remainingSeconds]);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -1165,8 +1569,8 @@ function AssessmentTaker({
           ) : null}
           {detail.timeLimitMinutes ? (
             <p className="mt-1 text-xs text-amber-800">
-              Time limit: {detail.timeLimitMinutes} minutes from when you started. Progress
-              autosaves.
+              Time remaining: {formatCountdown(remainingSeconds ?? 0)} of {detail.timeLimitMinutes}{" "}
+              minutes. The attempt submits automatically when time expires.
             </p>
           ) : (
             <p className="mt-1 text-xs text-navy-500">Your answers autosave as you work.</p>
@@ -1182,7 +1586,7 @@ function AssessmentTaker({
                 : ""}
         </p>
       </div>
-      {detail.questions.map((question, index) => {
+      {attemptQuestions.map((question, index) => {
         const answer = answers[question.id];
         return (
           <fieldset
@@ -1304,7 +1708,7 @@ function AssessmentTaker({
         <button
           type="button"
           disabled={saveProgress.isPending || submit.isPending}
-          onClick={() => saveProgress.mutate()}
+          onClick={() => saveProgress.mutate(payload())}
           className="inline-flex items-center gap-1.5 rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
         >
           {saveProgress.isPending ? (
@@ -1454,7 +1858,8 @@ function AttemptGrader({
   const [open, setOpen] = useState(false);
   const [scores, setScores] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Record<string, string>>({});
-  const shortQuestions = detail.questions.filter((question) => question.type === "SHORT_ANSWER");
+  const attemptQuestions = attempt.questions?.length ? attempt.questions : detail.questions;
+  const shortQuestions = attemptQuestions.filter((question) => question.type === "SHORT_ANSWER");
   const grade = useMutation({
     mutationFn: () =>
       gradeAssessmentAttempt(courseId, detail.id, attempt.id, {
@@ -1492,7 +1897,11 @@ function AttemptGrader({
       {open ? (
         <div className="mt-3 space-y-3">
           {shortQuestions.map((question) => {
-            const answer = attempt.answers.find((row) => row.questionId === question.id);
+            const answer = attempt.answers.find((row) =>
+              attempt.questions?.length
+                ? row.attemptQuestionId === question.id
+                : row.questionId === question.id,
+            );
             const score =
               scores[question.id] ?? (answer?.score === null ? "" : String(answer?.score ?? ""));
             const note = feedback[question.id] ?? answer?.feedback ?? "";
