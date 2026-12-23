@@ -82,7 +82,7 @@ export class RegistrarController {
 
   @Post("students")
   @RequirePermissions("candidate:register")
-  @ApiCreatedResponse({ description: "Registers a candidate profile pending account activation." })
+  @ApiCreatedResponse({ description: "Registers an active candidate profile." })
   registerStudent(
     @CurrentUser() actor: AuthUser,
     @Body(new ZodValidationPipe(registrarStudentCreateSchema))

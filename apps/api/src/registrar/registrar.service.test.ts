@@ -110,7 +110,7 @@ function scheduleRecord(overrides: Record<string, unknown> = {}) {
 }
 
 describe("RegistrarService", () => {
-  it("registers candidate profiles as pending Students without credentials", async () => {
+  it("registers candidate profiles as active Students without credentials", async () => {
     const { service, transaction } = makeService();
     transaction.user.create.mockResolvedValue({
       id: "candidate-id",
@@ -120,8 +120,8 @@ describe("RegistrarService", () => {
       rank: "AB",
       phone: null,
       systemRole: "STUDENT",
-      isActive: false,
-      accountStatus: "PENDING",
+      isActive: true,
+      accountStatus: "ACTIVE",
       lastLoginAt: null,
       userRoles: [{ role: "STUDENT" }],
     });
@@ -133,13 +133,13 @@ describe("RegistrarService", () => {
       rank: "AB",
     });
 
-    expect(result).toMatchObject({ systemRole: "STUDENT", isActive: false });
+    expect(result).toMatchObject({ systemRole: "STUDENT", isActive: true });
     expect(transaction.user.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         passwordHash: null,
         passwordSalt: null,
         systemRole: "STUDENT",
-        accountStatus: "PENDING",
+        accountStatus: "ACTIVE",
       }),
       include: { userRoles: { select: { role: true } } },
     });

@@ -42,7 +42,7 @@ export function RegistrarStudents() {
       setDisplayName("");
       setEmail("");
       setPhone("");
-      setNotice(`${student.displayName} registered. System Admin activation is still required.`);
+      setNotice(`${student.displayName} registered and is active.`);
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: ["registrar", "students"] });
     },
@@ -67,8 +67,8 @@ export function RegistrarStudents() {
       <header>
         <h2 className="page-title">Student registration</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-          Save a candidate profile before assigning them to a promotional course. This does not
-          create login credentials; System Admin activates the account separately.
+          Save a candidate profile before assigning them to a promotional course. The account is
+          created as active; credentials are managed separately by System Admin.
         </p>
       </header>
 
@@ -82,7 +82,7 @@ export function RegistrarStudents() {
         <div className="border-b border-navy-200 px-5 py-4">
           <h3 className="font-semibold">Register a candidate</h3>
           <p className="mt-1 text-sm text-navy-600">
-            The system assigns the Student role and leaves account access pending.
+            The system assigns the Student role and activates the account.
           </p>
         </div>
         <form onSubmit={submit} className="space-y-4 p-5">
