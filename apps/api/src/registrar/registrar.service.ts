@@ -8,6 +8,7 @@
   EligibleInstructorQuery,
   ExamSchedule,
   ExamScheduleList,
+  PinIssueResult,
   RegistrarCourseCreateInput,
   RegistrarCourseSubjectList,
   RegistrarOfferingCreateInput,
@@ -32,6 +33,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import { toAuthUser } from "../auth/user.mapper.js";
 import { writeAuditEvent } from "../common/audit-event.js";
 import { courseInclude, toCourse } from "../courses/course.mapper.js";
@@ -42,7 +44,10 @@ const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
 @Injectable()
 export class RegistrarService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(PinIssuanceService) private readonly pinIssuance: PinIssuanceService,
+  ) {}
 
   async listStudents(query: RegistrarStudentListQuery): Promise<UserList> {
     const where: Prisma.UserWhereInput = {
@@ -79,7 +84,11 @@ export class RegistrarService {
     };
   }
 
-  async registerStudent(actor: AuthUser, input: RegistrarStudentCreateInput): Promise<AuthUser> {
+  async registerStudent(
+    actor: AuthUser,
+    input: RegistrarStudentCreateInput,
+  ): Promise<PinIssueResult> {
+    const { pin, salt, hash } = await this.pinIssuance.preparePin();
     try {
       return await this.prisma.$transaction(async (transaction) => {
         const user = await transaction.user.create({
@@ -95,6 +104,10 @@ export class RegistrarService {
             accountStatus: "ACTIVE",
             passwordHash: null,
             passwordSalt: null,
+            pinHash: hash,
+            pinSalt: salt,
+            pinIssuedAt: new Date(),
+            pinDeliveryStatus: "REVEALED_ONCE",
           },
           include: { userRoles: { select: { role: true } } },
         });
@@ -104,7 +117,13 @@ export class RegistrarService {
           email: user.email,
           accountStatus: user.accountStatus,
         });
-        return toAuthUser(user);
+        const { issuanceId } = await this.pinIssuance.recordIssuance(transaction, {
+          userId: user.id,
+          actorId: actor.id,
+          actorRole: actor.systemRole,
+          channel: "IN_PERSON_REVEAL",
+        });
+        return { user: toAuthUser(user), pin, issuanceId };
       });
     } catch (error) {
       if (

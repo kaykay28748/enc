@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { AuthService } from "./auth.service.js";
 import type { OidcService } from "./oidc.service.js";
+import type { PinRateLimitService } from "./pin-rate-limit.service.js";
 import type { SessionService } from "./session.service.js";
 
 function createService(overrides: Record<string, unknown> = {}) {
@@ -19,6 +20,8 @@ function createService(overrides: Record<string, unknown> = {}) {
   const prisma = {
     user: {
       upsert: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
     },
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
@@ -34,11 +37,16 @@ function createService(overrides: Record<string, unknown> = {}) {
   const oidc = {
     isEnabled: vi.fn().mockReturnValue(false),
   } as unknown as OidcService;
+  const rateLimits = {
+    assertAllowed: vi.fn().mockResolvedValue(undefined),
+    recordAttempt: vi.fn().mockResolvedValue(undefined),
+  } as unknown as PinRateLimitService;
 
   return {
-    service: new AuthService(prisma, sessions, oidc, configService),
+    service: new AuthService(prisma, sessions, oidc, configService, rateLimits),
     prisma,
     sessions,
+    rateLimits,
   };
 }
 
@@ -53,6 +61,7 @@ describe("AuthService", () => {
       devAuthEnabled: false,
       ssoEnabled: false,
       passwordAuthEnabled: true,
+      pinAuthEnabled: true,
     });
   });
 

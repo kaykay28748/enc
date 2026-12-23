@@ -1,4 +1,10 @@
-import type { AuthConfig, AuthUser, DevLoginInput, PasswordLoginInput } from "@enc/contracts";
+import type {
+  AuthConfig,
+  AuthUser,
+  DevLoginInput,
+  PasswordLoginInput,
+  PinLoginInput,
+} from "@enc/contracts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -11,7 +17,8 @@ import { ConfigService } from "@nestjs/config";
 import type { User } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { OidcService, type SsoProfile } from "./oidc.service.js";
-import { verifyPassword } from "./password.js";
+import { verifyDummyPin, verifyPassword, verifyPin } from "./password.js";
+import { type PinRateLimitRule, PinRateLimitService } from "./pin-rate-limit.service.js";
 import { SessionService } from "./session.service.js";
 import { resolveUserRoles, toAuthUser } from "./user.mapper.js";
 
@@ -30,6 +37,7 @@ export class AuthService {
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(OidcService) private readonly oidc: OidcService,
     @Inject(ConfigService) private readonly configService: ConfigService,
+    @Inject(PinRateLimitService) private readonly rateLimits: PinRateLimitService,
   ) {}
 
   getConfig(): AuthConfig {
@@ -40,6 +48,7 @@ export class AuthService {
       devAuthEnabled: devAuthConfigured && !isProduction,
       ssoEnabled: this.oidc.isEnabled(),
       passwordAuthEnabled: true,
+      pinAuthEnabled: true,
     };
   }
 
@@ -93,6 +102,68 @@ export class AuthService {
       resolveUserRoles(updatedUser)[0] ?? updatedUser.systemRole,
     );
 
+    return { ...session, user: toAuthUser(updatedUser) };
+  }
+
+  async pinLogin(input: PinLoginInput, clientIp = "unknown"): Promise<AuthenticatedSession> {
+    const rules: PinRateLimitRule[] = [
+      { scope: "global", key: "all", maxAttempts: 300, windowSeconds: 300 },
+      { scope: "ip", key: clientIp, maxAttempts: 40, windowSeconds: 300 },
+      { scope: "service", key: input.serviceNumber, maxAttempts: 12, windowSeconds: 900 },
+    ];
+    await this.rateLimits.assertAllowed(rules);
+
+    const user = await this.prisma.user.findUnique({
+      where: { serviceNumber: input.serviceNumber },
+      include: { userRoles: { select: { role: true } } },
+    });
+    const roles = user ? resolveUserRoles(user) : [];
+    const studentOnly = roles.length > 0 && roles.every((role) => role === "STUDENT");
+
+    if (
+      !user ||
+      !user.pinHash ||
+      !user.pinSalt ||
+      !user.isActive ||
+      user.accountStatus !== "ACTIVE" ||
+      !studentOnly
+    ) {
+      await verifyDummyPin(this.getPinPepper());
+      await this.rateLimits.recordAttempt(rules);
+      throw new UnauthorizedException("Service number or PIN is incorrect.");
+    }
+
+    const now = new Date();
+    if (user.lockedUntil && user.lockedUntil > now) {
+      throw new UnauthorizedException("Service number or PIN is incorrect.");
+    }
+
+    const valid = await verifyPin(input.pin, user.pinSalt, user.pinHash, this.getPinPepper());
+    if (!valid) {
+      const updatedFailure = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: { increment: 1 } },
+        select: { failedLoginAttempts: true },
+      });
+      const lockMs = this.pinLockoutMs(updatedFailure.failedLoginAttempts);
+      if (lockMs > 0) {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { lockedUntil: new Date(now.getTime() + lockMs) },
+        });
+      }
+      await this.recordAuthFailure(user.id, "STUDENT", "pin");
+      await this.rateLimits.recordAttempt(rules);
+      throw new UnauthorizedException("Service number or PIN is incorrect.");
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+      include: { userRoles: { select: { role: true } } },
+    });
+    const session = await this.sessions.create(user.id);
+    await this.recordLogin(user.id, "pin", "STUDENT");
     return { ...session, user: toAuthUser(updatedUser) };
   }
 
@@ -276,9 +347,21 @@ export class AuthService {
     }
   }
 
+  private getPinPepper(): string | undefined {
+    return this.configService.get<string>("PIN_PEPPER") ?? undefined;
+  }
+
+  private pinLockoutMs(attempts: number): number {
+    if (attempts >= 12) return 24 * 60 * 60 * 1000;
+    if (attempts >= 8) return 60 * 60 * 1000;
+    if (attempts >= 5) return 15 * 60 * 1000;
+    if (attempts >= 3) return 30 * 1000;
+    return 0;
+  }
+
   private async recordLogin(
     userId: string,
-    method: "development" | "sso" | "password",
+    method: "development" | "sso" | "password" | "pin",
     actorRole: string,
   ): Promise<void> {
     try {
@@ -297,7 +380,11 @@ export class AuthService {
     }
   }
 
-  private async recordAuthFailure(userId: string, actorRole: string): Promise<void> {
+  private async recordAuthFailure(
+    userId: string,
+    actorRole: string,
+    method: "password" | "pin" = "password",
+  ): Promise<void> {
     try {
       await this.prisma.auditEvent.create({
         data: {
@@ -306,7 +393,7 @@ export class AuthService {
           action: "auth.login_failed",
           entityType: "User",
           entityId: userId,
-          metadata: { method: "password" },
+          metadata: { method },
         },
       });
     } catch (error) {

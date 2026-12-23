@@ -71,9 +71,16 @@ model User {
   accountStatus       AccountStatus @default(ACTIVE)
   passwordHash        String?
   passwordSalt        String?
+  pinHash             String?
+  pinSalt             String?
+  pinIssuedAt         DateTime?
+  pinReissueCount     Int           @default(0)
+  pinLastReissuedAt   DateTime?
+  pinDeliveryStatus   String        @default("NOT_ISSUED")
   failedLoginAttempts Int           @default(0)
   lockedUntil         DateTime?
   lastLoginAt         DateTime?
+
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -99,6 +106,27 @@ model User {
   correctionRequests         ResultCorrectionRequest[] @relation("ResultCorrectionStudent")
   requestedCorrections       ResultCorrectionRequest[] @relation("ResultCorrectionRequester")
   reviewedCorrections        ResultCorrectionRequest[] @relation("ResultCorrectionReviewer")
+  credentialIssuances        CredentialIssuance[]      @relation("CredentialIssuanceTarget")
+  credentialIssuancesActed   CredentialIssuance[]      @relation("CredentialIssuanceActor")
+}
+
+model CredentialIssuance {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @db.Uuid
+  actorId               String    @db.Uuid
+  kind                  String
+  channel               String
+  identityVerified      Boolean   @default(false)
+  verificationReference String?
+  reason                String?   @db.Text
+  acknowledgedAt        DateTime?
+  createdAt             DateTime  @default(now())
+
+  user  User @relation("CredentialIssuanceTarget", fields: [userId], references: [id])
+  actor User @relation("CredentialIssuanceActor", fields: [actorId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([actorId, createdAt])
 }
 
 model UserRole {

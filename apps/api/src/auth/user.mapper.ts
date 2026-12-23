@@ -19,7 +19,7 @@ type AuthUserSource = Pick<
   | "phone"
   | "lockedUntil"
   | "lastLoginAt"
-> & { userRoles?: Array<{ role: SystemRole }> };
+> & { pinHash?: string | null; userRoles?: Array<{ role: SystemRole }> };
 
 export function resolveUserRoles(user: AuthUserSource): SystemRole[] {
   const explicit = user.userRoles?.map((r) => r.role) ?? [];
@@ -46,6 +46,7 @@ export function toAuthUser(user: AuthUserSource): AuthUser {
     rank: user.rank,
     phone: user.phone,
     locked: Boolean(user.lockedUntil && user.lockedUntil > new Date()),
+    pinIssued: Boolean(user.pinHash),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
   };
 }

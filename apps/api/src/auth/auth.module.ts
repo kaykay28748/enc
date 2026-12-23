@@ -7,6 +7,8 @@ import { RolesGuard } from "../common/guards/roles.guard.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { OidcService } from "./oidc.service.js";
+import { PinIssuanceService } from "./pin-issuance.service.js";
+import { PinRateLimitService } from "./pin-rate-limit.service.js";
 import { SessionService } from "./session.service.js";
 
 @Module({
@@ -15,6 +17,8 @@ import { SessionService } from "./session.service.js";
     AuthService,
     SessionService,
     OidcService,
+    PinRateLimitService,
+    PinIssuanceService,
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
@@ -32,6 +36,6 @@ import { SessionService } from "./session.service.js";
       useClass: PermissionsGuard,
     },
   ],
-  exports: [SessionService],
+  exports: [SessionService, PinIssuanceService, PinRateLimitService],
 })
 export class AuthModule {}

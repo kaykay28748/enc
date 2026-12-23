@@ -5,11 +5,13 @@ import { type DragEvent, type FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
 import {
+  acknowledgePinIssuance,
   changeAdminUserStatus,
   createAdminUser,
   fetchAdminUsers,
   importAdminUsers,
   replaceAdminUserRoles,
+  reissueStudentPin,
   resetAdminCredentials,
   updateAdminUser,
   validateAdminImport,
@@ -30,6 +32,7 @@ type UserModal =
   | { kind: "roles"; user: AdminUser }
   | { kind: "status"; user: AdminUser }
   | { kind: "reset"; user: AdminUser }
+  | { kind: "reissue"; user: AdminUser }
   | { kind: "import" }
   | null;
 
@@ -51,6 +54,10 @@ const roleColors: Record<AssignableRole, string> = {
 
 function accountStatus(user: AdminUser): AccountStatus {
   return user.status ?? (user.isActive ? "ACTIVE" : "SUSPENDED");
+}
+
+function isStudentOnly(user: AdminUser): boolean {
+  return user.roles.length > 0 && user.roles.every((role) => role === "STUDENT");
 }
 
 function formatLastLogin(value: string | null): string {
@@ -143,8 +150,15 @@ export function AdminUsers() {
   });
   const [notice, setNotice] = useState("");
   const [temporaryCredentials, setTemporaryCredentials] = useState<
-    Array<{ displayName: string; email: string; password: string }>
+    Array<{
+      displayName: string;
+      email: string;
+      password?: string;
+      pin?: string;
+      issuanceId?: string;
+    }>
   >([]);
+  const [handoverAcknowledged, setHandoverAcknowledged] = useState(false);
   const [importRows, setImportRows] = useState<CreateAdminUserInput[]>([]);
   const [importRowErrors, setImportRowErrors] = useState<Array<{ row: number; message: string }>>(
     [],
@@ -188,11 +202,14 @@ export function AdminUsers() {
     mutationFn: createAdminUser,
     onSuccess: async (result) => {
       await refresh();
+      setHandoverAcknowledged(false);
       setTemporaryCredentials(
         result.items.map((item) => ({
           displayName: item.user.displayName,
           email: item.user.email,
           password: item.temporaryPassword,
+          pin: item.pin,
+          issuanceId: item.issuanceId,
         })),
       );
       closeModal();
@@ -203,11 +220,14 @@ export function AdminUsers() {
     mutationFn: importAdminUsers,
     onSuccess: async (result) => {
       await refresh();
+      setHandoverAcknowledged(false);
       setTemporaryCredentials(
         result.items.map((item) => ({
           displayName: item.user.displayName,
           email: item.user.email,
           password: item.temporaryPassword,
+          pin: item.pin,
+          issuanceId: item.issuanceId,
         })),
       );
       closeModal();
@@ -271,6 +291,36 @@ export function AdminUsers() {
       setNotice("Temporary credentials reset and active sessions revoked.");
     },
   });
+  const reissuePin = useMutation({
+    mutationFn: ({
+      userId,
+      input,
+    }: {
+      userId: string;
+      input: { reason: string; identityVerified: true; verificationReference: string };
+    }) => reissueStudentPin(userId, input),
+    onSuccess: async (result) => {
+      await refresh();
+      setHandoverAcknowledged(false);
+      setTemporaryCredentials([
+        {
+          displayName: result.user.displayName,
+          email: result.user.email,
+          pin: result.pin,
+          issuanceId: result.issuanceId,
+        },
+      ]);
+      closeModal();
+      setNotice("Student PIN reissued and all active sessions revoked.");
+    },
+  });
+  const acknowledge = useMutation({
+    mutationFn: (issuanceId: string) => acknowledgePinIssuance(issuanceId),
+    onSuccess: () => {
+      setTemporaryCredentials([]);
+      setHandoverAcknowledged(false);
+    },
+  });
   const validateImport = useMutation({
     mutationFn: validateAdminImport,
     onSuccess: (result) => {
@@ -315,6 +365,8 @@ export function AdminUsers() {
     updateRoles.error ??
     updateStatus.error ??
     resetCredentials.error ??
+    reissuePin.error ??
+    acknowledge.error ??
     validateImport.error;
   const errorMessage = mutationError instanceof Error ? mutationError.message : null;
 
@@ -741,6 +793,12 @@ export function AdminUsers() {
                                   Account status
                                 </MenuButton>
                               ) : null}
+                              {permissions.includes("auth:pin_reissue") &&
+                              isStudentOnly(user) ? (
+                                <MenuButton onClick={() => setModal({ kind: "reissue", user })}>
+                                  Reissue PIN
+                                </MenuButton>
+                              ) : null}
                               {permissions.includes("auth:reset_credentials") ? (
                                 <MenuButton onClick={() => setModal({ kind: "reset", user })}>
                                   Reset credentials
@@ -895,6 +953,15 @@ export function AdminUsers() {
         />
       ) : null}
 
+      {modal?.kind === "reissue" ? (
+        <ReissuePinDialog
+          user={modal.user}
+          pending={reissuePin.isPending}
+          onClose={closeModal}
+          onSubmit={(input) => reissuePin.mutate({ userId: modal.user.id, input })}
+        />
+      ) : null}
+
       {modal?.kind === "import" ? (
         <Dialog title="Bulk CSV import" onClose={closeModal}>
           <div className="space-y-4">
@@ -999,43 +1066,87 @@ export function AdminUsers() {
 
       {temporaryCredentials.length ? (
         <Dialog
-          title="Temporary credentials — copy now"
+          title={
+            temporaryCredentials.some((credential) => credential.pin)
+              ? "One-time student PIN — record now"
+              : "Temporary credentials — copy now"
+          }
           onClose={() => setTemporaryCredentials([])}
         >
           <p className="mb-4 notice notice-warning">
-            These passwords are shown only once. Deliver them securely and ask each account holder
-            to sign in promptly.
+            {temporaryCredentials.some((credential) => credential.pin)
+              ? "These five-digit PINs are shown only once and are never stored in plain text. Hand them to the students and record the handover below."
+              : "These passwords are shown only once. Deliver them securely and ask each account holder to sign in promptly."}
           </p>
           <div className="space-y-3">
-            {temporaryCredentials.map((credential) => (
-              <div key={credential.email} className="border border-navy-200 p-3">
-                <p className="font-medium">
-                  {credential.displayName}, {credential.email}
-                </p>
-                <code className="mt-2 block break-all rounded-sm bg-navy-100 p-2 text-sm tabular-nums">
-                  {credential.password}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!navigator.clipboard?.writeText) {
-                      setNotice("Clipboard access is unavailable. Copy the password manually.");
-                      return;
-                    }
-                    void navigator.clipboard.writeText(credential.password).then(
-                      () => setNotice("Temporary password copied."),
-                      () =>
-                        setNotice("Could not access the clipboard. Copy the password manually."),
-                    );
-                  }}
-                  className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-navy-900 underline"
-                >
-                  <Copy aria-hidden="true" className="size-4" /> Copy to Clipboard
-                </button>
-              </div>
-            ))}
+            {temporaryCredentials.map((credential) => {
+              const secret = credential.pin ?? credential.password ?? "";
+              return (
+                <div key={credential.email} className="border border-navy-200 p-3">
+                  <p className="font-medium">
+                    {credential.displayName}, {credential.email}
+                  </p>
+                  <code
+                    className={`mt-2 block break-all rounded-sm bg-navy-100 p-2 text-sm tabular-nums ${credential.pin ? "text-center font-mono text-2xl tracking-[0.35em]" : ""}`}
+                  >
+                    {secret}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!navigator.clipboard?.writeText) {
+                        setNotice("Clipboard access is unavailable. Copy the credential manually.");
+                        return;
+                      }
+                      void navigator.clipboard.writeText(secret).then(
+                        () => setNotice("Credential copied."),
+                        () =>
+                          setNotice("Could not access the clipboard. Copy the credential manually."),
+                      );
+                    }}
+                    className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-navy-900 underline"
+                  >
+                    <Copy aria-hidden="true" className="size-4" /> Copy to Clipboard
+                  </button>
+                </div>
+              );
+            })}
           </div>
-          <div className="mt-5 flex justify-end">
+          {temporaryCredentials.some((credential) => credential.pin) ? (
+            <label className="mt-4 flex items-start gap-2 text-sm text-navy-800">
+              <input
+                type="checkbox"
+                checked={handoverAcknowledged}
+                onChange={(event) => setHandoverAcknowledged(event.target.checked)}
+                className="mt-1"
+              />
+              <span>I have handed over these PINs in person and verified student identity.</span>
+            </label>
+          ) : null}
+          <div className="mt-5 flex justify-end gap-3">
+            {temporaryCredentials.some((credential) => credential.pin) ? (
+              <button
+                type="button"
+                disabled={
+                  !handoverAcknowledged ||
+                  acknowledge.isPending ||
+                  temporaryCredentials.every((credential) => !credential.issuanceId)
+                }
+                onClick={() => {
+                  const ids = temporaryCredentials
+                    .map((credential) => credential.issuanceId)
+                    .filter((id): id is string => Boolean(id));
+                  if (ids.length) {
+                    for (const id of ids) acknowledge.mutate(id);
+                  } else {
+                    setTemporaryCredentials([]);
+                  }
+                }}
+                className="btn btn-primary disabled:opacity-50"
+              >
+                {acknowledge.isPending ? "Recording..." : "Confirm handover"}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => setTemporaryCredentials([])}
@@ -1477,6 +1588,79 @@ function ResetDialog({
           pending={pending}
           submitLabel="Reset Password & Clear Lockout"
           disabled={!acknowledged || !reason.trim()}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+function ReissuePinDialog({
+  user,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (input: {
+    reason: string;
+    identityVerified: true;
+    verificationReference: string;
+  }) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [verificationReference, setVerificationReference] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  return (
+    <Dialog title={`Reissue student PIN — ${user.displayName}`} onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit({ reason, identityVerified: true, verificationReference });
+        }}
+        className="space-y-4"
+      >
+        <p className="notice notice-warning">
+          A new five-digit PIN replaces the previous one immediately and revokes all active sessions.
+          The old PIN cannot be retrieved; this is an assisted recovery after identity verification.
+        </p>
+        <label className="block text-sm">
+          Identity verification reference (ID / registration record){ " " }
+          <input
+            required
+            maxLength={120}
+            value={verificationReference}
+            onChange={(event) => setVerificationReference(event.target.value)}
+            className="field-control mt-1 w-full"
+          />
+        </label>
+        <label className="block text-sm">
+          Reason{" "}
+          <textarea
+            required
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            rows={3}
+            className="field-control mt-1 w-full"
+          />
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            onChange={(event) => setAcknowledged(event.target.checked)}
+            className="mt-1 accent-navy-900"
+          />
+          I have verified the student&apos;s identity in person and will record the handover.
+        </label>
+        <ModalActions
+          onCancel={onClose}
+          pending={pending}
+          submitLabel="Reissue PIN"
+          disabled={
+            !acknowledged || !reason.trim() || !verificationReference.trim()
+          }
         />
       </form>
     </Dialog>

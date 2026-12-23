@@ -2,6 +2,7 @@ import type { AuthUser } from "@enc/contracts";
 import { updateExamScheduleSchema } from "@enc/contracts";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import type { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { RegistrarService } from "./registrar.service.js";
 
@@ -55,6 +56,7 @@ function makeService() {
       update: vi.fn(),
     },
     auditEvent: { create: vi.fn().mockResolvedValue({}) },
+    credentialIssuance: { create: vi.fn().mockResolvedValue({ id: "issuance-id" }) },
   };
   const prisma = {
     module: { findMany: vi.fn(), findFirst: vi.fn() },
@@ -72,10 +74,20 @@ function makeService() {
     ),
   };
 
+  const pinIssuance = {
+    preparePin: vi.fn().mockResolvedValue({
+      pin: "48291",
+      salt: "test-salt",
+      hash: "scrypt$32768$8$1$test-salt$test-hash",
+    }),
+    recordIssuance: vi.fn().mockResolvedValue({ issuanceId: "issuance-id" }),
+  } as unknown as PinIssuanceService;
+
   return {
-    service: new RegistrarService(prisma as unknown as PrismaService),
+    service: new RegistrarService(prisma as unknown as PrismaService, pinIssuance),
     prisma,
     transaction,
+    pinIssuance,
   };
 }
 
@@ -110,7 +122,7 @@ function scheduleRecord(overrides: Record<string, unknown> = {}) {
 }
 
 describe("RegistrarService", () => {
-  it("registers candidate profiles as active Students without credentials", async () => {
+  it("registers active Students and returns a one-time five-digit PIN", async () => {
     const { service, transaction } = makeService();
     transaction.user.create.mockResolvedValue({
       id: "candidate-id",
@@ -133,11 +145,16 @@ describe("RegistrarService", () => {
       rank: "AB",
     });
 
-    expect(result).toMatchObject({ systemRole: "STUDENT", isActive: true });
+    expect(result.pin).toMatch(/^\d{5}$/);
+    expect(result.issuanceId).toBe("issuance-id");
+    expect(result.user).toMatchObject({ systemRole: "STUDENT", isActive: true, pinIssued: true });
     expect(transaction.user.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         passwordHash: null,
         passwordSalt: null,
+        pinHash: "scrypt$32768$8$1$test-salt$test-hash",
+        pinSalt: "test-salt",
+        pinDeliveryStatus: "REVEALED_ONCE",
         systemRole: "STUDENT",
         accountStatus: "ACTIVE",
       }),
@@ -146,6 +163,10 @@ describe("RegistrarService", () => {
     expect(transaction.auditEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: "registrar.student_registered" }),
     });
+    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "auth.pin_issued" }),
+    });
+    expect(JSON.stringify(transaction.auditEvent.create.mock.calls)).not.toContain(result.pin);
   });
 
   it("reports duplicate candidate email or service number as a conflict", async () => {

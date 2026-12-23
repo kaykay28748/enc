@@ -2,6 +2,7 @@ import { type AuthUser, auditLogQuerySchema } from "@enc/contracts";
 import { BadRequestException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
+import type { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import type { SessionService } from "../auth/session.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import type { RedisService } from "../redis/redis.service.js";
@@ -56,6 +57,7 @@ function createService(target: Record<string, unknown> = {}) {
     {} as RedisService,
     {} as SessionService,
     { get: vi.fn() } as unknown as ConfigService,
+    {} as PinIssuanceService,
   );
   return { service, prisma };
 }

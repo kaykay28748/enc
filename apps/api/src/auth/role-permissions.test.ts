@@ -13,6 +13,7 @@ describe("SYSTEM_ADMIN permissions", () => {
         "user:role_assign",
         "user:status_change",
         "auth:reset_credentials",
+        "auth:pin_reissue",
         "audit:read",
         "system:health_read",
         "system:backup_trigger",
@@ -52,6 +53,7 @@ describe("ACADEMIC_REGISTRAR permissions", () => {
     expect([...permissions].sort()).toEqual(
       [
         "candidate:register",
+        "auth:pin_reissue",
         "term:create",
         "course:structure_read",
         "course:structure_manage",

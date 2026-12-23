@@ -1,7 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, UserRoundPlus } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { fetchRegistrarStudents, registerRegistrarStudent } from "../lib/api";
+import {
+  acknowledgePinIssuance,
+  fetchRegistrarStudents,
+  registerRegistrarStudent,
+} from "../lib/api";
 import { rankOptions } from "../lib/ranks";
 
 const pageSize = 25;
@@ -17,6 +21,13 @@ export function RegistrarStudents() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notice, setNotice] = useState("");
+  const [revealedPin, setRevealedPin] = useState<{
+    pin: string;
+    serviceNumber: string;
+    displayName: string;
+    issuanceId?: string;
+  } | null>(null);
+  const [handoverConfirmed, setHandoverConfirmed] = useState(false);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -36,15 +47,30 @@ export function RegistrarStudents() {
 
   const register = useMutation({
     mutationFn: registerRegistrarStudent,
-    onSuccess: async (student) => {
+    onSuccess: async (result) => {
       setServiceNumber("");
       setRank("");
       setDisplayName("");
       setEmail("");
       setPhone("");
-      setNotice(`${student.displayName} registered and is active.`);
+      setHandoverConfirmed(false);
+      setRevealedPin({
+        pin: result.pin,
+        serviceNumber: result.user.serviceNumber ?? "",
+        displayName: result.user.displayName,
+        issuanceId: result.issuanceId,
+      });
+      setNotice(`${result.user.displayName} registered and is active. Record the PIN handover below.`);
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: ["registrar", "students"] });
+    },
+  });
+
+  const acknowledge = useMutation({
+    mutationFn: (issuanceId: string) => acknowledgePinIssuance(issuanceId),
+    onSuccess: () => {
+      setRevealedPin(null);
+      setHandoverConfirmed(false);
     },
   });
 
@@ -67,8 +93,8 @@ export function RegistrarStudents() {
       <header>
         <h2 className="page-title">Student registration</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-600">
-          Save a candidate profile before assigning them to a promotional course. The account is
-          created as active; credentials are managed separately by System Admin.
+          Register the candidate and hand over their one-time five-digit PIN, which they use with
+          their service number to sign in. The PIN is shown only once and cannot be retrieved later.
         </p>
       </header>
 
@@ -82,7 +108,8 @@ export function RegistrarStudents() {
         <div className="border-b border-navy-200 px-5 py-4">
           <h3 className="font-semibold">Register a candidate</h3>
           <p className="mt-1 text-sm text-navy-600">
-            The system assigns the Student role and activates the account.
+            The system assigns the Student role, activates the account, and generates a five-digit
+            PIN.
           </p>
         </div>
         <form onSubmit={submit} className="space-y-4 p-5">
@@ -297,6 +324,70 @@ export function RegistrarStudents() {
           </div>
         )}
       </section>
+
+      {revealedPin ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pin-reveal-title"
+          className="fixed inset-0 z-50 grid place-items-center bg-navy-950/60 p-4"
+        >
+          <div className="w-full max-w-md border border-navy-200 bg-white p-6 shadow-xl">
+            <h3 id="pin-reveal-title" className="text-lg font-semibold text-navy-950">
+              One-time student PIN
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-navy-600">
+              Give this PIN to <strong>{revealedPin.displayName}</strong> ({revealedPin.serviceNumber}
+              ). It is displayed once and is never stored in plain text. The student signs in with
+              their service number and this PIN.
+            </p>
+            <div className="mt-5 border border-navy-200 bg-navy-50 px-4 py-5 text-center">
+              <p className="text-xs font-medium tracking-wide text-navy-500 uppercase">
+                Five-digit PIN
+              </p>
+              <p className="mt-2 font-mono text-4xl font-semibold tracking-[0.35em] text-navy-950">
+                {revealedPin.pin}
+              </p>
+            </div>
+            <p className="mt-4 text-xs text-navy-600">
+              If email or SMS delivery is unavailable, record the handover before closing this
+              notice. Lost PINs are reissued after identity verification by an authorised officer.
+            </p>
+            {acknowledge.isError ? (
+              <div role="alert" className="notice notice-danger mt-4">
+                {acknowledge.error instanceof Error
+                  ? acknowledge.error.message
+                  : "Could not record the handover acknowledgement."}
+              </div>
+            ) : null}
+            <label className="mt-5 flex items-start gap-2 text-sm text-navy-800">
+              <input
+                type="checkbox"
+                checked={handoverConfirmed}
+                onChange={(event) => setHandoverConfirmed(event.target.checked)}
+                className="mt-1"
+              />
+              <span>I have handed this PIN to the student in person and recorded the handover.</span>
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                className="btn btn-primary min-h-10 disabled:opacity-50"
+                disabled={!handoverConfirmed || acknowledge.isPending || !revealedPin.issuanceId}
+                onClick={() => {
+                  if (revealedPin.issuanceId) {
+                    acknowledge.mutate(revealedPin.issuanceId);
+                  } else {
+                    setRevealedPin(null);
+                  }
+                }}
+              >
+                {acknowledge.isPending ? "Recording..." : "Confirm handover"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

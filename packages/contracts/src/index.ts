@@ -36,6 +36,7 @@ export const permissionSchema = z.enum([
   "user:role_assign",
   "user:status_change",
   "auth:reset_credentials",
+  "auth:pin_reissue",
   "user:manage",
   "role:assign",
   "cohort:read",
@@ -82,6 +83,7 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "user:role_assign",
     "user:status_change",
     "auth:reset_credentials",
+    "auth:pin_reissue",
     "user:manage",
     "role:assign",
     "cohort:read",
@@ -115,12 +117,14 @@ export const rolePermissions: Record<SystemRole, readonly Permission[]> = {
     "user:role_assign",
     "user:status_change",
     "auth:reset_credentials",
+    "auth:pin_reissue",
     "audit:read",
     "system:health_read",
     "system:backup_trigger",
   ],
   ACADEMIC_REGISTRAR: [
     "candidate:register",
+    "auth:pin_reissue",
     "term:create",
     "course:structure_manage",
     "enrollment:manage",
@@ -207,6 +211,7 @@ export const authUserSchema = z.object({
   phone: z.string().nullable().optional(),
   status: z.enum(["PENDING", "ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   locked: z.boolean().optional(),
+  pinIssued: z.boolean().optional(),
   lastLoginAt: z.string().nullable(),
 });
 
@@ -216,6 +221,7 @@ export const authConfigSchema = z.object({
   devAuthEnabled: z.boolean(),
   ssoEnabled: z.boolean(),
   passwordAuthEnabled: z.boolean(),
+  pinAuthEnabled: z.boolean(),
 });
 
 export type AuthConfig = z.infer<typeof authConfigSchema>;
@@ -233,6 +239,26 @@ export const passwordLoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
+
+export const pinLoginSchema = z.object({
+  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  pin: z.string().regex(/^\d{5}$/, "PIN must be exactly five digits."),
+});
+export type PinLoginInput = z.infer<typeof pinLoginSchema>;
+
+export const pinIssueResultSchema = z.object({
+  user: authUserSchema,
+  pin: z.string().regex(/^\d{5}$/),
+  issuanceId: z.string().uuid().optional(),
+});
+export type PinIssueResult = z.infer<typeof pinIssueResultSchema>;
+
+export const reissuePinSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+  identityVerified: z.literal(true),
+  verificationReference: z.string().trim().min(1).max(120),
+});
+export type ReissuePinInput = z.infer<typeof reissuePinSchema>;
 
 export const userListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -468,7 +494,14 @@ export const backupListSchema = z.object({ items: z.array(backupSchema) });
 export type BackupList = z.infer<typeof backupListSchema>;
 
 export const adminUserCreateResultSchema = z.object({
-  items: z.array(z.object({ user: authUserSchema, temporaryPassword: z.string().min(1) })),
+  items: z.array(
+    z.object({
+      user: authUserSchema,
+      temporaryPassword: z.string().min(1).optional(),
+      pin: z.string().regex(/^\d{5}$/).optional(),
+      issuanceId: z.string().uuid().optional(),
+    }),
+  ),
 });
 
 export const adminCredentialResetResultSchema = z.object({

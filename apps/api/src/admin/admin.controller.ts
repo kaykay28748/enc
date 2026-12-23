@@ -11,8 +11,10 @@ import {
   changeAdminUserStatusSchema,
   createAdminUserSchema,
   type ReplaceAdminUserRolesInput,
+  type ReissuePinInput,
   type ResetCredentialsInput,
   replaceAdminUserRolesSchema,
+  reissuePinSchema,
   resetCredentialsSchema,
   type UpdateAdminUserInput,
   updateAdminUserSchema,
@@ -31,6 +33,7 @@ import {
   Req,
 } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { RequirePermissions } from "../common/decorators/permissions.decorator.js";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
@@ -40,7 +43,10 @@ import { AdminService } from "./admin.service.js";
 @ApiTags("admin")
 @Controller("admin")
 export class AdminController {
-  constructor(@Inject(AdminService) private readonly admin: AdminService) {}
+  constructor(
+    @Inject(AdminService) private readonly admin: AdminService,
+    @Inject(PinIssuanceService) private readonly pinIssuance: PinIssuanceService,
+  ) {}
 
   @Get("system/summary")
   @RequirePermissions("system:health_read")
@@ -131,6 +137,28 @@ export class AdminController {
     @Req() request: AuthRequest,
   ) {
     return this.admin.resetCredentials(actor, id, input.reason, request);
+  }
+
+  @Post("users/:id/reissue-pin")
+  @RequirePermissions("auth:pin_reissue")
+  @ApiOkResponse({ description: "Reissues a five-digit student PIN after identity verification." })
+  reissuePin(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(reissuePinSchema)) input: ReissuePinInput,
+    @Req() request: AuthRequest,
+  ) {
+    return this.admin.reissuePin(actor, id, input, request);
+  }
+
+  @Post("pin-issuances/:id/acknowledge")
+  @RequirePermissions("auth:pin_reissue")
+  @ApiOkResponse({ description: "Records handover acknowledgement for a revealed PIN." })
+  async acknowledgePinIssuance(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    await this.pinIssuance.acknowledgeIssuance(id, actor.id, actor.systemRole);
   }
 
   @Get("audit-logs")

@@ -12,6 +12,7 @@ import {
   type EligibleInstructorQuery,
   type ExamScheduleList,
   eligibleInstructorQuerySchema,
+  type PinIssueResult,
   type RegistrarCourseCreateInput,
   type RegistrarCourseSubjectList,
   type RegistrarOfferingCreateInput,
@@ -82,12 +83,14 @@ export class RegistrarController {
 
   @Post("students")
   @RequirePermissions("candidate:register")
-  @ApiCreatedResponse({ description: "Registers an active candidate profile." })
+  @ApiCreatedResponse({
+    description: "Registers an active student and returns a one-time five-digit PIN.",
+  })
   registerStudent(
     @CurrentUser() actor: AuthUser,
     @Body(new ZodValidationPipe(registrarStudentCreateSchema))
     input: RegistrarStudentCreateInput,
-  ): Promise<AuthUser> {
+  ): Promise<PinIssueResult> {
     return this.registrarService.registerStudent(actor, input);
   }
 

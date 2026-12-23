@@ -36,6 +36,8 @@ import {
   bulkEnrollmentResultSchema,
   type ChangeAdminUserStatusInput,
   type CopyQuestionToPoolInput,
+  type PinIssueResult,
+  pinIssueResultSchema,
   type Course,
   type CourseList,
   type CourseListQuery,
@@ -104,6 +106,7 @@ import {
   type ReorderModulesInput,
   type ReplaceAdminUserRolesInput,
   type ReplaceModuleInstructorsInput,
+  type ReissuePinInput,
   type ResetCredentialsInput,
   type ReviewAssessmentInput,
   registrarCourseSubjectListSchema,
@@ -265,6 +268,14 @@ export function passwordLogin(input: { email: string; password: string }): Promi
   );
 }
 
+export function pinLogin(input: { serviceNumber: string; pin: string }): Promise<AuthUser> {
+  return request(
+    "/api/v1/auth/pin-login",
+    { method: "POST", body: JSON.stringify(input) },
+    authUserSchema,
+  );
+}
+
 export function logout(): Promise<void> {
   return requestVoid("/api/v1/auth/logout", { method: "POST" });
 }
@@ -393,6 +404,20 @@ export function resetAdminCredentials(userId: string, input: ResetCredentialsInp
     },
     adminCredentialResetResultSchema,
   );
+}
+
+export function reissueStudentPin(userId: string, input: ReissuePinInput) {
+  return request(
+    `/api/v1/admin/users/${userId}/reissue-pin`,
+    { method: "POST", body: JSON.stringify(input) },
+    pinIssueResultSchema,
+  );
+}
+
+export function acknowledgePinIssuance(issuanceId: string): Promise<void> {
+  return requestVoid(`/api/v1/admin/pin-issuances/${issuanceId}/acknowledge`, {
+    method: "POST",
+  });
 }
 
 export function fetchAuditLogs(query: AuditLogQuery): Promise<AuditLogList> {
@@ -1130,11 +1155,13 @@ export function fetchRegistrarStudents(query: RegistrarStudentListQuery) {
   );
 }
 
-export function registerRegistrarStudent(input: RegistrarStudentCreateInput) {
+export function registerRegistrarStudent(
+  input: RegistrarStudentCreateInput,
+): Promise<PinIssueResult> {
   return request(
     "/api/v1/registrar/students",
     { method: "POST", body: JSON.stringify(input) },
-    authUserSchema,
+    pinIssueResultSchema,
   );
 }
 

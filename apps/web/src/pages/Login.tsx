@@ -4,7 +4,7 @@ import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authKeys, useAuthConfig, useCurrentUser } from "../auth/auth-hooks";
-import { devLogin, passwordLogin } from "../lib/api";
+import { devLogin, passwordLogin, pinLogin } from "../lib/api";
 import { roleLabels, systemRoles } from "../lib/roles";
 
 export function Login() {
@@ -15,6 +15,8 @@ export function Login() {
   const currentUser = useCurrentUser();
   const authConfig = useAuthConfig();
 
+  const [serviceNumber, setServiceNumber] = useState("");
+  const [pin, setPin] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -39,6 +41,13 @@ export function Login() {
       navigate(from, { replace: true });
     },
   });
+  const pinSignIn = useMutation({
+    mutationFn: pinLogin,
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me, user);
+      navigate(from, { replace: true });
+    },
+  });
 
   if (currentUser.data) {
     return <Navigate to={from} replace />;
@@ -50,6 +59,7 @@ export function Login() {
   }
 
   const ssoError = searchParams.has("sso_error");
+  const pinAuthEnabled = authConfig.data?.pinAuthEnabled ?? false;
   const passwordAuthEnabled = authConfig.data?.passwordAuthEnabled ?? false;
   const ssoEnabled = authConfig.data?.ssoEnabled ?? false;
   const devAuthEnabled = authConfig.data?.devAuthEnabled ?? false;
@@ -165,13 +175,85 @@ export function Login() {
                 </div>
               ) : null}
 
+              {pinAuthEnabled ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    pinSignIn.mutate({ serviceNumber, pin });
+                  }}
+                  className="mt-6"
+                >
+                  <h2 className="text-sm font-semibold text-navy-900">Student sign-in with PIN</h2>
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <label htmlFor="student-service-number" className="field-label">
+                        Service number
+                      </label>
+                      <input
+                        id="student-service-number"
+                        name="serviceNumber"
+                        type="text"
+                        required
+                        autoComplete="username"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        value={serviceNumber}
+                        onChange={(event) => setServiceNumber(event.target.value)}
+                        className="field-control mt-1.5 w-full"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="student-pin" className="field-label">
+                        Five-digit PIN
+                      </label>
+                      <input
+                        id="student-pin"
+                        name="pin"
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]{5}"
+                        maxLength={5}
+                        required
+                        autoComplete="off"
+                        value={pin}
+                        onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 5))}
+                        className="field-control mt-1.5 w-full tracking-[0.35em]"
+                      />
+                    </div>
+                  </div>
+
+                  {pinSignIn.isError ? (
+                    <p role="alert" className="notice notice-danger mt-5">
+                      {pinSignIn.error instanceof Error
+                        ? pinSignIn.error.message
+                        : "Sign-in failed. Check your service number and PIN."}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={pinSignIn.isPending}
+                    className="btn btn-primary mt-5 min-h-11 w-full disabled:opacity-60"
+                  >
+                    {pinSignIn.isPending ? (
+                      <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    ) : null}
+                    {pinSignIn.isPending ? "Signing in..." : "Sign in with PIN"}
+                  </button>
+                </form>
+              ) : null}
+
               {passwordAuthEnabled ? (
+                <div className={pinAuthEnabled ? "mt-6 border-t border-navy-200 pt-6" : "mt-6"}>
+                  <h2 className="text-sm font-semibold text-navy-900">
+                    Staff and administrator sign-in
+                  </h2>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
                     passwordSignIn.mutate({ email: accountEmail, password });
                   }}
-                  className="mt-6"
+                  className="mt-4"
                 >
                   <div className="space-y-4">
                     <div>
@@ -245,6 +327,7 @@ export function Login() {
                     {passwordSignIn.isPending ? "Signing in..." : "Sign in"}
                   </button>
                 </form>
+                </div>
               ) : null}
 
               {ssoEnabled ? (

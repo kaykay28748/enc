@@ -43,6 +43,8 @@ export const envSchema = z
       .default(60 * 60 * 24 * 7),
     SESSION_COOKIE_SECURE: booleanFromEnv(false),
     DEV_AUTH_ENABLED: booleanFromEnv(true),
+    PIN_PEPPER: optionalString,
+    PIN_REISSUE_MAX_PER_DAY: z.coerce.number().int().positive().default(2),
     ADMIN_EMAIL: optionalEmail,
     ADMIN_NAME: z.string().trim().min(1).default("Administrator"),
     OIDC_ISSUER: optionalUrl,
@@ -77,6 +79,14 @@ export const envSchema = z
         code: "custom",
         path: ["SESSION_COOKIE_SECURE"],
         message: "SESSION_COOKIE_SECURE must be true in production.",
+      });
+    }
+
+    if (env.NODE_ENV === "production" && !env.PIN_PEPPER) {
+      context.addIssue({
+        code: "custom",
+        path: ["PIN_PEPPER"],
+        message: "PIN_PEPPER is required in production.",
       });
     }
 

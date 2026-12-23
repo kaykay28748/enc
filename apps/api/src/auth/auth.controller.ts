@@ -7,6 +7,8 @@ import {
   devLoginSchema,
   type PasswordLoginInput,
   passwordLoginSchema,
+  type PinLoginInput,
+  pinLoginSchema,
 } from "@enc/contracts";
 import {
   BadRequestException,
@@ -79,6 +81,20 @@ export class AuthController {
     @Res({ passthrough: true }) reply: AuthReply,
   ): Promise<AuthUser> {
     const session = await this.authService.passwordLogin(input);
+    this.setSessionCookie(reply, session.token);
+    return authUserSchema.parse(session.user);
+  }
+
+  @Public()
+  @Post("pin-login")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Creates a PIN-authenticated student session." })
+  async pinLogin(
+    @Body(new ZodValidationPipe(pinLoginSchema)) input: PinLoginInput,
+    @Req() request: AuthRequest,
+    @Res({ passthrough: true }) reply: AuthReply,
+  ): Promise<AuthUser> {
+    const session = await this.authService.pinLogin(input, request.ip ?? "unknown");
     this.setSessionCookie(reply, session.token);
     return authUserSchema.parse(session.user);
   }

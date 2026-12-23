@@ -12,6 +12,7 @@ import type {
   ChangeAdminUserStatusInput,
   CreateAdminUserInput,
   ReplaceAdminUserRolesInput,
+  ReissuePinInput,
   SystemHealth,
   SystemSummary,
   UpdateAdminUserInput,
@@ -29,6 +30,7 @@ import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { Queue } from "bullmq";
 import { createTemporaryPassword, hashPassword } from "../auth/password.js";
+import { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import { SessionService } from "../auth/session.service.js";
 import { resolveUserRoles, toAuthUser } from "../auth/user.mapper.js";
 import type { AuthRequest } from "../common/types/auth-request.js";
@@ -48,6 +50,9 @@ const securityActions = [
   "auth.login_failed",
   "user.status_changed",
   "auth.credentials_reset",
+  "auth.pin_issued",
+  "auth.pin_reissued",
+  "auth.pin_handover_acknowledged",
 ];
 
 @Injectable()
@@ -59,6 +64,7 @@ export class AdminService {
     @Inject(RedisService) private readonly redis: RedisService,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(PinIssuanceService) private readonly pinIssuance: PinIssuanceService,
   ) {}
 
   async listUsers(query: AdminUserListQuery) {
@@ -146,13 +152,15 @@ export class AdminService {
       });
     }
 
-    let created: Array<{ user: AuthUser; temporaryPassword: string }>;
+    let created: Array<{ user: AuthUser; temporaryPassword?: string; pin?: string }>;
     try {
       created = await this.prisma.$transaction(async (transaction) => {
-        const output: Array<{ user: AuthUser; temporaryPassword: string }> = [];
+        const output: Array<{ user: AuthUser; temporaryPassword?: string; pin?: string }> = [];
         for (const data of input.users) {
-          const temporaryPassword = createTemporaryPassword();
-          const credentials = await hashPassword(temporaryPassword);
+          const studentOnly = data.roles.every((role) => role === "STUDENT");
+          const pinMaterial = studentOnly ? await this.pinIssuance.preparePin() : null;
+          const temporaryPassword = studentOnly ? null : createTemporaryPassword();
+          const credentials = temporaryPassword ? await hashPassword(temporaryPassword) : null;
           const user = await transaction.user.create({
             data: {
               email: data.email,
@@ -162,8 +170,12 @@ export class AdminService {
               phone: data.phone ?? null,
               systemRole: data.roles[0],
               userRoles: { create: data.roles.map((role) => ({ role })) },
-              passwordHash: credentials.hash,
-              passwordSalt: credentials.salt,
+              passwordHash: credentials?.hash ?? null,
+              passwordSalt: credentials?.salt ?? null,
+              pinHash: pinMaterial?.hash ?? null,
+              pinSalt: pinMaterial?.salt ?? null,
+              pinIssuedAt: pinMaterial ? new Date() : null,
+              pinDeliveryStatus: pinMaterial ? "REVEALED_ONCE" : "NOT_ISSUED",
             },
             include: { userRoles: { select: { role: true } } },
           });
@@ -171,7 +183,22 @@ export class AdminService {
             reason: data.reason ?? null,
             afterState: this.userSnapshot(user),
           });
-          output.push({ user: toAuthUser(user), temporaryPassword });
+          let issuanceId: string | undefined;
+          if (pinMaterial) {
+            const recorded = await this.pinIssuance.recordIssuance(transaction, {
+              userId: user.id,
+              actorId: actor.id,
+              actorRole: actor.systemRole,
+              reason: data.reason,
+              channel: "IN_PERSON_REVEAL",
+            });
+            issuanceId = recorded.issuanceId;
+          }
+          output.push({
+            user: toAuthUser(user),
+            ...(temporaryPassword ? { temporaryPassword } : {}),
+            ...(pinMaterial ? { pin: pinMaterial.pin, issuanceId } : {}),
+          });
         }
         return output;
       });
@@ -332,6 +359,67 @@ export class AdminService {
       return updated;
     });
     return { user: toAuthUser(user), temporaryPassword };
+  }
+
+  async reissuePin(
+    actor: AdminActor,
+    userId: string,
+    input: ReissuePinInput,
+    request: AuthRequest,
+  ) {
+    const target = await this.findUser(userId);
+    const roles = resolveUserRoles(target);
+    if (roles.length === 0 || !roles.every((role) => role === "STUDENT")) {
+      throw new BadRequestException("PIN credentials are only available for Student accounts.");
+    }
+
+    const maxPerDay = this.config.get<number>("PIN_REISSUE_MAX_PER_DAY") ?? 2;
+    const now = new Date();
+    const withinCooldown =
+      target.pinLastReissuedAt !== null &&
+      now.getTime() - target.pinLastReissuedAt.getTime() < 24 * 60 * 60 * 1000;
+    if (withinCooldown && target.pinReissueCount >= maxPerDay) {
+      throw new ConflictException(
+        `PIN reissue limit reached. Wait 24 hours or escalate to System Admin.`,
+      );
+    }
+
+    await this.sessions.destroyAll(userId);
+    const { pin, salt, hash } = await this.pinIssuance.preparePin();
+    const user = await this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.user.update({
+        where: { id: userId },
+        data: {
+          pinHash: hash,
+          pinSalt: salt,
+          pinIssuedAt: now,
+          pinDeliveryStatus: "REVEALED_ONCE",
+          pinReissueCount: withinCooldown ? { increment: 1 } : 1,
+          pinLastReissuedAt: now,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+        include: { userRoles: { select: { role: true } } },
+      });
+      const { issuanceId } = await this.pinIssuance.recordIssuance(transaction, {
+        userId,
+        actorId: actor.id,
+        actorRole: actor.systemRole,
+        reason: input.reason,
+        identityVerified: true,
+        verificationReference: input.verificationReference,
+        channel: "IN_PERSON_REVEAL",
+      });
+      await this.writeAudit(transaction, actor, "auth.pin_reissued", "User", userId, request, {
+        reason: input.reason,
+        identityVerified: true,
+        verificationReference: input.verificationReference,
+        pinReissueCount: updated.pinReissueCount,
+      });
+      return { user: toAuthUser(updated), issuanceId };
+    });
+
+    return { ...user, pin };
   }
 
   async listAuditLogs(query: AuditLogQuery) {
