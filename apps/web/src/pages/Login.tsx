@@ -21,6 +21,7 @@ export function Login() {
   const [accountEmail, setAccountEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showPin, setShowPin] = useState(false);
 
   const [devEmail, setDevEmail] = useState("admin@example.edu");
   const [displayName, setDisplayName] = useState("Local Administrator");
@@ -99,41 +100,25 @@ export function Login() {
       </header>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-        <div className="grid flex-1 items-start gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-12">
-          <section aria-label="Leadership Training School" className="max-w-2xl self-start lg:pt-2">
+        <div className="grid flex-1 items-start gap-10 pt-2 pb-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:pt-4 lg:pb-12">
+          <section
+            aria-label="Leadership Training School"
+            className="order-2 max-w-2xl self-start lg:order-1 lg:pt-2"
+          >
             <p className="login-reveal max-w-2xl text-[2.25rem] leading-[1.12] font-semibold tracking-tight text-balance text-navy-950 sm:text-5xl sm:leading-[1.1]">
               Learning, training materials, assessments and academic records.
             </p>
 
             <p className="login-reveal login-reveal-delay mt-6 max-w-xl text-lg leading-8 text-navy-700 sm:text-xl">
-              Sign in with the account assigned by the Leadership Training School.
+              Students sign in with a service number and PIN. Staff and administrators use their
+              institutional account.
             </p>
-
-            <div className="login-reveal login-reveal-delay-2 mt-10 border-t border-navy-200 pt-6">
-              <dl className="grid gap-6 sm:grid-cols-3">
-                <div>
-                  <dt className="text-base font-semibold text-navy-900">Course materials</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">
-                    Lessons and resources for your programme.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-base font-semibold text-navy-900">Assessments</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">
-                    Assignments, tests, and grades.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-base font-semibold text-navy-900">Academic records</dt>
-                  <dd className="mt-1 text-sm leading-6 text-navy-600">
-                    Results and progress in one place.
-                  </dd>
-                </div>
-              </dl>
-            </div>
           </section>
 
-          <section aria-labelledby="sign-in-heading" className="w-full lg:justify-self-end">
+          <section
+            aria-labelledby="sign-in-heading"
+            className="order-1 w-full lg:order-2 lg:justify-self-end"
+          >
             <div className="border border-navy-200 border-t-2 border-t-navy-900 bg-white px-5 py-6 sm:px-6">
               <div className="flex items-center justify-between gap-3">
                 <h1
@@ -151,7 +136,9 @@ export function Login() {
                 ) : null}
               </div>
               <p className="mt-2 text-sm leading-6 text-navy-600">
-                Use your institutional account to continue.
+                {pinAuthEnabled && loginMode === "student"
+                  ? "Enter your service number and five-digit PIN."
+                  : "Use your institutional email and password."}
               </p>
 
               {ssoError ? (
@@ -175,16 +162,15 @@ export function Login() {
               ) : null}
 
               {pinAuthEnabled && passwordAuthEnabled ? (
-                <div
-                  role="tablist"
-                  aria-label="Choose sign-in method"
-                  className="mt-6 grid grid-cols-2 border border-navy-300"
-                >
+                <fieldset className="mt-6 grid grid-cols-2 border border-navy-300">
+                  <legend className="sr-only">Choose sign-in method</legend>
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={loginMode === "student"}
-                    onClick={() => setLoginMode("student")}
+                    aria-pressed={loginMode === "student"}
+                    onClick={() => {
+                      setLoginMode("student");
+                      passwordSignIn.reset();
+                    }}
                     className={`min-h-11 text-sm font-semibold ${
                       loginMode === "student"
                         ? "bg-navy-900 text-white"
@@ -195,9 +181,11 @@ export function Login() {
                   </button>
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={loginMode === "staff"}
-                    onClick={() => setLoginMode("staff")}
+                    aria-pressed={loginMode === "staff"}
+                    onClick={() => {
+                      setLoginMode("staff");
+                      pinSignIn.reset();
+                    }}
                     className={`min-h-11 text-sm font-semibold ${
                       loginMode === "staff"
                         ? "bg-navy-900 text-white"
@@ -206,7 +194,7 @@ export function Login() {
                   >
                     Staff &amp; Admin
                   </button>
-                </div>
+                </fieldset>
               ) : null}
 
               {pinAuthEnabled && loginMode === "student" ? (
@@ -236,13 +224,30 @@ export function Login() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="student-pin" className="field-label">
-                        Five-digit PIN
-                      </label>
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="student-pin" className="field-label mb-0">
+                          Five-digit PIN
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setShowPin((value) => !value)}
+                          className="pressable -mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
+                          aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                          aria-pressed={showPin}
+                          aria-controls="student-pin"
+                        >
+                          {showPin ? (
+                            <EyeOff aria-hidden="true" className="size-4" />
+                          ) : (
+                            <Eye aria-hidden="true" className="size-4" />
+                          )}
+                          <span>{showPin ? "Hide" : "Show"}</span>
+                        </button>
+                      </div>
                       <input
                         id="student-pin"
                         name="pin"
-                        type="password"
+                        type={showPin ? "text" : "password"}
                         inputMode="numeric"
                         pattern="[0-9]{5}"
                         maxLength={5}
@@ -256,6 +261,11 @@ export function Login() {
                       />
                     </div>
                   </div>
+
+                  <p className="mt-3 text-xs leading-5 text-navy-500">
+                    Your PIN is issued by the Registrar. Contact your training office if you need it
+                    reissued.
+                  </p>
 
                   {pinSignIn.isError ? (
                     <p role="alert" className="notice notice-danger mt-5">
@@ -301,7 +311,7 @@ export function Login() {
                         spellCheck={false}
                         value={accountEmail}
                         onChange={(event) => setAccountEmail(event.target.value)}
-                        className="field-control w-full"
+                        className="field-control mt-1.5 w-full"
                       />
                     </div>
 
@@ -360,33 +370,27 @@ export function Login() {
                 </form>
               ) : null}
 
-              {ssoEnabled ? (
-                <div className={passwordAuthEnabled ? "mt-6" : "mt-8"}>
-                  {passwordAuthEnabled ? (
-                    <div className="mb-5 flex items-center gap-4">
-                      <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
-                      <span className="text-sm text-navy-500">or</span>
-                      <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
-                    </div>
-                  ) : null}
-                  <a
-                    href="/api/v1/auth/sso/start"
-                    className={[
-                      "btn min-h-12 w-full",
-                      passwordAuthEnabled ? "btn-secondary" : "btn-primary",
-                    ].join(" ")}
-                  >
+              {ssoEnabled && passwordAuthEnabled && loginMode === "staff" ? (
+                <div className="mt-6">
+                  <div className="mb-5 flex items-center gap-4">
+                    <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
+                    <span className="text-sm text-navy-500">or</span>
+                    <span className="h-px flex-1 bg-navy-200" aria-hidden="true" />
+                  </div>
+                  <a href="/api/v1/auth/sso/start" className="btn btn-secondary min-h-12 w-full">
                     Continue with institution SSO
                   </a>
-                  {passwordAuthEnabled ? (
-                    <p className="mt-3 text-sm leading-6 text-navy-500">
-                      Use the sign-in method provided by your institution.
-                    </p>
-                  ) : null}
+                  <p className="mt-3 text-sm leading-6 text-navy-500">
+                    Use the sign-in method provided by your institution.
+                  </p>
                 </div>
               ) : null}
 
-              {authConfig.data && !devAuthEnabled && !ssoEnabled && !passwordAuthEnabled ? (
+              {authConfig.data &&
+              !devAuthEnabled &&
+              !ssoEnabled &&
+              !passwordAuthEnabled &&
+              !pinAuthEnabled ? (
                 <p className="mt-8 text-sm leading-7 text-navy-600" role="status">
                   No sign-in methods are configured. Contact an administrator for access.
                 </p>
@@ -471,10 +475,6 @@ export function Login() {
             ) : null}
           </section>
         </div>
-
-        <footer className="border-t border-navy-200 pt-5 text-sm text-navy-500">
-          <p>Leadership Training School, Eastern Naval Command</p>
-        </footer>
       </div>
     </main>
   );
