@@ -241,7 +241,12 @@ export const passwordLoginSchema = z.object({
 export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
 
 export const pinLoginSchema = z.object({
-  serviceNumber: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  serviceNumber: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .transform((value) => value.toUpperCase()),
   pin: z.string().regex(/^\d{5}$/, "PIN must be exactly five digits."),
 });
 export type PinLoginInput = z.infer<typeof pinLoginSchema>;
@@ -498,7 +503,10 @@ export const adminUserCreateResultSchema = z.object({
     z.object({
       user: authUserSchema,
       temporaryPassword: z.string().min(1).optional(),
-      pin: z.string().regex(/^\d{5}$/).optional(),
+      pin: z
+        .string()
+        .regex(/^\d{5}$/)
+        .optional(),
       issuanceId: z.string().uuid().optional(),
     }),
   ),

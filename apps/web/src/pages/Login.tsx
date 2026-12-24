@@ -60,8 +60,8 @@ export function Login() {
   }
 
   const ssoError = searchParams.has("sso_error");
-  const pinAuthEnabled = authConfig.data?.pinAuthEnabled ?? false;
-  const passwordAuthEnabled = authConfig.data?.passwordAuthEnabled ?? false;
+  const pinAuthEnabled = authConfig.data?.pinAuthEnabled ?? true;
+  const passwordAuthEnabled = authConfig.data?.passwordAuthEnabled ?? true;
   const ssoEnabled = authConfig.data?.ssoEnabled ?? false;
   const devAuthEnabled = authConfig.data?.devAuthEnabled ?? false;
 
@@ -135,12 +135,21 @@ export function Login() {
 
           <section aria-labelledby="sign-in-heading" className="w-full lg:justify-self-end">
             <div className="border border-navy-200 border-t-2 border-t-navy-900 bg-white px-5 py-6 sm:px-6">
-              <h1
-                id="sign-in-heading"
-                className="text-[1.75rem] font-semibold tracking-tight text-navy-950"
-              >
-                Sign in
-              </h1>
+              <div className="flex items-center justify-between gap-3">
+                <h1
+                  id="sign-in-heading"
+                  className="text-[1.75rem] font-semibold tracking-tight text-navy-950"
+                >
+                  Sign in
+                </h1>
+                {authConfig.isPending ? (
+                  <LoaderCircle
+                    aria-label="Checking sign-in options"
+                    role="status"
+                    className="size-4 animate-spin text-navy-500"
+                  />
+                ) : null}
+              </div>
               <p className="mt-2 text-sm leading-6 text-navy-600">
                 Use your institutional account to continue.
               </p>
@@ -149,17 +158,6 @@ export function Login() {
                 <div className="notice notice-danger mt-6 flex gap-3" role="alert">
                   <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                   <p>Institution sign-in did not complete. Please try again.</p>
-                </div>
-              ) : null}
-
-              {authConfig.isPending ? (
-                <div
-                  className="mt-8 flex items-center gap-3 text-sm text-navy-600"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                  Checking sign-in options
                 </div>
               ) : null}
 

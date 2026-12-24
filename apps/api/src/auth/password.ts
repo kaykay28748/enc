@@ -1,8 +1,8 @@
 import {
-  type ScryptOptions,
   createHmac,
   randomBytes,
   randomInt,
+  type ScryptOptions,
   scrypt as scryptCallback,
   timingSafeEqual,
 } from "node:crypto";
@@ -72,7 +72,11 @@ export function generatePin() {
   return String(randomInt(0, 100000)).padStart(5, "0");
 }
 
-export async function hashPin(pin: string, pepper?: string, salt = randomBytes(16).toString("hex")) {
+export async function hashPin(
+  pin: string,
+  pepper?: string,
+  salt = randomBytes(16).toString("hex"),
+) {
   const effectivePepper = resolvePinPepper(pepper);
   const peppered = createHmac("sha256", effectivePepper).update(pin).digest("hex");
   const derived = await scrypt(peppered, salt, PIN_SCRYPT_KEYLEN, {

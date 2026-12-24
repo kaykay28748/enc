@@ -60,7 +60,9 @@ export function RegistrarStudents() {
         displayName: result.user.displayName,
         issuanceId: result.issuanceId,
       });
-      setNotice(`${result.user.displayName} registered and is active. Record the PIN handover below.`);
+      setNotice(
+        `${result.user.displayName} registered and is active. Record the PIN handover below.`,
+      );
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: ["registrar", "students"] });
     },
@@ -337,7 +339,8 @@ export function RegistrarStudents() {
               One-time student PIN
             </h3>
             <p className="mt-2 text-sm leading-6 text-navy-600">
-              Give this PIN to <strong>{revealedPin.displayName}</strong> ({revealedPin.serviceNumber}
+              Give this PIN to <strong>{revealedPin.displayName}</strong> (
+              {revealedPin.serviceNumber}
               ). It is displayed once and is never stored in plain text. The student signs in with
               their service number and this PIN.
             </p>
@@ -367,7 +370,9 @@ export function RegistrarStudents() {
                 onChange={(event) => setHandoverConfirmed(event.target.checked)}
                 className="mt-1"
               />
-              <span>I have handed this PIN to the student in person and recorded the handover.</span>
+              <span>
+                I have handed this PIN to the student in person and recorded the handover.
+              </span>
             </label>
             <div className="mt-5 flex justify-end gap-3">
               <button

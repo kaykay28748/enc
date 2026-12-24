@@ -6,8 +6,8 @@ import {
   type DevLoginInput,
   devLoginSchema,
   type PasswordLoginInput,
-  passwordLoginSchema,
   type PinLoginInput,
+  passwordLoginSchema,
   pinLoginSchema,
 } from "@enc/contracts";
 import {

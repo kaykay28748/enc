@@ -13,10 +13,7 @@ export interface PinRateLimitRule {
 export class PinRateLimitService {
   constructor(@Inject(RedisService) private readonly redis: RedisService) {}
 
-  async assertAllowed(
-    rules: PinRateLimitRule[],
-    now = Date.now(),
-  ): Promise<void> {
+  async assertAllowed(rules: PinRateLimitRule[], now = Date.now()): Promise<void> {
     for (const rule of rules) {
       const key = `pin-auth:attempts:${rule.scope}:${rule.key}`;
       const windowStart = now - rule.windowSeconds * 1000;

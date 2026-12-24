@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { WEAK_PINS, generatePin, hashPin, verifyDummyPin, verifyPin } from "./password.js";
+import { generatePin, hashPin, verifyDummyPin, verifyPin, WEAK_PINS } from "./password.js";
 
 describe("PIN generation", () => {
   it("generates five-decimal-digit strings without leading-zero loss", () => {

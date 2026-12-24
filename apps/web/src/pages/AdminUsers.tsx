@@ -10,8 +10,8 @@ import {
   createAdminUser,
   fetchAdminUsers,
   importAdminUsers,
-  replaceAdminUserRoles,
   reissueStudentPin,
+  replaceAdminUserRoles,
   resetAdminCredentials,
   updateAdminUser,
   validateAdminImport,
@@ -793,8 +793,7 @@ export function AdminUsers() {
                                   Account status
                                 </MenuButton>
                               ) : null}
-                              {permissions.includes("auth:pin_reissue") &&
-                              isStudentOnly(user) ? (
+                              {permissions.includes("auth:pin_reissue") && isStudentOnly(user) ? (
                                 <MenuButton onClick={() => setModal({ kind: "reissue", user })}>
                                   Reissue PIN
                                 </MenuButton>
@@ -1101,7 +1100,9 @@ export function AdminUsers() {
                       void navigator.clipboard.writeText(secret).then(
                         () => setNotice("Credential copied."),
                         () =>
-                          setNotice("Could not access the clipboard. Copy the credential manually."),
+                          setNotice(
+                            "Could not access the clipboard. Copy the credential manually.",
+                          ),
                       );
                     }}
                     className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-navy-900 underline"
@@ -1622,11 +1623,12 @@ function ReissuePinDialog({
         className="space-y-4"
       >
         <p className="notice notice-warning">
-          A new five-digit PIN replaces the previous one immediately and revokes all active sessions.
-          The old PIN cannot be retrieved; this is an assisted recovery after identity verification.
+          A new five-digit PIN replaces the previous one immediately and revokes all active
+          sessions. The old PIN cannot be retrieved; this is an assisted recovery after identity
+          verification.
         </p>
         <label className="block text-sm">
-          Identity verification reference (ID / registration record){ " " }
+          Identity verification reference (ID / registration record){" "}
           <input
             required
             maxLength={120}
@@ -1658,9 +1660,7 @@ function ReissuePinDialog({
           onCancel={onClose}
           pending={pending}
           submitLabel="Reissue PIN"
-          disabled={
-            !acknowledged || !reason.trim() || !verificationReference.trim()
-          }
+          disabled={!acknowledged || !reason.trim() || !verificationReference.trim()}
         />
       </form>
     </Dialog>
