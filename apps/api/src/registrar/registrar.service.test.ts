@@ -123,7 +123,7 @@ function scheduleRecord(overrides: Record<string, unknown> = {}) {
 
 describe("RegistrarService", () => {
   it("registers active Students and returns a one-time five-digit PIN", async () => {
-    const { service, transaction } = makeService();
+    const { service, transaction, pinIssuance } = makeService();
     transaction.user.create.mockResolvedValue({
       id: "candidate-id",
       email: "candidate@example.edu",
@@ -134,6 +134,7 @@ describe("RegistrarService", () => {
       systemRole: "STUDENT",
       isActive: true,
       accountStatus: "ACTIVE",
+      pinHash: "scrypt$32768$8$1$test-salt$test-hash",
       lastLoginAt: null,
       userRoles: [{ role: "STUDENT" }],
     });
@@ -163,9 +164,14 @@ describe("RegistrarService", () => {
     expect(transaction.auditEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: "registrar.student_registered" }),
     });
-    expect(transaction.auditEvent.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: "auth.pin_issued" }),
-    });
+    expect(pinIssuance.recordIssuance).toHaveBeenCalledWith(
+      transaction,
+      expect.objectContaining({
+        userId: "candidate-id",
+        actorId: registrar.id,
+        channel: "IN_PERSON_REVEAL",
+      }),
+    );
     expect(JSON.stringify(transaction.auditEvent.create.mock.calls)).not.toContain(result.pin);
   });
 

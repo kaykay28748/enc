@@ -15,6 +15,7 @@ export function Login() {
   const currentUser = useCurrentUser();
   const authConfig = useAuthConfig();
 
+  const [loginMode, setLoginMode] = useState<"student" | "staff">("student");
   const [serviceNumber, setServiceNumber] = useState("");
   const [pin, setPin] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
@@ -175,16 +176,50 @@ export function Login() {
                 </div>
               ) : null}
 
-              {pinAuthEnabled ? (
+              {pinAuthEnabled && passwordAuthEnabled ? (
+                <div
+                  role="tablist"
+                  aria-label="Choose sign-in method"
+                  className="mt-6 grid grid-cols-2 border border-navy-300"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={loginMode === "student"}
+                    onClick={() => setLoginMode("student")}
+                    className={`min-h-11 text-sm font-semibold ${
+                      loginMode === "student"
+                        ? "bg-navy-900 text-white"
+                        : "bg-white text-navy-700 hover:bg-navy-50"
+                    }`}
+                  >
+                    Student (PIN)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={loginMode === "staff"}
+                    onClick={() => setLoginMode("staff")}
+                    className={`min-h-11 text-sm font-semibold ${
+                      loginMode === "staff"
+                        ? "bg-navy-900 text-white"
+                        : "bg-white text-navy-700 hover:bg-navy-50"
+                    }`}
+                  >
+                    Staff &amp; Admin
+                  </button>
+                </div>
+              ) : null}
+
+              {pinAuthEnabled && loginMode === "student" ? (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
                     pinSignIn.mutate({ serviceNumber, pin });
                   }}
-                  className="mt-6"
+                  className="mt-5"
                 >
-                  <h2 className="text-sm font-semibold text-navy-900">Student sign-in with PIN</h2>
-                  <div className="mt-4 space-y-4">
+                  <div className="space-y-4">
                     <div>
                       <label htmlFor="student-service-number" className="field-label">
                         Service number
@@ -216,7 +251,9 @@ export function Login() {
                         required
                         autoComplete="off"
                         value={pin}
-                        onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 5))}
+                        onChange={(event) =>
+                          setPin(event.target.value.replace(/\D/g, "").slice(0, 5))
+                        }
                         className="field-control mt-1.5 w-full tracking-[0.35em]"
                       />
                     </div>
@@ -243,17 +280,13 @@ export function Login() {
                 </form>
               ) : null}
 
-              {passwordAuthEnabled ? (
-                <div className={pinAuthEnabled ? "mt-6 border-t border-navy-200 pt-6" : "mt-6"}>
-                  <h2 className="text-sm font-semibold text-navy-900">
-                    Staff and administrator sign-in
-                  </h2>
+              {passwordAuthEnabled && (!pinAuthEnabled || loginMode === "staff") ? (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
                     passwordSignIn.mutate({ email: accountEmail, password });
                   }}
-                  className="mt-4"
+                  className="mt-5"
                 >
                   <div className="space-y-4">
                     <div>
@@ -327,7 +360,6 @@ export function Login() {
                     {passwordSignIn.isPending ? "Signing in..." : "Sign in"}
                   </button>
                 </form>
-                </div>
               ) : null}
 
               {ssoEnabled ? (

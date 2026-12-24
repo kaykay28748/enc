@@ -241,7 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div
       className={[
-        "min-h-screen bg-navy-50 text-navy-900 lg:grid",
+        "min-h-screen bg-navy-50 text-navy-900 lg:grid lg:h-dvh lg:overflow-hidden",
         collapsed ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[248px_1fr]",
       ].join(" ")}
     >
@@ -252,8 +252,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="border-b border-navy-800 bg-navy-950 text-white lg:min-h-screen lg:border-r lg:border-b-0">
-        <div className={["px-4 py-5 lg:px-5", collapsed ? "lg:px-3" : ""].join(" ")}>
+      <aside className="border-b border-navy-800 bg-navy-950 text-white lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:border-r lg:border-b-0">
+        <div className={["px-4 py-5 lg:px-5 lg:shrink-0", collapsed ? "lg:px-3" : ""].join(" ")}>
           <div className="flex items-start justify-between gap-3">
             <div className={["min-w-0", collapsed ? "lg:hidden" : ""].join(" ")}>
               <div className="mb-4 w-full max-w-[188px] rounded-sm bg-white p-2">
@@ -312,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav
           aria-label="Main navigation"
-          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1 lg:px-3 lg:pb-5"
+          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:space-y-1 lg:overflow-y-auto lg:px-3 lg:pb-5"
         >
           {navigation.map(({ label, to, icon: Icon, ...item }) => (
             <NavLink
@@ -356,8 +356,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <div className="min-w-0">
-        <header className="border-b border-navy-200 bg-white px-4 py-4 sm:px-6">
+      <div className="min-w-0 lg:flex lg:h-dvh lg:min-h-0 lg:flex-col">
+        <header className="border-b border-navy-200 bg-white px-4 py-4 sm:px-6 lg:shrink-0">
           <div className="mx-auto flex max-w-[1360px] items-center justify-end gap-4">
             <h1 className="sr-only">{currentPage}</h1>
 
@@ -436,7 +436,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
-        <main id="main-content" className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8">
+        <main
+          id="main-content"
+          className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8 lg:min-h-0 lg:w-full lg:flex-1 lg:overflow-y-auto"
+        >
           {children}
         </main>
       </div>

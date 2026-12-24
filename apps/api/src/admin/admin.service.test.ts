@@ -1,5 +1,5 @@
 import { type AuthUser, auditLogQuerySchema } from "@enc/contracts";
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
 import type { PinIssuanceService } from "../auth/pin-issuance.service.js";
@@ -33,7 +33,14 @@ const actor: AuthUser = {
   lastLoginAt: null,
 };
 
-function createService(target: Record<string, unknown> = {}) {
+function createService(
+  target: Record<string, unknown> = {},
+  overrides: {
+    sessions?: Partial<SessionService>;
+    pinIssuance?: Partial<PinIssuanceService>;
+    config?: Record<string, unknown>;
+  } = {},
+) {
   const prisma = {
     user: {
       findUnique: vi.fn().mockResolvedValue({
@@ -52,14 +59,27 @@ function createService(target: Record<string, unknown> = {}) {
     auditEvent: { create: vi.fn() },
     $transaction: vi.fn(async (operation: (tx: unknown) => Promise<unknown>) => operation(prisma)),
   };
+  const sessions = {
+    destroyAll: vi.fn().mockResolvedValue(undefined),
+    ...overrides.sessions,
+  } as unknown as SessionService;
+  const pinIssuance = {
+    preparePin: vi.fn().mockResolvedValue({
+      pin: "48291",
+      salt: "test-salt",
+      hash: "scrypt$32768$8$1$test-salt$test-hash",
+    }),
+    recordIssuance: vi.fn().mockResolvedValue({ issuanceId: "issuance-id" }),
+    ...overrides.pinIssuance,
+  } as unknown as PinIssuanceService;
   const service = new AdminService(
     prisma as unknown as PrismaService,
     {} as RedisService,
-    {} as SessionService,
-    { get: vi.fn() } as unknown as ConfigService,
-    {} as PinIssuanceService,
+    sessions,
+    { get: vi.fn((key: string) => overrides.config?.[key]) } as unknown as ConfigService,
+    pinIssuance,
   );
-  return { service, prisma };
+  return { service, prisma, sessions, pinIssuance };
 }
 
 describe("AdminService role security", () => {
@@ -94,6 +114,82 @@ describe("AdminService role security", () => {
     ).rejects.toThrow("A reason is required when assigning a System Admin role.");
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.auditEvent.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("AdminService PIN reissue", () => {
+  const request = { headers: {}, url: "/admin/users/reissue-pin" };
+  const input = {
+    reason: "Lost PIN",
+    identityVerified: true as const,
+    verificationReference: "ID-12345",
+  };
+
+  it("reissues a student PIN, revokes sessions, and audits without the PIN", async () => {
+    const { service, prisma, sessions } = createService(
+      { pinReissueCount: 0, pinLastReissuedAt: null },
+      { config: { PIN_REISSUE_MAX_PER_DAY: 2 } },
+    );
+    vi.mocked(prisma.user.update).mockResolvedValue({
+      id: targetId,
+      email: "student@example.edu",
+      displayName: "Candidate",
+      systemRole: "STUDENT",
+      isActive: true,
+      accountStatus: "ACTIVE",
+      userRoles: [{ role: "STUDENT" }],
+      pinReissueCount: 1,
+      lastLoginAt: null,
+    } as never);
+
+    const result = await service.reissuePin(actor, targetId, input, request);
+
+    expect(result.pin).toMatch(/^\d{5}$/);
+    expect(result.issuanceId).toBe("issuance-id");
+    expect(sessions.destroyAll).toHaveBeenCalledWith(targetId);
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: targetId },
+      data: expect.objectContaining({
+        pinHash: "scrypt$32768$8$1$test-salt$test-hash",
+        pinSalt: "test-salt",
+        pinDeliveryStatus: "REVEALED_ONCE",
+        pinReissueCount: 1,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      }),
+      include: { userRoles: { select: { role: true } } },
+    });
+    expect(prisma.auditEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "auth.pin_reissued" }),
+    });
+    expect(JSON.stringify(prisma.auditEvent.create.mock.calls)).not.toContain(result.pin);
+  });
+
+  it("enforces the daily reissue cooldown", async () => {
+    const { service, sessions } = createService(
+      {
+        pinReissueCount: 2,
+        pinLastReissuedAt: new Date(Date.now() - 60 * 60 * 1000),
+      },
+      { config: { PIN_REISSUE_MAX_PER_DAY: 2 } },
+    );
+
+    await expect(service.reissuePin(actor, targetId, input, request)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(sessions.destroyAll).not.toHaveBeenCalled();
+  });
+
+  it("rejects reissue for non-student accounts", async () => {
+    const { service, sessions } = createService({
+      systemRole: "INSTRUCTOR",
+      userRoles: [{ role: "INSTRUCTOR" }],
+    });
+
+    await expect(service.reissuePin(actor, targetId, input, request)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(sessions.destroyAll).not.toHaveBeenCalled();
   });
 });
 
