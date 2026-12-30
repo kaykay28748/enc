@@ -1,3 +1,4 @@
+import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
 import {
   createBrowserRouter,
@@ -12,6 +13,7 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { RequirePermission } from "./auth/RequirePermission";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
+import { PageTransition } from "./components/motion";
 import { AdminAuditLogs } from "./pages/AdminAuditLogs";
 import { AdminSystemHealth } from "./pages/AdminSystemHealth";
 import { AdminUsers } from "./pages/AdminUsers";
@@ -83,7 +85,9 @@ function AppLayout() {
   return (
     <AppShell>
       <ScrollReset />
-      <Outlet />
+      <PageTransition>
+        <Outlet />
+      </PageTransition>
     </AppShell>
   );
 }
@@ -341,5 +345,9 @@ const router = createBrowserRouter([
 ]);
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <RouterProvider router={router} />
+    </MotionConfig>
+  );
 }

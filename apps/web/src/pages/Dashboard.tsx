@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Users } from "lucide-react";
+import { LayoutGroup } from "motion/react";
+import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
+import { SharedElementCard, SharedElementDrawer } from "../components/motion";
 import {
   fetchAssessments,
   fetchAssignments,
@@ -52,6 +55,7 @@ function dueStatus(value: string | null) {
 
 export function Dashboard() {
   const { data: user } = useCurrentUser();
+  const [previewCourseId, setPreviewCourseId] = useState<string | null>(null);
   const roles = user?.roles?.length ? user.roles : user?.systemRole ? [user.systemRole] : [];
   const hasRole = (
     ...wanted: Array<
@@ -105,6 +109,7 @@ export function Dashboard() {
   });
 
   const courseItems = courses.data?.items ?? [];
+  const previewCourse = courseItems.find((c) => c.id === previewCourseId) ?? null;
   const courseIds = courseItems.map((c) => c.id).join(",");
 
   const upcoming = useQuery({
@@ -565,28 +570,68 @@ export function Dashboard() {
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-navy-100">
-              {courseItems.slice(0, 6).map((course) => (
-                <li key={course.id}>
-                  <Link
-                    to={`/courses/${course.id}`}
-                    className="flex items-start justify-between gap-4 px-5 py-4 hover:bg-navy-50"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs font-medium text-navy-500 tabular-nums">
-                        {course.code}
-                      </p>
-                      <p className="mt-1 text-sm font-medium text-navy-900">{course.title}</p>
-                      <p className="mt-1 text-xs text-navy-500">{course.term.name}</p>
-                    </div>
-                    <ArrowRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-navy-500" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <LayoutGroup id="dashboard-courses">
+              <ul className="divide-y divide-navy-100">
+                {courseItems.slice(0, 6).map((course) => (
+                  <li key={course.id} className="px-4 py-3">
+                    <SharedElementCard
+                      id={`dashboard-course-${course.id}`}
+                      eyebrow={course.code}
+                      title={course.title}
+                      meta={course.term.name}
+                      active={previewCourse?.id === course.id}
+                      onSelect={() => setPreviewCourseId(course.id)}
+                      className="border-transparent p-2 hover:bg-navy-50"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </LayoutGroup>
           )}
         </section>
       </div>
+      <SharedElementDrawer
+        id={previewCourse ? `dashboard-course-${previewCourse.id}` : "dashboard-course"}
+        open={Boolean(previewCourse)}
+        eyebrow={previewCourse?.code}
+        title={previewCourse?.title ?? ""}
+        meta={previewCourse?.term.name}
+        onClose={() => setPreviewCourseId(null)}
+        footer={
+          previewCourse ? (
+            <Link to={`/courses/${previewCourse.id}`} className="btn btn-primary w-full">
+              Open course workspace <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          ) : null
+        }
+      >
+        {previewCourse ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="border border-navy-200 p-3">
+              <dt className="text-xs text-navy-500">Instructor</dt>
+              <dd className="mt-1 font-medium text-navy-900">
+                {previewCourse.instructor?.displayName ?? "Unassigned"}
+              </dd>
+            </div>
+            <div className="border border-navy-200 p-3">
+              <dt className="text-xs text-navy-500">Sections</dt>
+              <dd className="mt-1 font-medium text-navy-900 tabular-nums">
+                {previewCourse.sectionCount}
+              </dd>
+            </div>
+            <div className="border border-navy-200 p-3">
+              <dt className="text-xs text-navy-500">Enrollments</dt>
+              <dd className="mt-1 font-medium text-navy-900 tabular-nums">
+                {previewCourse.enrollmentCount}
+              </dd>
+            </div>
+            <div className="border border-navy-200 p-3">
+              <dt className="text-xs text-navy-500">Course code</dt>
+              <dd className="mt-1 font-mono text-navy-900">{previewCourse.code}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </SharedElementDrawer>
     </div>
   );
 }

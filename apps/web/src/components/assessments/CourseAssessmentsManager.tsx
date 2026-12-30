@@ -35,6 +35,7 @@ import {
   submitAssessmentForApproval,
   updateAssessment,
 } from "../../lib/api";
+import { MotionOptionCard } from "../motion";
 import { QuestionBankManager } from "./QuestionBankManager.js";
 
 interface Props {
@@ -1605,8 +1606,14 @@ function AssessmentTaker({
               <div className="space-y-2">
                 {withOptionKeys(question.options ?? [], question.id).map(
                   ({ value: option, key }) => (
-                    <label key={key} className="flex items-center gap-2 text-sm">
+                    <MotionOptionCard
+                      key={key}
+                      htmlFor={`${question.id}-${key}`}
+                      selected={answer === option}
+                      className="text-sm"
+                    >
                       <input
+                        id={`${question.id}-${key}`}
                         type="radio"
                         name={question.id}
                         checked={answer === option}
@@ -1615,7 +1622,7 @@ function AssessmentTaker({
                         }
                       />
                       {option}
-                    </label>
+                    </MotionOptionCard>
                   ),
                 )}
               </div>
@@ -1626,8 +1633,14 @@ function AssessmentTaker({
                   ({ value: option, key }) => {
                     const selected = Array.isArray(answer) && answer.includes(option);
                     return (
-                      <label key={key} className="flex items-center gap-2 text-sm">
+                      <MotionOptionCard
+                        key={key}
+                        htmlFor={`${question.id}-${key}`}
+                        selected={selected}
+                        className="text-sm"
+                      >
                         <input
+                          id={`${question.id}-${key}`}
                           type="checkbox"
                           checked={selected}
                           onChange={(event) => {
@@ -1641,7 +1654,7 @@ function AssessmentTaker({
                           }}
                         />
                         {option}
-                      </label>
+                      </MotionOptionCard>
                     );
                   },
                 )}
@@ -1650,8 +1663,14 @@ function AssessmentTaker({
             {question.type === "TRUE_FALSE" ? (
               <div className="flex gap-4">
                 {["true", "false"].map((value) => (
-                  <label key={value} className="flex items-center gap-2 text-sm">
+                  <MotionOptionCard
+                    key={value}
+                    htmlFor={`${question.id}-${value}`}
+                    selected={answer === value}
+                    className="min-w-28 text-sm"
+                  >
                     <input
+                      id={`${question.id}-${value}`}
                       type="radio"
                       name={question.id}
                       value={value}
@@ -1661,7 +1680,7 @@ function AssessmentTaker({
                       }
                     />
                     {value === "true" ? "True" : "False"}
-                  </label>
+                  </MotionOptionCard>
                 ))}
               </div>
             ) : null}

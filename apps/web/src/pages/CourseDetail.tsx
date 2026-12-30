@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Users,
 } from "lucide-react";
+import { LayoutGroup } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCurrentUser } from "../auth/auth-hooks";
@@ -21,6 +22,7 @@ import { CourseGradebook } from "../components/assignments/CourseGradebook";
 import { StudentGrades } from "../components/assignments/StudentGrades";
 import { CourseContentManager } from "../components/content/CourseContentManager";
 import { EnrollmentManager } from "../components/enrollments/EnrollmentManager";
+import { ActiveNavIndicator, TactileButton } from "../components/motion";
 import { SectionManager } from "../components/sections/SectionManager";
 import {
   fetchAssessments,
@@ -221,30 +223,33 @@ export function CourseDetail() {
       </section>
 
       <div className="border-b border-navy-200">
-        <nav aria-label="Course sections" className="flex gap-1 overflow-x-auto">
-          {tabs
-            .filter((t) => t.show)
-            .map(({ id, label, icon: Icon }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={[
-                    "inline-flex min-h-[44px] items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors",
-                    active
-                      ? "border-gold-400 text-navy-900"
-                      : "border-transparent text-navy-500 hover:text-navy-800",
-                  ].join(" ")}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {label}
-                </button>
-              );
-            })}
-        </nav>
+        <LayoutGroup id="course-tabs">
+          <nav aria-label="Course sections" className="flex gap-1 overflow-x-auto">
+            {tabs
+              .filter((t) => t.show)
+              .map(({ id, label, icon: Icon }) => {
+                const active = tab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTab(id)}
+                    className={[
+                      "relative inline-flex min-h-[44px] items-center gap-2 border-b-2 border-transparent px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors",
+                      active ? "text-navy-900" : "text-navy-500 hover:text-navy-800",
+                    ].join(" ")}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {active ? (
+                      <ActiveNavIndicator className="absolute inset-x-0 -bottom-px h-0.5 bg-gold-400" />
+                    ) : null}
+                    <Icon aria-hidden="true" className="relative z-10 size-4" />
+                    <span className="relative z-10">{label}</span>
+                  </button>
+                );
+              })}
+          </nav>
+        </LayoutGroup>
       </div>
 
       {tab === "overview" ? (
@@ -414,14 +419,14 @@ export function CourseDetail() {
             />
             {canManage ? (
               <div className="mt-3 flex items-center gap-3">
-                <button
+                <TactileButton
                   type="button"
                   onClick={() => saveDesc.mutate()}
                   disabled={saveDesc.isPending}
                   className="inline-flex min-h-10 items-center rounded-sm bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   {saveDesc.isPending ? "Saving..." : "Save course information"}
-                </button>
+                </TactileButton>
                 {saveDesc.isSuccess ? (
                   <span className="text-sm text-emerald-700">Saved.</span>
                 ) : null}

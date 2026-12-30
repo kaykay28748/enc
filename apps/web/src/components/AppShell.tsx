@@ -21,11 +21,13 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { LayoutGroup } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { hasAnyRole } from "../lib/roles";
+import { ActiveNavIndicator, TactileButton } from "./motion";
 
 const baseNavigation: Array<{
   label: string;
@@ -343,50 +345,53 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
         </div>
 
-        <nav
-          aria-label="Main navigation"
-          className="flex-1 space-y-1 overflow-y-auto px-3 pb-5 lg:min-h-0"
-        >
-          {navigation.map(({ label, to, icon: Icon, ...item }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/" || to === "/registrar" || to === "/exam-officer"}
-              title={label}
-              className={({ isActive }) =>
-                [
-                  "pressable group flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
-                  "wrap" in item && item.wrap ? "whitespace-normal" : "whitespace-nowrap",
-                  collapsed ? "lg:justify-center lg:px-0" : "",
-                  isActive
-                    ? "bg-white text-navy-950"
-                    : "text-white/75 hover:bg-navy-800 hover:text-white",
-                ].join(" ")
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    aria-hidden="true"
-                    className={[
-                      "size-4 shrink-0",
-                      isActive ? "text-gold-700" : "text-white/55 group-hover:text-gold-300",
-                    ].join(" ")}
-                  />
-                  <span
-                    className={[
-                      "min-w-0",
-                      collapsed ? "lg:sr-only" : "",
-                      "wrap" in item && item.wrap ? "break-words" : "",
-                    ].join(" ")}
-                  >
-                    {label}
-                  </span>
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        <LayoutGroup id="app-sidebar">
+          <nav
+            aria-label="Main navigation"
+            className="flex-1 space-y-1 overflow-y-auto px-3 pb-5 lg:min-h-0"
+          >
+            {navigation.map(({ label, to, icon: Icon, ...item }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/" || to === "/registrar" || to === "/exam-officer"}
+                title={label}
+                className={({ isActive }) =>
+                  [
+                    "pressable group relative flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
+                    "wrap" in item && item.wrap ? "whitespace-normal" : "whitespace-nowrap",
+                    collapsed ? "lg:justify-center lg:px-0" : "",
+                    isActive ? "text-navy-950" : "text-white/75 hover:bg-navy-800 hover:text-white",
+                  ].join(" ")
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive ? (
+                      <ActiveNavIndicator className="absolute inset-0 rounded-sm bg-white" />
+                    ) : null}
+                    <Icon
+                      aria-hidden="true"
+                      className={[
+                        "relative z-10 size-4 shrink-0",
+                        isActive ? "text-gold-700" : "text-white/55 group-hover:text-gold-300",
+                      ].join(" ")}
+                    />
+                    <span
+                      className={[
+                        "relative z-10 min-w-0",
+                        collapsed ? "lg:sr-only" : "",
+                        "wrap" in item && item.wrap ? "break-words" : "",
+                      ].join(" ")}
+                    >
+                      {label}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        </LayoutGroup>
       </aside>
 
       {mobileNavOpen ? (
@@ -430,41 +435,46 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <X aria-hidden="true" className="size-4" />
               </button>
             </div>
-            <nav
-              id="mobile-navigation"
-              aria-label="Main navigation"
-              className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4"
-            >
-              {navigation.map(({ label, to, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === "/" || to === "/registrar" || to === "/exam-officer"}
-                  onClick={() => setMobileNavOpen(false)}
-                  className={({ isActive }) =>
-                    [
-                      "pressable flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
-                      isActive
-                        ? "bg-white text-navy-950"
-                        : "text-white/75 hover:bg-navy-800 hover:text-white",
-                    ].join(" ")
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon
-                        aria-hidden="true"
-                        className={[
-                          "size-4 shrink-0",
-                          isActive ? "text-gold-700" : "text-white/55",
-                        ].join(" ")}
-                      />
-                      <span className="min-w-0 break-words">{label}</span>
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
+            <LayoutGroup id="app-mobile-nav">
+              <nav
+                id="mobile-navigation"
+                aria-label="Main navigation"
+                className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4"
+              >
+                {navigation.map(({ label, to, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === "/" || to === "/registrar" || to === "/exam-officer"}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={({ isActive }) =>
+                      [
+                        "pressable relative flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
+                        isActive
+                          ? "text-navy-950"
+                          : "text-white/75 hover:bg-navy-800 hover:text-white",
+                      ].join(" ")
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive ? (
+                          <ActiveNavIndicator className="absolute inset-0 rounded-sm bg-white" />
+                        ) : null}
+                        <Icon
+                          aria-hidden="true"
+                          className={[
+                            "relative z-10 size-4 shrink-0",
+                            isActive ? "text-gold-700" : "text-white/55",
+                          ].join(" ")}
+                        />
+                        <span className="relative z-10 min-w-0 break-words">{label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </nav>
+            </LayoutGroup>
           </div>
         </div>
       ) : null}
@@ -546,22 +556,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="notice notice-danger mt-4">Sign out failed. Please try again.</p>
               ) : null}
               <div className="mt-6 flex flex-wrap justify-end gap-3">
-                <button
+                <TactileButton
                   type="button"
                   className="btn btn-secondary"
                   disabled={signOut.isPending}
                   onClick={() => setConfirmSignOut(false)}
                 >
                   Cancel
-                </button>
-                <button
+                </TactileButton>
+                <TactileButton
                   type="button"
                   className="btn btn-primary"
                   disabled={signOut.isPending}
                   onClick={() => signOut.mutate()}
                 >
                   {signOut.isPending ? "Signing out…" : "Sign out"}
-                </button>
+                </TactileButton>
               </div>
             </div>
           </div>
