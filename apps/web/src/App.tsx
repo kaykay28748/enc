@@ -1,4 +1,13 @@
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  createBrowserRouter,
+  isRouteErrorResponse,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  useRouteError,
+} from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
 import { RequirePermission } from "./auth/RequirePermission";
 import { RequireRole } from "./auth/RequireRole";
@@ -33,9 +42,47 @@ import { ExamOfficerExamSchedule, RegistrarExamSchedule } from "./pages/Registra
 import { RegistrarResults } from "./pages/RegistrarResults";
 import { RegistrarStudents } from "./pages/RegistrarStudents";
 
+function RouteError() {
+  const error = useRouteError();
+  const message = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : "An unexpected error occurred.";
+  return (
+    <main className="grid min-h-dvh place-items-center bg-navy-50 px-6">
+      <div className="w-full max-w-md border border-navy-200 bg-white p-6 text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-navy-500">
+          Leadership Training School
+        </p>
+        <h1 className="mt-3 text-2xl font-semibold text-navy-950">Something went wrong</h1>
+        <p className="mt-3 text-sm leading-6 text-navy-600">{message}</p>
+        <button
+          type="button"
+          className="btn btn-primary mt-6"
+          onClick={() => {
+            window.location.href = "/";
+          }}
+        >
+          Go to dashboard
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function ScrollReset() {
+  const location = useLocation();
+  useEffect(() => {
+    void location.pathname;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    document.getElementById("main-content")?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname]);
+  return null;
+}
+
 function AppLayout() {
   return (
     <AppShell>
+      <ScrollReset />
       <Outlet />
     </AppShell>
   );
@@ -45,12 +92,15 @@ const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+    errorElement: <RouteError />,
   },
   {
     element: <RequireAuth />,
+    errorElement: <RouteError />,
     children: [
       {
         element: <AppLayout />,
+        errorElement: <RouteError />,
         children: [
           {
             index: true,

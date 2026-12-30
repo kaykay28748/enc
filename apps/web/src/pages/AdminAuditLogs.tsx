@@ -280,8 +280,8 @@ export function AdminAuditLogs() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="data-table">
+            <div className="table-scroll">
+              <table className="data-table table-sticky-first">
                 <thead className="bg-navy-50 text-xs font-semibold text-navy-600">
                   <tr>
                     <th className="px-4 py-3">Timestamp (GMT)</th>

@@ -477,7 +477,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="min-w-full divide-y divide-navy-200 text-sm">
                 <thead className="bg-navy-50 text-left">
                   <tr>

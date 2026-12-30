@@ -294,7 +294,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
           type="button"
           onClick={onClose}
           aria-label="Close question bank"
-          className="rounded-sm border border-navy-300 bg-white p-1.5 text-navy-600 hover:bg-navy-100"
+          className="icon-button rounded-sm border border-navy-300 bg-white text-navy-600 hover:bg-navy-100"
         >
           <X aria-hidden="true" className="size-4" />
         </button>
@@ -511,7 +511,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                         <button
                           type="button"
                           onClick={() => setPreviewQuestion(question)}
-                          className="rounded-sm border border-navy-300 px-2 py-1 text-xs text-navy-700 hover:bg-white"
+                          className="inline-flex min-h-11 items-center rounded-sm border border-navy-300 px-3 py-2 text-sm text-navy-700 hover:bg-white"
                         >
                           Preview
                         </button>
@@ -524,7 +524,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                               draft: toPreviewQuestionFromBank(question),
                             })
                           }
-                          className="rounded-sm border border-navy-300 p-1 text-navy-700 hover:bg-white"
+                          className="icon-button rounded-sm border border-navy-300 text-navy-700 hover:bg-white"
                         >
                           <Pencil aria-hidden="true" className="size-3.5" />
                         </button>
@@ -537,7 +537,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                               isArchived: !question.isArchived,
                             })
                           }
-                          className="rounded-sm border border-navy-300 p-1 text-navy-700 hover:bg-white"
+                          className="icon-button rounded-sm border border-navy-300 text-navy-700 hover:bg-white"
                         >
                           <Archive aria-hidden="true" className="size-3.5" />
                         </button>
@@ -548,7 +548,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                             setCopyQuestionId(question.id);
                             setCopyTargetPoolId("");
                           }}
-                          className="rounded-sm border border-navy-300 p-1 text-navy-700 hover:bg-white"
+                          className="icon-button rounded-sm border border-navy-300 text-navy-700 hover:bg-white"
                         >
                           <Copy aria-hidden="true" className="size-3.5" />
                         </button>
@@ -576,7 +576,7 @@ export function QuestionBankManager({ courseId, onClose }: Props) {
                           aria-label="Target pool for copy"
                           value={copyTargetPoolId}
                           onChange={(event) => setCopyTargetPoolId(event.target.value)}
-                          className="rounded-sm border border-navy-300 bg-white px-2 py-1 text-xs"
+                          className="min-h-11 rounded-sm border border-navy-300 bg-white px-3 py-2 text-sm"
                         >
                           <option value="">Choose target pool</option>
                           {(pools.data?.items ?? [])
@@ -929,7 +929,7 @@ function PoolRow({
           type="button"
           aria-label={`Edit pool ${pool.name}`}
           onClick={onStartEdit}
-          className="rounded-sm border border-navy-300 bg-white p-1 text-navy-700 hover:bg-navy-50"
+          className="icon-button rounded-sm border border-navy-300 bg-white text-navy-700 hover:bg-navy-50"
         >
           <Pencil aria-hidden="true" className="size-3.5" />
         </button>

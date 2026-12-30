@@ -192,8 +192,8 @@ export function AdminSystemHealth() {
                 {offlineSync.detail ?? "Offline sync is not configured in this deployment."}
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="data-table">
+              <div className="table-scroll">
+                <table className="data-table table-sticky-first">
                   <thead>
                     <tr>
                       <th>Packet ID</th>
@@ -246,8 +246,8 @@ export function AdminSystemHealth() {
               </button>
             </header>
             {data.backupHistory.length ? (
-              <div className="overflow-x-auto">
-                <table className="data-table">
+              <div className="table-scroll">
+                <table className="data-table table-sticky-first">
                   <thead>
                     <tr>
                       <th>Backup ID</th>

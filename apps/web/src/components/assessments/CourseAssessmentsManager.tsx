@@ -1206,7 +1206,7 @@ function QuestionBankPicker({
   return (
     <section className="space-y-2 rounded-sm border border-navy-200 bg-white p-3">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-52 flex-1 space-y-1 text-sm">
+        <label className="min-w-0 w-full flex-1 space-y-1 text-sm sm:min-w-52">
           <span className="font-medium text-navy-700">Add questions from the course bank</span>
           <select
             aria-label="Select question bank pool"
@@ -1223,7 +1223,7 @@ function QuestionBankPicker({
             ))}
           </select>
         </label>
-        <label className="w-44 space-y-1 text-sm">
+        <label className="w-full space-y-1 text-sm sm:w-44">
           <span className="font-medium text-navy-700">Search prompt</span>
           <input
             value={query}
@@ -1232,7 +1232,7 @@ function QuestionBankPicker({
             className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2"
           />
         </label>
-        <label className="w-44 space-y-1 text-sm">
+        <label className="w-full space-y-1 text-sm sm:w-44">
           <span className="font-medium text-navy-700">Question type</span>
           <select
             value={type}
@@ -1765,7 +1765,7 @@ function FillInBlankPrompt({
             value={answers[currentBlank] ?? ""}
             onChange={(event) => onChange(currentBlank, event.target.value)}
             aria-label={`Answer for question ${questionNumber}, blank ${currentBlank + 1}`}
-            className="mx-1 inline-block w-40 rounded-sm border border-navy-300 px-2 py-1 align-middle"
+            className="mx-1 inline-block w-28 max-w-full rounded-sm border border-navy-300 px-2 py-1 align-middle sm:w-40"
           />
         );
       })}

@@ -226,8 +226,8 @@ export function SystemAdminDashboard() {
                 ) : null}
               </header>
               {permissions.includes("audit:read") && data.recentEvents.length ? (
-                <div className="overflow-x-auto">
-                  <table className="data-table">
+                <div className="table-scroll">
+                  <table className="data-table table-sticky-first">
                     <thead>
                       <tr>
                         <th>Time, GMT</th>

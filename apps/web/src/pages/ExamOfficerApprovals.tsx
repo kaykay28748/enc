@@ -181,8 +181,8 @@ export function ExamOfficerApprovals() {
       ) : null}
 
       {rejecting ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md bg-white">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/55 p-4">
+          <div role="dialog" aria-modal="true" className="my-auto w-full max-w-md bg-white">
             <div className="border-b border-navy-200 px-5 py-4">
               <h3 className="font-semibold">
                 {rejecting.status === "PUBLISHED" ? "Unpublish assessment" : "Reject assessment"}

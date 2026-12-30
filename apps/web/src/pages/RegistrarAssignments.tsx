@@ -182,12 +182,12 @@ function InstructorModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/55 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Assign instructors to ${module.title}`}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto bg-white"
+        className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto bg-white"
       >
         <div className="flex justify-between border-b border-navy-200 px-5 py-4">
           <h3 className="font-semibold">{module.title}</h3>

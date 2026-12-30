@@ -107,8 +107,8 @@ export function ExamOfficerFinalGrades() {
         </div>
       ) : null}
       {editing ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/50 p-4">
-          <div className="w-full max-w-md bg-white panel-surface p-5 space-y-3">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/50 p-4">
+          <div className="my-auto w-full max-w-md bg-white panel-surface p-5 space-y-3">
             <h3 className="font-semibold">Adjust final grade</h3>
             <p className="text-sm text-navy-600">{editing.student?.displayName}</p>
             <label className="block text-sm">

@@ -79,13 +79,12 @@
 }
 
 html {
-  min-width: 320px;
   background: var(--bg);
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  min-width: 320px;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -124,6 +123,8 @@ select,
 summary,
 label[for] {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:disabled,
@@ -197,11 +198,12 @@ textarea:disabled {
   color: var(--text-muted);
   font-size: 1rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .meta-text {
   color: var(--text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -231,13 +233,15 @@ textarea:disabled {
     border-color var(--dur-mid) var(--ease-out),
     color var(--dur-mid) var(--ease-out),
     transform var(--dur-mid) var(--ease-out);
-  will-change: transform;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
-.btn:hover:not(:disabled):not([aria-busy="true"]) {
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled):not([aria-busy="true"]) {
+    transform: translateY(-1px);
+    will-change: transform;
+  }
 }
 
 .btn:active:not(:disabled):not([aria-busy="true"]) {
@@ -260,19 +264,49 @@ textarea:disabled {
     color var(--dur-mid) var(--ease-out),
     opacity var(--dur-mid) var(--ease-out),
     transform var(--dur-mid) var(--ease-out);
-  will-change: transform;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
-.pressable:hover:not(:disabled):not([aria-disabled="true"]) {
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .pressable:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-1px);
+    will-change: transform;
+  }
 }
 
 .pressable:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(1px) scale(0.985);
   transition-duration: 90ms;
   transition-timing-function: var(--ease-press);
+}
+
+.icon-button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-sticky-first th:first-child,
+.table-sticky-first td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--color-navy-200);
+}
+
+.table-sticky-first thead th:first-child {
+  background: var(--color-navy-50);
 }
 
 .btn-primary {
@@ -349,6 +383,7 @@ textarea:disabled {
   padding: 0.75rem 1rem;
   font-size: 1rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .notice-success {
@@ -403,6 +438,18 @@ textarea:disabled {
 
 .data-table tbody tr:hover {
   background: var(--color-navy-50);
+}
+
+.data-table th,
+.data-table td {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .data-table th,
+  .data-table td {
+    padding: 0.625rem 0.5rem;
+  }
 }
 
 .skeleton {

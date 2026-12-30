@@ -669,8 +669,8 @@ export function AdminUsers() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="data-table">
+            <div className="table-scroll">
+              <table className="data-table table-sticky-first">
                 <thead>
                   <tr>
                     <th scope="col">Service No.</th>
@@ -1199,7 +1199,7 @@ function Dialog({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4">
       <button
         type="button"
         aria-label="Close dialog"
@@ -1210,7 +1210,7 @@ function Dialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-navy-300 bg-white p-5 sm:p-6"
+        className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto border border-navy-300 bg-white p-5 sm:p-6"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h3 className="text-lg font-semibold text-navy-900">{title}</h3>

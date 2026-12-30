@@ -315,7 +315,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         type="button"
                         disabled={busy || moduleIndex === 0}
                         onClick={() => moveModule(moduleIndex, -1)}
-                        className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                        className="icon-button rounded-sm border border-navy-300 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                         aria-label={`Move ${module.title} up`}
                       >
                         <ArrowUp aria-hidden="true" className="size-3.5" />
@@ -324,7 +324,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                         type="button"
                         disabled={busy || moduleIndex === modules.length - 1}
                         onClick={() => moveModule(moduleIndex, 1)}
-                        className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                        className="icon-button rounded-sm border border-navy-300 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                         aria-label={`Move ${module.title} down`}
                       >
                         <ArrowDown aria-hidden="true" className="size-3.5" />
@@ -384,7 +384,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                 </div>
                                 <p className="mt-1 font-medium text-navy-900">{lesson.title}</p>
                                 {lesson.content ? (
-                                  <p className="mt-2 max-w-[70ch] whitespace-pre-wrap text-sm leading-6 text-navy-700">
+                                  <p className="mt-2 max-w-[70ch] whitespace-pre-wrap break-words text-sm leading-6 text-navy-700">
                                     {lesson.content}
                                   </p>
                                 ) : (
@@ -397,7 +397,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                     type="button"
                                     disabled={busy || lessonIndex === 0}
                                     onClick={() => moveLesson(module, lessonIndex, -1)}
-                                    className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                                    className="icon-button rounded-sm border border-navy-300 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                                     aria-label={`Move ${lesson.title} up`}
                                   >
                                     <ArrowUp aria-hidden="true" className="size-3.5" />
@@ -406,7 +406,7 @@ export function CourseContentManager({ courseId, canManage }: CourseContentManag
                                     type="button"
                                     disabled={busy || lessonIndex === module.lessons.length - 1}
                                     onClick={() => moveLesson(module, lessonIndex, 1)}
-                                    className="rounded-sm border border-navy-300 p-1.5 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
+                                    className="icon-button rounded-sm border border-navy-300 text-navy-600 hover:bg-navy-50 disabled:opacity-40"
                                     aria-label={`Move ${lesson.title} down`}
                                   >
                                     <ArrowDown aria-hidden="true" className="size-3.5" />

@@ -63,8 +63,8 @@ export function StudentGrades({ courseId }: { courseId: string }) {
           No gradebook items have been released yet.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-navy-200 text-sm">
+        <div className="table-scroll">
+          <table className="data-table min-w-full divide-y divide-navy-200 text-sm table-sticky-first">
             <thead className="bg-navy-50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium text-navy-600">Grade item</th>

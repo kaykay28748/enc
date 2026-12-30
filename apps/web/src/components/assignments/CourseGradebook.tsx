@@ -134,7 +134,7 @@ export function CourseGradebook({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative">
+          <label className="relative w-full sm:w-72">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-navy-500"
@@ -143,7 +143,7 @@ export function CourseGradebook({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search student"
-              className="rounded-sm border border-navy-300 py-2 pl-8 pr-3 text-sm"
+              className="field-control w-full py-2 pl-8 pr-3 text-sm"
             />
           </label>
           {canSubmitResults ? (
@@ -203,8 +203,8 @@ export function CourseGradebook({
             No graded items yet. Create an assignment or assessment to start grading.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-navy-200 text-sm">
+          <div className="table-scroll">
+            <table className="data-table min-w-full divide-y divide-navy-200 text-sm table-sticky-first">
               <thead className="bg-navy-50">
                 <tr>
                   <th className="px-4 py-3 text-left font-medium text-navy-600">Student</th>

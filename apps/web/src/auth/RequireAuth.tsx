@@ -25,11 +25,7 @@ export function RequireAuth() {
           <p className="mt-2 text-sm text-navy-500">
             Make sure the API is running, then try again.
           </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-5 rounded-sm bg-navy-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="button" onClick={() => void refetch()} className="btn btn-primary mt-5">
             Try again
           </button>
         </div>

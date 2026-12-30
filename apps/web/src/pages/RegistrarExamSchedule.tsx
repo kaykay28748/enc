@@ -304,8 +304,8 @@ function ExamScheduleWorkspace({ mode }: { mode: "registrar" | "examOfficer" }) 
         </div>
       ) : null}
       {unlockTarget ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md bg-white">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/55 p-4">
+          <div role="dialog" aria-modal="true" className="my-auto w-full max-w-md bg-white">
             <div className="border-b border-navy-200 px-5 py-4">
               <h3 className="font-semibold">Unlock exam schedule</h3>
               <p className="mt-1 text-sm text-navy-600">
@@ -442,12 +442,12 @@ function ExamModal({
 
   if (confirm) {
     return (
-      <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+      <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/55 p-4">
         <div
           role="alertdialog"
           aria-modal="true"
           aria-label="Confirm schedule change"
-          className="w-full max-w-md bg-white"
+          className="my-auto w-full max-w-md bg-white"
         >
           <div className="border-b border-navy-200 px-5 py-4">
             <h3 className="font-semibold">Confirm schedule change</h3>
@@ -492,7 +492,7 @@ function ExamModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/55 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/55 p-4">
       <div
         role="dialog"
         aria-modal="true"

@@ -12,14 +12,16 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   ShieldCheck,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
@@ -211,7 +213,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: () => {
@@ -238,21 +242,50 @@ export function AppShell({ children }: { children: ReactNode }) {
       )
       .sort((a, b) => b.to.length - a.to.length)[0]?.label ?? "Workspace";
 
+  useEffect(() => {
+    void location.pathname;
+    setMobileNavOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen && !confirmSignOut) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileNavOpen, confirmSignOut]);
+
+  useEffect(() => {
+    if (!mobileNavOpen && !confirmSignOut) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (confirmSignOut && !signOut.isPending) setConfirmSignOut(false);
+      else setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen, confirmSignOut, signOut.isPending]);
+
+  useEffect(() => {
+    if (mobileNavOpen) mobileCloseRef.current?.focus();
+  }, [mobileNavOpen]);
+
   return (
     <div
       className={[
-        "min-h-screen bg-navy-50 text-navy-900 lg:grid lg:h-dvh lg:overflow-hidden",
+        "min-h-dvh bg-navy-50 text-navy-900 lg:grid lg:h-dvh lg:overflow-hidden",
         collapsed ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[248px_1fr]",
       ].join(" ")}
     >
       <a
         href="#main-content"
-        className="sr-only z-50 bg-gold-300 px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[60] bg-gold-300 px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
 
-      <aside className="border-b border-navy-800 bg-navy-950 text-white lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:border-r lg:border-b-0">
+      <aside className="hidden border-r border-navy-800 bg-navy-950 text-white lg:flex lg:h-dvh lg:min-h-0 lg:flex-col">
         <div className={["px-4 py-5 lg:px-5 lg:shrink-0", collapsed ? "lg:px-3" : ""].join(" ")}>
           <div className="flex items-start justify-between gap-3">
             <div className={["min-w-0", collapsed ? "lg:hidden" : ""].join(" ")}>
@@ -312,7 +345,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav
           aria-label="Main navigation"
-          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:min-h-0 lg:flex-1 lg:space-y-1 lg:overflow-y-auto lg:px-3 lg:pb-5"
+          className="flex-1 space-y-1 overflow-y-auto px-3 pb-5 lg:min-h-0"
         >
           {navigation.map(({ label, to, icon: Icon, ...item }) => (
             <NavLink
@@ -356,10 +389,107 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="absolute inset-0 bg-navy-950/45"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="relative flex h-dvh w-[min(84vw,320px)] flex-col border-r border-navy-800 bg-navy-950 text-white"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-sm bg-white p-1.5">
+                  <img
+                    src="/images/ltslogo.png"
+                    alt="Leadership Training School crest"
+                    width={167}
+                    height={163}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">Leadership Training School</p>
+                  <p className="truncate text-xs text-white/65">Eastern Naval Command</p>
+                </div>
+              </div>
+              <button
+                ref={mobileCloseRef}
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileNavOpen(false)}
+                className="pressable grid size-11 shrink-0 place-items-center rounded-sm border border-white/15 text-white/75 hover:bg-navy-800 hover:text-white"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+            <nav
+              id="mobile-navigation"
+              aria-label="Main navigation"
+              className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4"
+            >
+              {navigation.map(({ label, to, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === "/" || to === "/registrar" || to === "/exam-officer"}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={({ isActive }) =>
+                    [
+                      "pressable flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
+                      isActive
+                        ? "bg-white text-navy-950"
+                        : "text-white/75 hover:bg-navy-800 hover:text-white",
+                    ].join(" ")
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        aria-hidden="true"
+                        className={[
+                          "size-4 shrink-0",
+                          isActive ? "text-gold-700" : "text-white/55",
+                        ].join(" ")}
+                      />
+                      <span className="min-w-0 break-words">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+        </div>
+      ) : null}
+
       <div className="min-w-0 lg:flex lg:h-dvh lg:min-h-0 lg:flex-col">
-        <header className="border-b border-navy-200 bg-white px-4 py-4 sm:px-6 lg:shrink-0">
-          <div className="mx-auto flex max-w-[1360px] items-center justify-end gap-4">
-            <h1 className="sr-only">{currentPage}</h1>
+        <header className="sticky top-0 z-20 border-b border-navy-200 bg-white px-4 py-3 sm:px-6 lg:static lg:py-4 lg:shrink-0">
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 lg:justify-end lg:gap-4">
+            <div className="flex min-w-0 items-center gap-3 lg:hidden">
+              <button
+                type="button"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileNavOpen}
+                aria-controls="mobile-navigation"
+                onClick={() => setMobileNavOpen(true)}
+                className="pressable grid size-11 shrink-0 place-items-center rounded-sm border border-navy-200 text-navy-700 hover:bg-navy-50 hover:text-navy-950"
+              >
+                <Menu aria-hidden="true" className="size-5" />
+              </button>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-500">
+                  LTS Portal
+                </p>
+                <h1 className="truncate text-base font-semibold text-navy-950">{currentPage}</h1>
+              </div>
+            </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="hidden text-right sm:block">
@@ -368,13 +498,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </p>
                 <p className="mt-0.5 text-xs text-navy-600">{user?.email ?? ""}</p>
               </div>
-              <div
-                className="grid size-10 place-items-center rounded-sm border border-navy-200 bg-navy-50 text-sm font-semibold text-navy-800"
-                role="img"
-                aria-label={user?.displayName ?? "User"}
+              <NavLink
+                to="/profile"
+                title="Profile"
+                aria-label="Profile"
+                className="pressable grid size-11 place-items-center rounded-sm border border-navy-200 bg-navy-50 text-sm font-semibold text-navy-800 hover:border-navy-400 hover:bg-white"
               >
                 {user ? getInitials(user.displayName) : "?"}
-              </div>
+              </NavLink>
               <button
                 type="button"
                 title="Sign out"
@@ -390,20 +521,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {confirmSignOut ? (
-          <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4">
             <button
               type="button"
               aria-label="Close dialog"
               onClick={() => {
                 if (!signOut.isPending) setConfirmSignOut(false);
               }}
-              className="absolute inset-0 cursor-default bg-black/40"
+              className="fixed inset-0 cursor-default bg-black/40"
             />
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="sign-out-title"
-              className="relative w-full max-w-sm border border-navy-200 bg-white p-6"
+              className="relative my-auto w-full max-w-sm border border-navy-200 bg-white p-6"
             >
               <h2 id="sign-out-title" className="text-lg font-semibold text-navy-950">
                 Sign out?
@@ -414,7 +545,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {signOut.isError ? (
                 <p className="notice notice-danger mt-4">Sign out failed. Please try again.</p>
               ) : null}
-              <div className="mt-6 flex justify-end gap-3">
+              <div className="mt-6 flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -438,7 +569,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main
           id="main-content"
-          className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8 lg:min-h-0 lg:w-full lg:flex-1 lg:overflow-y-auto"
+          className="mx-auto max-w-[1360px] px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-[calc(2rem+env(safe-area-inset-bottom))] lg:min-h-0 lg:w-full lg:flex-1 lg:overflow-y-auto"
         >
           {children}
         </main>

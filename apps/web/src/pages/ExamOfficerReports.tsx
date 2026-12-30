@@ -251,7 +251,7 @@ export function ExamOfficerReports() {
           </Link>
         </div>
         {data.courseBreakdown.length ? (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
@@ -410,7 +410,7 @@ export function ExamOfficerReports() {
           </p>
         </div>
         {data.examScheduleReports.length ? (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
@@ -519,7 +519,7 @@ export function ExamOfficerReports() {
           </p>
         </div>
         {data.publicationReports.length ? (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>
@@ -567,7 +567,7 @@ export function ExamOfficerReports() {
           </p>
         </div>
         {data.sessionSummaries.length ? (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-sm">
               <thead className="bg-navy-50 text-left text-xs text-navy-600">
                 <tr>

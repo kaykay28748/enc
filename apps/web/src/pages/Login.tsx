@@ -1,4 +1,4 @@
-﻿import type { SystemRole } from "@enc/contracts";
+import type { SystemRole } from "@enc/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -67,7 +67,7 @@ export function Login() {
   const devAuthEnabled = authConfig.data?.devAuthEnabled ?? false;
 
   return (
-    <main className="min-h-screen bg-navy-50 text-navy-900">
+    <main className="min-h-dvh bg-navy-50 text-navy-900">
       <header className="bg-navy-950 text-white">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-5 py-4 sm:px-8 lg:px-12">
           <div className="flex min-w-0 items-center gap-4">
@@ -117,7 +117,7 @@ export function Login() {
 
           <section
             aria-labelledby="sign-in-heading"
-            className="order-1 w-full lg:order-2 lg:justify-self-end"
+            className="order-1 w-full sm:mx-auto sm:max-w-md lg:order-2 lg:mx-0 lg:max-w-none lg:w-[400px] lg:justify-self-end"
           >
             <div className="border border-navy-200 border-t-2 border-t-navy-900 bg-white px-5 py-6 sm:px-6">
               <div className="flex items-center justify-between gap-3">
@@ -154,7 +154,7 @@ export function Login() {
                   <button
                     type="button"
                     onClick={() => void authConfig.refetch()}
-                    className="mt-2 text-sm font-semibold text-navy-900 underline underline-offset-2"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-navy-900 underline underline-offset-2"
                   >
                     Try again
                   </button>
@@ -231,7 +231,7 @@ export function Login() {
                         <button
                           type="button"
                           onClick={() => setShowPin((value) => !value)}
-                          className="pressable -mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
+                          className="pressable -mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
                           aria-label={showPin ? "Hide PIN" : "Show PIN"}
                           aria-pressed={showPin}
                           aria-controls="student-pin"
@@ -262,7 +262,7 @@ export function Login() {
                     </div>
                   </div>
 
-                  <p className="mt-3 text-xs leading-5 text-navy-500">
+                  <p className="mt-3 text-sm leading-5 text-navy-500">
                     Your PIN is issued by the Registrar. Contact your training office if you need it
                     reissued.
                   </p>
@@ -323,7 +323,7 @@ export function Login() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((value) => !value)}
-                          className="pressable -mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
+                          className="pressable -mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                           aria-pressed={showPassword}
                           aria-controls="account-password"
@@ -399,7 +399,7 @@ export function Login() {
 
             {devAuthEnabled ? (
               <details className="mt-4 border border-navy-200 bg-white px-5 py-4">
-                <summary className="cursor-pointer text-sm font-medium text-navy-700 hover:text-navy-950">
+                <summary className="cursor-pointer py-2 text-sm font-medium text-navy-700 hover:text-navy-950">
                   Development sign-in
                 </summary>
                 <div className="mt-4 border-t border-navy-200 pt-4">

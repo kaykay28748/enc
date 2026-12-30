@@ -410,8 +410,8 @@ export function EnrollmentManager({ courseId, readOnly = false }: EnrollmentMana
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-navy-200 text-sm">
+        <div className="table-scroll">
+          <table className="data-table min-w-full divide-y divide-navy-200 text-sm table-sticky-first">
             <thead className="bg-navy-50 text-left text-xs font-medium text-navy-500">
               <tr>
                 <th scope="col" className="px-4 py-3">

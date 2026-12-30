@@ -239,7 +239,7 @@ export function RegistrarStudents() {
           </div>
         ) : data?.items.length ? (
           <>
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="w-full text-left text-sm">
                 <thead className="bg-navy-50 text-xs text-navy-600">
                   <tr>
@@ -332,9 +332,9 @@ export function RegistrarStudents() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="pin-reveal-title"
-          className="fixed inset-0 z-50 grid place-items-center bg-navy-950/60 p-4"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy-950/60 p-4"
         >
-          <div className="w-full max-w-md border border-navy-200 bg-white p-6 shadow-xl">
+          <div className="my-auto w-full max-w-md border border-navy-200 bg-white p-6 shadow-xl">
             <h3 id="pin-reveal-title" className="text-lg font-semibold text-navy-950">
               One-time student PIN
             </h3>
