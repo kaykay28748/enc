@@ -65,4 +65,23 @@ describe("AppShell", () => {
     expect(screen.queryByRole("dialog", { name: "Navigation menu" })).toBeNull();
     expect(document.body.style.overflow).toBe("");
   });
+
+  it("shows a navy profile badge with white initials and a labeled sign out control", () => {
+    render(
+      <MemoryRouter>
+        <AppShell>
+          <div>Page</div>
+        </AppShell>
+      </MemoryRouter>,
+    );
+
+    const profileLink = screen.getByRole("link", { name: "Profile" });
+    expect(profileLink).toHaveTextContent("S");
+    expect(profileLink.className).toContain("bg-navy-900");
+    expect(profileLink.className).toContain("text-white");
+
+    const signOutButton = screen.getByRole("button", { name: "Sign out" });
+    expect(signOutButton).toHaveTextContent("Sign out");
+    expect(signOutButton.className).toContain("border-navy-900");
+  });
 });

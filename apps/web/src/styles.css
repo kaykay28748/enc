@@ -318,6 +318,15 @@ textarea:disabled {
   background: var(--color-navy-800);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #7f1d1d;
+}
+
 .btn-secondary {
   border-color: var(--color-navy-300);
   background: var(--surface);

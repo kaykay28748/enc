@@ -512,7 +512,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to="/profile"
                 title="Profile"
                 aria-label="Profile"
-                className="pressable grid size-11 place-items-center rounded-sm border border-navy-200 bg-navy-50 text-sm font-semibold text-navy-800 hover:border-navy-400 hover:bg-white"
+                className="pressable grid size-11 place-items-center rounded-sm border border-navy-900 bg-navy-900 text-sm font-semibold text-white hover:border-navy-800 hover:bg-navy-800"
               >
                 {user ? getInitials(user.displayName) : "?"}
               </NavLink>
@@ -522,9 +522,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Sign out"
                 disabled={signOut.isPending}
                 onClick={() => setConfirmSignOut(true)}
-                className="pressable grid size-11 place-items-center rounded-sm border border-navy-200 text-navy-600 hover:border-navy-400 hover:bg-navy-50 hover:text-navy-950 disabled:opacity-50"
+                className="pressable btn-danger inline-flex size-11 items-center justify-center gap-2 rounded-sm border border-red-900 text-sm font-semibold sm:w-auto sm:px-3.5 disabled:opacity-50"
               >
-                <LogOut aria-hidden="true" className="size-4" />
+                <LogOut aria-hidden="true" className="size-4 shrink-0" />
+                <span className="hidden sm:inline">Sign out</span>
               </button>
             </div>
           </div>
