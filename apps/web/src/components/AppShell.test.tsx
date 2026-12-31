@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell.js";
@@ -38,7 +38,7 @@ describe("AppShell", () => {
     );
   });
 
-  it("opens the mobile navigation drawer and closes it with Escape", () => {
+  it("opens the mobile navigation drawer and closes it with Escape", async () => {
     render(
       <MemoryRouter>
         <AppShell>
@@ -62,7 +62,9 @@ describe("AppShell", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(screen.queryByRole("dialog", { name: "Navigation menu" })).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Navigation menu" })).toBeNull();
+    });
     expect(document.body.style.overflow).toBe("");
   });
 
@@ -82,6 +84,6 @@ describe("AppShell", () => {
 
     const signOutButton = screen.getByRole("button", { name: "Sign out" });
     expect(signOutButton).toHaveTextContent("Sign out");
-    expect(signOutButton.className).toContain("border-navy-900");
+    expect(signOutButton.className).toContain("border-red-900");
   });
 });

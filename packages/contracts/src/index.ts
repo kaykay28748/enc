@@ -1229,6 +1229,28 @@ export const reorderLessonsSchema = z.object({
 
 export type ReorderLessonsInput = z.infer<typeof reorderLessonsSchema>;
 
+export const attachmentSchema = z.object({
+  id: z.string().uuid(),
+  fileName: z.string().min(1),
+  contentType: z.string().min(1),
+  sizeBytes: z.number().int().nonnegative(),
+  uploadedBy: z
+    .object({
+      id: z.string().uuid(),
+      displayName: z.string().min(1),
+    })
+    .optional(),
+  createdAt: z.string().datetime(),
+});
+
+export type Attachment = z.infer<typeof attachmentSchema>;
+
+export const attachmentListSchema = z.object({
+  items: z.array(attachmentSchema),
+});
+
+export type AttachmentList = z.infer<typeof attachmentListSchema>;
+
 export const assignmentSchema = z.object({
   id: z.string().uuid(),
   courseId: z.string().uuid(),
@@ -1238,12 +1260,14 @@ export const assignmentSchema = z.object({
   points: z.number().int().positive(),
   submissionCount: z.number().int().nonnegative().optional(),
   gradedCount: z.number().int().nonnegative().optional(),
+  attachments: z.array(attachmentSchema).default([]),
   mySubmission: z
     .object({
       id: z.string().uuid(),
       content: z.string().nullable(),
       submittedAt: z.string().datetime(),
       updatedAt: z.string().datetime(),
+      attachments: z.array(attachmentSchema).default([]),
       grade: z
         .object({
           score: z.number(),
@@ -1291,6 +1315,7 @@ export const submissionSchema = z.object({
   content: z.string().nullable(),
   submittedAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
+  attachments: z.array(attachmentSchema).default([]),
   student: z.object({
     id: z.string().uuid(),
     displayName: z.string().min(1),

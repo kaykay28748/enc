@@ -1,15 +1,31 @@
-import type { Assignment } from "@enc/contracts";
+import type { Assignment, Attachment } from "@enc/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, ClipboardList, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  CalendarClock,
+  ClipboardList,
+  FileText,
+  LoaderCircle,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import {
+  attachmentDownloadUrl,
   createAssignment,
   deleteAssignment,
+  deleteAssignmentAttachment,
+  deleteSubmissionAttachment,
   fetchAssignments,
   fetchSubmissions,
   gradeSubmission,
   submitAssignment,
   updateAssignment,
+  uploadAssignmentAttachments,
+  uploadSubmissionAttachments,
 } from "../../lib/api";
 
 interface Props {
@@ -20,6 +36,168 @@ interface Props {
 
 type Editor = { assignment?: Assignment } | null;
 
+function formatBytes(size: number): string {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function AttachmentLinks({
+  courseId,
+  attachments,
+  label,
+}: {
+  courseId: string;
+  attachments: Attachment[];
+  label: string;
+}) {
+  if (attachments.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <p className="text-xs font-medium text-navy-500">{label}</p>
+      <ul className="mt-1 space-y-1">
+        {attachments.map((att) => (
+          <li key={att.id} className="flex flex-wrap items-center gap-2 text-sm">
+            <a
+              href={attachmentDownloadUrl(courseId, att.id)}
+              download={att.fileName}
+              className="inline-flex max-w-full items-center gap-1.5 text-navy-700 underline decoration-navy-300 underline-offset-2 hover:text-navy-900 hover:decoration-navy-600"
+            >
+              <Paperclip aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="break-all">{att.fileName}</span>
+            </a>
+            <span className="text-xs text-navy-500">({formatBytes(att.sizeBytes)})</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AttachmentPicker({
+  courseId,
+  existing,
+  removedIds,
+  pendingFiles,
+  onToggleRemove,
+  onAddFiles,
+  onRemovePending,
+  disabled = false,
+  inputLabel = "Add files",
+}: {
+  courseId: string;
+  existing: Attachment[];
+  removedIds: string[];
+  pendingFiles: File[];
+  onToggleRemove: (attachmentId: string) => void;
+  onAddFiles: (files: File[]) => void;
+  onRemovePending: (index: number) => void;
+  disabled?: boolean;
+  inputLabel?: string;
+}) {
+  return (
+    <div className="rounded-sm border border-dashed border-navy-300 bg-white p-3">
+      {existing.length === 0 && pendingFiles.length === 0 ? (
+        <p className="mb-2 text-xs text-navy-500">No files attached.</p>
+      ) : (
+        <ul className="mb-3 space-y-1.5">
+          {existing.map((att) => {
+            const marked = removedIds.includes(att.id);
+            return (
+              <li
+                key={att.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <FileText aria-hidden="true" className="size-3.5 shrink-0 text-navy-500" />
+                  {marked ? (
+                    <span className="break-all text-navy-400 line-through">{att.fileName}</span>
+                  ) : (
+                    <a
+                      href={attachmentDownloadUrl(courseId, att.id)}
+                      download={att.fileName}
+                      className="break-all text-navy-700 underline decoration-navy-300 underline-offset-2 hover:text-navy-900"
+                    >
+                      {att.fileName}
+                    </a>
+                  )}
+                  <span className="text-xs text-navy-500">
+                    ({formatBytes(att.sizeBytes)}
+                    {marked ? ", will remove on save" : ""})
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onToggleRemove(att.id)}
+                  className="rounded-sm px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {marked ? "Undo" : "Remove"}
+                </button>
+              </li>
+            );
+          })}
+          {pendingFiles.map((file, index) => (
+            <li
+              key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+              className="flex flex-wrap items-center justify-between gap-2 text-sm"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <FileText aria-hidden="true" className="size-3.5 shrink-0 text-navy-500" />
+                <span className="break-all text-navy-800">{file.name}</span>
+                <span className="text-xs text-navy-500">({formatBytes(file.size)}, new)</span>
+              </span>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onRemovePending(index)}
+                className="rounded-sm px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-navy-300 bg-navy-50 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-white">
+        <Upload aria-hidden="true" className="size-3.5" />
+        <span>{inputLabel}</span>
+        <input
+          type="file"
+          multiple
+          disabled={disabled}
+          className="sr-only"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            if (files.length > 0) onAddFiles(files);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      <p className="mt-1.5 text-xs text-navy-500">
+        {pendingFiles.length > 0
+          ? `${pendingFiles.length} new file${pendingFiles.length === 1 ? "" : "s"} queued — uploaded when you save.`
+          : "Max 25 MB per file. Changes apply when you save."}
+      </p>
+    </div>
+  );
+}
+
+function mergeFiles(current: File[], incoming: File[]): File[] {
+  const next = [...current];
+  for (const file of incoming) {
+    const exists = next.some(
+      (f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified,
+    );
+    if (!exists) next.push(file);
+  }
+  return next;
+}
+
+function toggleId(ids: string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+}
+
 export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Props) {
   const qc = useQueryClient();
   const [editor, setEditor] = useState<Editor>(null);
@@ -27,8 +205,12 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   const [description, setDescription] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [points, setPoints] = useState("100");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [removedAttachmentIds, setRemovedAttachmentIds] = useState<string[]>([]);
   const [openSubmission, setOpenSubmission] = useState<string | null>(null);
   const [submissionText, setSubmissionText] = useState("");
+  const [pendingSubmissionFiles, setPendingSubmissionFiles] = useState<File[]>([]);
+  const [removedSubmissionIds, setRemovedSubmissionIds] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [gradeOpen, setGradeOpen] = useState<string | null>(null);
 
@@ -44,22 +226,47 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
     ]);
   }
 
+  async function applySubmissionPayload(
+    assignmentId: string,
+    text: string,
+    files: File[],
+    removedIds: string[],
+  ) {
+    await submitAssignment(courseId, assignmentId, { content: text || null });
+    for (const attachmentId of removedIds) {
+      await deleteSubmissionAttachment(courseId, assignmentId, attachmentId);
+    }
+    if (files.length > 0) {
+      await uploadSubmissionAttachments(courseId, assignmentId, files);
+    }
+  }
+
   const save = useMutation({
-    mutationFn: (payload: { id?: string }) => {
+    mutationFn: async (payload: { id?: string; newFiles: File[]; removedIds: string[] }) => {
       const input = {
         title: title.trim(),
         description: description.trim() || null,
         dueAt: dueAt ? new Date(dueAt).toISOString() : null,
         points: Number(points) || 100,
       };
-      return payload.id
-        ? updateAssignment(courseId, payload.id, input)
-        : createAssignment(courseId, input);
+      const saved = payload.id
+        ? await updateAssignment(courseId, payload.id, input)
+        : await createAssignment(courseId, input);
+      for (const attachmentId of payload.removedIds) {
+        await deleteAssignmentAttachment(courseId, saved.id, attachmentId);
+      }
+      if (payload.newFiles.length > 0) {
+        await uploadAssignmentAttachments(courseId, saved.id, payload.newFiles);
+      }
+      return saved;
     },
     onSuccess: async () => {
       setEditor(null);
+      setPendingFiles([]);
+      setRemovedAttachmentIds([]);
       await refresh();
     },
+    onError: refresh,
   });
 
   const remove = useMutation({
@@ -68,18 +275,37 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
   });
 
   const submit = useMutation({
-    mutationFn: (assignmentId: string) =>
-      submitAssignment(courseId, assignmentId, { content: submissionText || null }),
-    onSuccess: async () => {
+    mutationFn: (payload: {
+      assignmentId: string;
+      text: string;
+      files: File[];
+      removedIds: string[];
+    }) =>
+      applySubmissionPayload(payload.assignmentId, payload.text, payload.files, payload.removedIds),
+    onSuccess: async (_data, vars) => {
+      localStorage.removeItem(`assignment-draft:${courseId}:${vars.assignmentId}`);
       setOpenSubmission(null);
       setSubmissionText("");
+      setPendingSubmissionFiles([]);
+      setRemovedSubmissionIds([]);
       await refresh();
+    },
+    onError: async () => {
+      await qc.invalidateQueries({ queryKey: ["assignments", courseId] });
     },
   });
   const saveDraft = useMutation({
-    mutationFn: (assignmentId: string) =>
-      submitAssignment(courseId, assignmentId, { content: submissionText || null }),
+    mutationFn: (payload: {
+      assignmentId: string;
+      text: string;
+      files: File[];
+      removedIds: string[];
+    }) =>
+      applySubmissionPayload(payload.assignmentId, payload.text, payload.files, payload.removedIds),
     onSuccess: async () => {
+      setPendingSubmissionFiles([]);
+      setRemovedSubmissionIds([]);
+      setDraftSavedAt(new Date().toLocaleTimeString());
       await qc.invalidateQueries({ queryKey: ["assignments", courseId] });
     },
   });
@@ -90,6 +316,8 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
     setDescription("");
     setDueAt("");
     setPoints("100");
+    setPendingFiles([]);
+    setRemovedAttachmentIds([]);
   }
 
   function openEdit(a: Assignment) {
@@ -98,6 +326,8 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
     setDescription(a.description ?? "");
     setDueAt(a.dueAt ? a.dueAt.slice(0, 16) : "");
     setPoints(String(a.points));
+    setPendingFiles([]);
+    setRemovedAttachmentIds([]);
   }
 
   const items = assignments.data?.items ?? [];
@@ -133,7 +363,11 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) return;
-            save.mutate({ id: editor.assignment?.id });
+            save.mutate({
+              id: editor.assignment?.id,
+              newFiles: pendingFiles,
+              removedIds: removedAttachmentIds,
+            });
           }}
           className="space-y-3 border-b border-navy-200 bg-navy-50 px-4 py-4"
         >
@@ -158,6 +392,22 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                 className="w-full rounded-sm border border-navy-300 bg-white px-3 py-2 outline-none focus:border-navy-600 focus:ring-2 focus:ring-navy-100"
               />
             </label>
+            <div className="space-y-1 text-sm sm:col-span-2">
+              <p className="font-medium text-navy-700">Assignment files</p>
+              <AttachmentPicker
+                courseId={courseId}
+                existing={editor.assignment?.attachments ?? []}
+                removedIds={removedAttachmentIds}
+                pendingFiles={pendingFiles}
+                onToggleRemove={(id) => setRemovedAttachmentIds((ids) => toggleId(ids, id))}
+                onAddFiles={(files) => setPendingFiles((prev) => mergeFiles(prev, files))}
+                onRemovePending={(index) =>
+                  setPendingFiles((prev) => prev.filter((_, i) => i !== index))
+                }
+                disabled={save.isPending}
+                inputLabel="Add assignment files"
+              />
+            </div>
             <label className="space-y-1 text-sm">
               <span className="font-medium text-navy-700">Due date (optional)</span>
               <input
@@ -265,10 +515,22 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       {a.description}
                     </p>
                   ) : null}
+                  <AttachmentLinks
+                    courseId={courseId}
+                    attachments={a.attachments}
+                    label="Assignment files"
+                  />
                   {canManage ? (
                     <p className="mt-2 text-xs text-navy-500">
                       {a.submissionCount ?? 0} submissions, {a.gradedCount ?? 0} graded
                     </p>
+                  ) : null}
+                  {isStudent ? (
+                    <AttachmentLinks
+                      courseId={courseId}
+                      attachments={a.mySubmission?.attachments ?? []}
+                      label="Your submitted files"
+                    />
                   ) : null}
                   {a.mySubmission?.grade?.feedback ? (
                     <p className="mt-2 rounded-sm bg-navy-50 px-3 py-2 text-sm text-navy-700">
@@ -289,6 +551,8 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         const draftKey = `assignment-draft:${courseId}:${a.id}`;
                         const local = next ? localStorage.getItem(draftKey) : null;
                         setSubmissionText(local ?? a.mySubmission?.content ?? "");
+                        setPendingSubmissionFiles([]);
+                        setRemovedSubmissionIds([]);
                         setDraftSavedAt(null);
                       }}
                       className="rounded-sm border border-navy-300 px-3 py-1.5 text-sm font-medium text-navy-700 hover:bg-navy-50 disabled:opacity-50"
@@ -338,7 +602,12 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                   onSubmit={(e) => {
                     e.preventDefault();
                     localStorage.setItem(`assignment-draft:${courseId}:${a.id}`, submissionText);
-                    submit.mutate(a.id);
+                    submit.mutate({
+                      assignmentId: a.id,
+                      text: submissionText,
+                      files: pendingSubmissionFiles,
+                      removedIds: removedSubmissionIds,
+                    });
                   }}
                   className="mt-3 space-y-3 rounded-sm border border-navy-100 bg-navy-50 p-4 sm:ml-11"
                 >
@@ -363,11 +632,31 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       placeholder="Paste text or a link to your work..."
                     />
                   </label>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-medium text-navy-700">Submission files</p>
+                    <AttachmentPicker
+                      courseId={courseId}
+                      existing={a.mySubmission?.attachments ?? []}
+                      removedIds={removedSubmissionIds}
+                      pendingFiles={pendingSubmissionFiles}
+                      onToggleRemove={(id) => setRemovedSubmissionIds((ids) => toggleId(ids, id))}
+                      onAddFiles={(files) =>
+                        setPendingSubmissionFiles((prev) => mergeFiles(prev, files))
+                      }
+                      onRemovePending={(index) =>
+                        setPendingSubmissionFiles((prev) => prev.filter((_, i) => i !== index))
+                      }
+                      disabled={submit.isPending || saveDraft.isPending}
+                      inputLabel="Add submission files"
+                    />
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="submit"
                       disabled={
-                        submit.isPending || (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())
+                        submit.isPending ||
+                        saveDraft.isPending ||
+                        (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())
                       }
                       className="inline-flex items-center gap-1.5 rounded-sm bg-navy-900 px-3 py-2 text-sm font-medium text-white hover:bg-navy-800 disabled:opacity-50"
                     >
@@ -380,6 +669,7 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                       type="button"
                       disabled={
                         saveDraft.isPending ||
+                        submit.isPending ||
                         (!!a.dueAt && new Date(a.dueAt).getTime() < Date.now())
                       }
                       onClick={() => {
@@ -387,7 +677,12 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                           `assignment-draft:${courseId}:${a.id}`,
                           submissionText,
                         );
-                        saveDraft.mutate(a.id);
+                        saveDraft.mutate({
+                          assignmentId: a.id,
+                          text: submissionText,
+                          files: pendingSubmissionFiles,
+                          removedIds: removedSubmissionIds,
+                        });
                         setDraftSavedAt(new Date().toLocaleTimeString());
                       }}
                       className="rounded-sm border border-navy-300 px-3 py-2 text-sm font-medium text-navy-700 hover:bg-white disabled:opacity-50"
@@ -407,6 +702,13 @@ export function CourseAssignmentsManager({ courseId, canManage, isStudent }: Pro
                         : "Draft autosaves on this device."}
                     </span>
                   </div>
+                  {submit.isError ? (
+                    <p className="text-sm text-red-700">
+                      {submit.error instanceof Error
+                        ? submit.error.message
+                        : "Could not submit assignment."}
+                    </p>
+                  ) : null}
                   {saveDraft.isError ? (
                     <p className="text-sm text-red-700">
                       {saveDraft.error instanceof Error
@@ -519,6 +821,11 @@ function SubmissionGrader({
             ) : (
               <p className="mt-2 text-sm text-navy-500">No text content.</p>
             )}
+            <AttachmentLinks
+              courseId={courseId}
+              attachments={s.attachments}
+              label="Student attached files"
+            />
             <div className="mt-3 grid gap-2 sm:grid-cols-[120px_1fr_auto]">
               <label className="text-sm">
                 <span className="sr-only">Score</span>

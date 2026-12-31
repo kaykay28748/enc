@@ -1,19 +1,20 @@
 import type { Assignment, Gradebook, Submission } from "@enc/contracts";
 import type { Prisma } from "@prisma/client";
+import { attachmentInclude, toAttachment } from "../files/attachment.mapper.js";
 
 export const assignmentInclude = (userId?: string) =>
   ({
     _count: { select: { submissions: true } },
     gradebookItem: { select: { id: true, _count: { select: { grades: true } } } },
-    submissions: userId
-      ? {
-          where: { studentId: userId },
-          take: 1,
-          include: {
-            assignment: { select: { gradebookItem: { select: { id: true } } } },
-          },
-        }
-      : false,
+    attachments: { include: attachmentInclude, orderBy: { createdAt: "asc" as const } },
+    submissions: {
+      where: userId ? { studentId: userId } : { id: { in: [] } },
+      take: 1,
+      include: {
+        assignment: { select: { gradebookItem: { select: { id: true } } } },
+        attachments: { include: attachmentInclude, orderBy: { createdAt: "asc" as const } },
+      },
+    },
   }) satisfies Prisma.AssignmentInclude;
 
 type AssignmentRow = Prisma.AssignmentGetPayload<{
@@ -34,12 +35,14 @@ export function toAssignment(
     points: assignment.points,
     submissionCount: assignment._count?.submissions,
     gradedCount: assignment.gradebookItem?._count?.grades,
+    attachments: (assignment.attachments ?? []).map(toAttachment),
     mySubmission: mine
       ? {
           id: mine.id,
           content: mine.content,
           submittedAt: mine.submittedAt.toISOString(),
           updatedAt: mine.updatedAt.toISOString(),
+          attachments: (mine.attachments ?? []).map(toAttachment),
           grade: myGrade
             ? {
                 score: myGrade.score,
@@ -59,6 +62,7 @@ export function toAssignment(
 export const submissionInclude = {
   student: { select: { id: true, displayName: true, email: true } },
   assignment: { select: { gradebookItem: { select: { id: true } }, points: true } },
+  attachments: { include: attachmentInclude, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.SubmissionInclude;
 
 type SubmissionRow = Prisma.SubmissionGetPayload<{ include: typeof submissionInclude }>;
@@ -79,6 +83,7 @@ export function toSubmission(
     content: submission.content,
     submittedAt: submission.submittedAt.toISOString(),
     updatedAt: submission.updatedAt.toISOString(),
+    attachments: (submission.attachments ?? []).map(toAttachment),
     student: submission.student,
     grade: grade
       ? {

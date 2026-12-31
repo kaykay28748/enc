@@ -4,6 +4,7 @@ import {
   type AdminUserImportValidation,
   type AdminUserListQuery,
   type ApiHealth,
+  type AttachmentList,
   type AssessmentAttempt,
   type AssessmentDetail,
   type AssessmentList,
@@ -24,6 +25,7 @@ import {
   assessmentListSchema,
   assignmentListSchema,
   assignmentSchema,
+  attachmentListSchema,
   attemptListSchema,
   auditCsvExportSchema,
   auditLogListSchema,
@@ -227,6 +229,29 @@ async function requestVoid(path: string, init: RequestInit): Promise<void> {
   if (!response.ok) {
     return throwApiError(response);
   }
+}
+
+async function uploadFiles<T>(
+  path: string,
+  files: File[],
+  parser: Parser<T>,
+): Promise<T> {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("files", file);
+  }
+
+  const response = await fetch(path, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    return throwApiError(response);
+  }
+
+  return parser.parse(await response.json());
 }
 
 export function fetchHealth(): Promise<ApiHealth> {
@@ -1093,6 +1118,69 @@ export function submitAssignment(
     { method: "PUT", body: JSON.stringify(input) },
     { parse: (v: unknown) => v as { id: string } },
   );
+}
+
+export function uploadAssignmentAttachments(
+  courseId: string,
+  assignmentId: string,
+  files: File[],
+): Promise<AttachmentList> {
+  return uploadFiles(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}/attachments`,
+    files,
+    attachmentListSchema,
+  );
+}
+
+export async function deleteAssignmentAttachment(
+  courseId: string,
+  assignmentId: string,
+  attachmentId: string,
+): Promise<void> {
+  try {
+    await requestVoid(
+      `/api/v1/courses/${courseId}/assignments/${assignmentId}/attachments/${attachmentId}`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 404) return;
+    throw error;
+  }
+}
+
+export function uploadSubmissionAttachments(
+  courseId: string,
+  assignmentId: string,
+  files: File[],
+): Promise<AttachmentList> {
+  return uploadFiles(
+    `/api/v1/courses/${courseId}/assignments/${assignmentId}/submission/attachments`,
+    files,
+    attachmentListSchema,
+  );
+}
+
+export async function deleteSubmissionAttachment(
+  courseId: string,
+  assignmentId: string,
+  attachmentId: string,
+): Promise<void> {
+  try {
+    await requestVoid(
+      `/api/v1/courses/${courseId}/assignments/${assignmentId}/submission/attachments/${attachmentId}`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 404) return;
+    throw error;
+  }
+}
+
+export function attachmentDownloadUrl(
+  courseId: string,
+  attachmentId: string,
+): string {
+  return `/api/v1/courses/${courseId}/attachments/${attachmentId}/download`;
 }
 
 export function fetchSubmissions(courseId: string, assignmentId: string): Promise<SubmissionList> {

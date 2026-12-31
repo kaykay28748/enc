@@ -1,9 +1,10 @@
-import { type AuthUser, auditLogQuerySchema } from "@enc/contracts";
+import { type AuthUser, auditLogQuerySchema, type ServiceHealth } from "@enc/contracts";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
 import type { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import type { SessionService } from "../auth/session.service.js";
+import type { StorageService } from "../files/storage.service.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import type { RedisService } from "../redis/redis.service.js";
 import { AdminService } from "./admin.service.js";
@@ -39,9 +40,12 @@ function createService(
     sessions?: Partial<SessionService>;
     pinIssuance?: Partial<PinIssuanceService>;
     config?: Record<string, unknown>;
+    storage?: Partial<StorageService>;
+    redis?: Partial<RedisService>;
   } = {},
 ) {
   const prisma = {
+    $queryRaw: vi.fn().mockResolvedValue([{ uptimeSeconds: 1234 }]),
     user: {
       findUnique: vi.fn().mockResolvedValue({
         id: targetId,
@@ -72,14 +76,25 @@ function createService(
     recordIssuance: vi.fn().mockResolvedValue({ issuanceId: "issuance-id" }),
     ...overrides.pinIssuance,
   } as unknown as PinIssuanceService;
+  const redis = {
+    status: "ready",
+    ping: vi.fn().mockResolvedValue("PONG"),
+    info: vi.fn().mockResolvedValue("uptime_in_seconds:4321\r\n"),
+    ...overrides.redis,
+  } as unknown as RedisService;
+  const storage = {
+    checkHealth: vi.fn().mockResolvedValue(undefined),
+    ...overrides.storage,
+  } as unknown as StorageService;
   const service = new AdminService(
     prisma as unknown as PrismaService,
-    {} as RedisService,
+    redis,
     sessions,
     { get: vi.fn((key: string) => overrides.config?.[key]) } as unknown as ConfigService,
     pinIssuance,
+    storage,
   );
-  return { service, prisma, sessions, pinIssuance };
+  return { service, prisma, sessions, pinIssuance, storage };
 }
 
 describe("AdminService role security", () => {
@@ -202,5 +217,44 @@ describe("Audit log query parsing", () => {
     expect(
       auditLogQuerySchema.parse({ action: ["user.created", "auth.login_failed"] }).action,
     ).toEqual(["user.created", "auth.login_failed"]);
+  });
+});
+
+describe("AdminService service health", () => {
+  function getServices(service: AdminService): Promise<ServiceHealth[]> {
+    return (service as unknown as { getServices: () => Promise<ServiceHealth[]> }).getServices();
+  }
+
+  it("reports File Storage ONLINE with measured latency when S3 health check succeeds", async () => {
+    const { service, storage } = createService();
+
+    const services = await getServices(service);
+    const storageHealth = services.find((item) => item.name === "File Storage");
+
+    expect(services.map((item) => item.name)).toEqual([
+      "PostgreSQL",
+      "Redis",
+      "File Storage",
+      "Offline Sync Queue",
+    ]);
+    expect(storageHealth).toMatchObject({ status: "ONLINE", uptimeSeconds: null, detail: null });
+    expect(typeof storageHealth?.latencyMs).toBe("number");
+    expect(storageHealth?.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(storage.checkHealth).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports File Storage OFFLINE with the failure detail when S3 health check fails", async () => {
+    const { service } = createService(
+      {},
+      { storage: { checkHealth: vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED")) } },
+    );
+
+    const services = await getServices(service);
+    const byName = (name: string) => services.find((item) => item.name === name);
+
+    expect(byName("File Storage")?.status).toBe("OFFLINE");
+    expect(byName("File Storage")?.detail).toContain("ECONNREFUSED");
+    expect(byName("PostgreSQL")?.status).toBe("ONLINE");
+    expect(byName("Redis")?.status).toBe("ONLINE");
   });
 });

@@ -34,6 +34,7 @@ import { PinIssuanceService } from "../auth/pin-issuance.service.js";
 import { SessionService } from "../auth/session.service.js";
 import { resolveUserRoles, toAuthUser } from "../auth/user.mapper.js";
 import type { AuthRequest } from "../common/types/auth-request.js";
+import { StorageService } from "../files/storage.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { RedisService } from "../redis/redis.service.js";
 
@@ -65,6 +66,7 @@ export class AdminService {
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(ConfigService) private readonly config: ConfigService,
     @Inject(PinIssuanceService) private readonly pinIssuance: PinIssuanceService,
+    @Inject(StorageService) private readonly storage: StorageService,
   ) {}
 
   async listUsers(query: AdminUserListQuery) {
@@ -661,15 +663,10 @@ export class AdminService {
       const match = info.match(/(?:^|\r\n)uptime_in_seconds:(\d+)/);
       return match ? Number(match[1]) : null;
     });
-    const storage: SystemHealth["services"][number] = {
-      name: "File Storage",
-      status: "UNAVAILABLE",
-      latencyMs: null,
-      uptimeSeconds: null,
-      detail: this.config.get<string>("S3_BUCKET")
-        ? "Object-storage health checks are not configured."
-        : "No file storage provider is configured.",
-    };
+    const storage = this.measure("File Storage", async () => {
+      await this.storage.checkHealth();
+      return null;
+    });
     const syncQueue: SystemHealth["services"][number] = {
       name: "Offline Sync Queue",
       status: "UNAVAILABLE",
@@ -677,7 +674,9 @@ export class AdminService {
       uptimeSeconds: null,
       detail: "Offline sync is not configured in this deployment.",
     };
-    return Promise.all([database, redis]).then((results) => [...results, storage, syncQueue]);
+    return Promise.all([database, redis, storage]).then(
+      ([dbResult, redisResult, storageResult]) => [dbResult, redisResult, storageResult, syncQueue],
+    );
   }
 
   private async measure(

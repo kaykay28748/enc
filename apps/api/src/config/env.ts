@@ -59,6 +59,11 @@ export const envSchema = z
     S3_ACCESS_KEY_ID: optionalString,
     S3_SECRET_ACCESS_KEY: optionalString,
     S3_FORCE_PATH_STYLE: booleanFromEnv(true),
+    MAX_UPLOAD_FILE_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(25 * 1024 * 1024),
     SMTP_HOST: optionalString,
     SMTP_PORT: z.coerce.number().int().positive().default(1025),
     SMTP_FROM: optionalString,

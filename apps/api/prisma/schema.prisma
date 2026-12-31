@@ -108,6 +108,7 @@ model User {
   reviewedCorrections        ResultCorrectionRequest[] @relation("ResultCorrectionReviewer")
   credentialIssuances        CredentialIssuance[]      @relation("CredentialIssuanceTarget")
   credentialIssuancesActed   CredentialIssuance[]      @relation("CredentialIssuanceActor")
+  uploadedAttachments        FileAttachment[]          @relation("FileAttachmentUploader")
 }
 
 model CredentialIssuance {
@@ -218,6 +219,7 @@ model Course {
   announcements Announcement[]
   examSchedules ExamSchedule[]
   resultSubmissions CourseResultSubmission[]
+  attachments FileAttachment[]
 
   @@index([termId])
   @@index([instructorId])
@@ -306,6 +308,7 @@ model Assignment {
   course        Course         @relation(fields: [courseId], references: [id])
   submissions   Submission[]
   gradebookItem GradebookItem?
+  attachments   FileAttachment[]
 }
 
 model Submission {
@@ -316,10 +319,33 @@ model Submission {
   submittedAt  DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  assignment Assignment @relation(fields: [assignmentId], references: [id])
-  student    User       @relation("SubmissionStudent", fields: [studentId], references: [id])
+  assignment  Assignment        @relation(fields: [assignmentId], references: [id])
+  student     User              @relation("SubmissionStudent", fields: [studentId], references: [id])
+  attachments FileAttachment[]
 
   @@unique([assignmentId, studentId])
+}
+
+model FileAttachment {
+  id           String      @id @default(uuid()) @db.Uuid
+  courseId     String      @db.Uuid
+  assignmentId String?     @db.Uuid
+  submissionId String?     @db.Uuid
+  uploadedById String      @db.Uuid
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  objectKey    String      @unique
+  createdAt    DateTime    @default(now())
+
+  course     Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  submission Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  uploadedBy User        @relation("FileAttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([courseId])
+  @@index([assignmentId])
+  @@index([submissionId])
 }
 
 model GradebookItem {

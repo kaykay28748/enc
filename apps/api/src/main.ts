@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
@@ -29,6 +30,12 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.register(cookie);
+  await app.register(multipart, {
+    limits: {
+      fileSize: configService.get<number>("MAX_UPLOAD_FILE_BYTES") ?? 25 * 1024 * 1024,
+      files: 10,
+    },
+  });
   await app.register(helmet);
 
   const swaggerConfig = new DocumentBuilder()

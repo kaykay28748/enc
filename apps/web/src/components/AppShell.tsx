@@ -21,13 +21,14 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { LayoutGroup } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authKeys, useCurrentUser } from "../auth/auth-hooks";
 import { logout } from "../lib/api";
 import { hasAnyRole } from "../lib/roles";
 import { ActiveNavIndicator, TactileButton } from "./motion";
+import { MOTION_EASE } from "./motion/transitions";
 
 const baseNavigation: Array<{
   label: string;
@@ -274,12 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [mobileNavOpen]);
 
   return (
-    <div
-      className={[
-        "min-h-dvh bg-navy-50 text-navy-900 lg:grid lg:h-dvh lg:overflow-hidden",
-        collapsed ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[248px_1fr]",
-      ].join(" ")}
-    >
+    <div className="min-h-dvh bg-navy-50 text-navy-900 lg:grid lg:h-dvh lg:grid-cols-[auto_1fr] lg:overflow-hidden">
       <a
         href="#main-content"
         className="sr-only z-[60] bg-gold-300 px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -287,35 +283,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="hidden border-r border-navy-800 bg-navy-950 text-white lg:flex lg:h-dvh lg:min-h-0 lg:flex-col">
-        <div className={["px-4 py-5 lg:px-5 lg:shrink-0", collapsed ? "lg:px-3" : ""].join(" ")}>
-          <div className="flex items-start justify-between gap-3">
-            <div className={["min-w-0", collapsed ? "lg:hidden" : ""].join(" ")}>
-              <div className="mb-4 w-full max-w-[188px] rounded-sm bg-white p-2">
-                <img
-                  src="/images/eastern-naval-command-logo.png"
-                  alt="Eastern Naval Command"
-                  width={470}
-                  height={124}
-                  className="h-auto w-full"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <img
-                  src="/images/ltslogo.png"
-                  alt="Leadership Training School crest"
-                  width={167}
-                  height={163}
-                  className="size-9 shrink-0 rounded-sm bg-white object-contain p-0.5"
-                />
-                <div className="min-w-0">
-                  <p className="text-[15px] leading-snug font-semibold">
-                    Leadership Training School
-                  </p>
-                  <p className="mt-0.5 text-[13px] text-white/65">Eastern Naval Command</p>
-                </div>
-              </div>
-            </div>
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 76 : 248 }}
+        transition={{ duration: 0.24, ease: MOTION_EASE }}
+        className="hidden overflow-hidden border-r border-navy-800 bg-navy-950 text-white lg:flex lg:h-dvh lg:min-h-0 lg:flex-col"
+      >
+        <div
+          className={[
+            "shrink-0 py-5",
+            collapsed ? "px-3" : "px-5",
+          ].join(" ")}
+        >
+          <div className={collapsed ? "flex justify-center" : "flex justify-end"}>
             <button
               type="button"
               onClick={() => setCollapsed((value) => !value)}
@@ -330,8 +310,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </button>
           </div>
+
           {collapsed ? (
-            <div className="mt-2 hidden justify-center lg:flex">
+            <motion.div
+              key="sidebar-brand-collapsed"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="mt-3 flex justify-center"
+            >
               <div className="grid size-11 place-items-center rounded-sm bg-white p-1.5">
                 <img
                   src="/images/eastern-naval-command-logo.png"
@@ -341,8 +328,41 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="h-auto w-full"
                 />
               </div>
-            </div>
-          ) : null}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="sidebar-brand-expanded"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="mt-4 min-w-0"
+            >
+              <div className="w-full rounded-sm bg-white p-2">
+                <img
+                  src="/images/eastern-naval-command-logo.png"
+                  alt="Eastern Naval Command"
+                  width={470}
+                  height={124}
+                  className="h-auto w-full"
+                />
+              </div>
+              <div className="mt-4 flex items-center gap-3">
+                <img
+                  src="/images/ltslogo.png"
+                  alt="Leadership Training School crest"
+                  width={167}
+                  height={163}
+                  className="block size-10 shrink-0 rounded-sm bg-white object-contain p-0.5"
+                />
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-snug font-semibold">
+                    Leadership Training School
+                  </p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-white/65">Eastern Naval Command</p>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </div>
 
         <LayoutGroup id="app-sidebar">
@@ -358,9 +378,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 title={label}
                 className={({ isActive }) =>
                   [
-                    "pressable group relative flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium",
-                    "wrap" in item && item.wrap ? "whitespace-normal" : "whitespace-nowrap",
-                    collapsed ? "lg:justify-center lg:px-0" : "",
+                    "pressable group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-sm px-3 py-2 text-sm font-medium",
                     isActive ? "text-navy-950" : "text-white/75 hover:bg-navy-800 hover:text-white",
                   ].join(" ")
                 }
@@ -377,38 +395,50 @@ export function AppShell({ children }: { children: ReactNode }) {
                         isActive ? "text-gold-700" : "text-white/55 group-hover:text-gold-300",
                       ].join(" ")}
                     />
-                    <span
+                    <motion.span
+                      initial={false}
+                      animate={{ opacity: collapsed ? 0 : 1, maxWidth: collapsed ? 0 : 180 }}
+                      transition={{ duration: 0.2, ease: MOTION_EASE }}
+                      aria-hidden={collapsed}
                       className={[
-                        "relative z-10 min-w-0",
-                        collapsed ? "lg:sr-only" : "",
-                        "wrap" in item && item.wrap ? "break-words" : "",
+                        "relative z-10 min-w-0 overflow-hidden",
+                        "wrap" in item && item.wrap ? "break-words" : "whitespace-nowrap",
                       ].join(" ")}
                     >
                       {label}
-                    </span>
+                    </motion.span>
                   </>
                 )}
               </NavLink>
             ))}
           </nav>
         </LayoutGroup>
-      </aside>
+      </motion.aside>
 
-      {mobileNavOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            aria-hidden="true"
-            tabIndex={-1}
-            className="absolute inset-0 bg-navy-950/45"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation menu"
-            className="relative flex h-dvh w-[min(84vw,320px)] flex-col border-r border-navy-800 bg-navy-950 text-white"
-          >
+      <AnimatePresence>
+        {mobileNavOpen ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <motion.button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="absolute inset-0 bg-navy-950/45"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.24, ease: MOTION_EASE }}
+              className="relative flex h-dvh w-[min(84vw,320px)] flex-col border-r border-navy-800 bg-navy-950 text-white"
+            >
             <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="grid size-10 shrink-0 place-items-center rounded-sm bg-white p-1.5">
@@ -475,9 +505,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ))}
               </nav>
             </LayoutGroup>
+            </motion.div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AnimatePresence>
 
       <div className="min-w-0 lg:flex lg:h-dvh lg:min-h-0 lg:flex-col">
         <header className="sticky top-0 z-20 border-b border-navy-200 bg-white px-4 py-3 sm:px-6 lg:static lg:py-4 lg:shrink-0">
