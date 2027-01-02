@@ -1,6 +1,7 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -62,7 +63,19 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException("Your account is no longer active.");
     }
 
-    request.user = toAuthUser(user);
+    const authUser = toAuthUser(user);
+    const path = request.url.split("?")[0];
+    const allowedWhilePasswordChangeRequired = new Set([
+      "/api/v1/auth/me",
+      "/api/v1/auth/change-password",
+      "/api/v1/auth/logout",
+    ]);
+
+    if (authUser.mustChangePassword && !allowedWhilePasswordChangeRequired.has(path)) {
+      throw new ForbiddenException("Change your temporary password before continuing.");
+    }
+
+    request.user = authUser;
 
     return true;
   }

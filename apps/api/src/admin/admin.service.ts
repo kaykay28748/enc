@@ -174,6 +174,7 @@ export class AdminService {
               userRoles: { create: data.roles.map((role) => ({ role })) },
               passwordHash: credentials?.hash ?? null,
               passwordSalt: credentials?.salt ?? null,
+              mustChangePassword: Boolean(temporaryPassword),
               pinHash: pinMaterial?.hash ?? null,
               pinSalt: pinMaterial?.salt ?? null,
               pinIssuedAt: pinMaterial ? new Date() : null,
@@ -348,6 +349,7 @@ export class AdminService {
         data: {
           passwordHash: credentials.hash,
           passwordSalt: credentials.salt,
+          mustChangePassword: true,
           failedLoginAttempts: 0,
           lockedUntil: null,
         },

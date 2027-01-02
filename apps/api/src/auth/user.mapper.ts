@@ -19,6 +19,7 @@ type AuthUserSource = Pick<
   | "phone"
   | "lockedUntil"
   | "lastLoginAt"
+  | "mustChangePassword"
 > & { pinHash?: string | null; userRoles?: Array<{ role: SystemRole }> };
 
 export function resolveUserRoles(user: AuthUserSource): SystemRole[] {
@@ -47,6 +48,7 @@ export function toAuthUser(user: AuthUserSource): AuthUser {
     phone: user.phone,
     locked: Boolean(user.lockedUntil && user.lockedUntil > new Date()),
     pinIssued: Boolean(user.pinHash),
+    mustChangePassword: user.mustChangePassword,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
   };
 }

@@ -52,7 +52,9 @@ export function Login() {
   });
 
   if (currentUser.data) {
-    return <Navigate to={from} replace />;
+    return (
+      <Navigate to={currentUser.data.mustChangePassword ? "/change-password" : from} replace />
+    );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

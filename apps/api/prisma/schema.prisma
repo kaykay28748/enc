@@ -71,6 +71,7 @@ model User {
   accountStatus       AccountStatus @default(ACTIVE)
   passwordHash        String?
   passwordSalt        String?
+  mustChangePassword  Boolean       @default(false)
   pinHash             String?
   pinSalt             String?
   pinIssuedAt         DateTime?

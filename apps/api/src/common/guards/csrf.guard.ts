@@ -6,6 +6,7 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isDevOriginAllowed } from "../../config/dev-origins.js";
 
 interface OriginRequest {
   method: string;
@@ -26,8 +27,12 @@ export class CsrfGuard implements CanActivate {
     }
 
     const origin = request.headers.origin;
+    const isProduction = this.configService.get<string>("NODE_ENV") === "production";
+    const allowed =
+      this.allowedOrigins().has(origin ?? "") ||
+      (!isProduction && origin !== undefined && isDevOriginAllowed(origin));
 
-    if (!origin || !this.allowedOrigins().has(origin)) {
+    if (!origin || !allowed) {
       throw new ForbiddenException("The request origin is not allowed.");
     }
 

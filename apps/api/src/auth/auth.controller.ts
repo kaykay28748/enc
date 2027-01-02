@@ -3,6 +3,8 @@ import {
   type AuthUser,
   authConfigSchema,
   authUserSchema,
+  type ChangePasswordInput,
+  changePasswordSchema,
   type DevLoginInput,
   devLoginSchema,
   type PasswordLoginInput,
@@ -81,6 +83,19 @@ export class AuthController {
     @Res({ passthrough: true }) reply: AuthReply,
   ): Promise<AuthUser> {
     const session = await this.authService.passwordLogin(input);
+    this.setSessionCookie(reply, session.token);
+    return authUserSchema.parse(session.user);
+  }
+
+  @Post("change-password")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Updates the password and clears the first-login requirement." })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(changePasswordSchema)) input: ChangePasswordInput,
+    @Res({ passthrough: true }) reply: AuthReply,
+  ): Promise<AuthUser> {
+    const session = await this.authService.changePassword(user.id, input);
     this.setSessionCookie(reply, session.token);
     return authUserSchema.parse(session.user);
   }

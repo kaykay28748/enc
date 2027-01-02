@@ -1,6 +1,7 @@
 import type {
   AuthConfig,
   AuthUser,
+  ChangePasswordInput,
   DevLoginInput,
   PasswordLoginInput,
   PinLoginInput,
@@ -17,7 +18,7 @@ import { ConfigService } from "@nestjs/config";
 import type { User } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { OidcService, type SsoProfile } from "./oidc.service.js";
-import { verifyDummyPin, verifyPassword, verifyPin } from "./password.js";
+import { hashPassword, verifyDummyPin, verifyPassword, verifyPin } from "./password.js";
 import { type PinRateLimitRule, PinRateLimitService } from "./pin-rate-limit.service.js";
 import { SessionService } from "./session.service.js";
 import { resolveUserRoles, toAuthUser } from "./user.mapper.js";
@@ -103,6 +104,52 @@ export class AuthService {
     );
 
     return { ...session, user: toAuthUser(updatedUser) };
+  }
+
+  async changePassword(userId: string, input: ChangePasswordInput): Promise<AuthenticatedSession> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { userRoles: { select: { role: true } } },
+    });
+
+    if (!user?.isActive || !user.passwordHash || !user.passwordSalt) {
+      throw new BadRequestException("Password sign-in is not configured for this account.");
+    }
+
+    const valid = await verifyPassword(input.currentPassword, user.passwordSalt, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException("Current password is incorrect.");
+    }
+
+    const credentials = await hashPassword(input.newPassword);
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      const updatedUser = await transaction.user.update({
+        where: { id: userId },
+        data: {
+          passwordHash: credentials.hash,
+          passwordSalt: credentials.salt,
+          mustChangePassword: false,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+        include: { userRoles: { select: { role: true } } },
+      });
+      await transaction.auditEvent.create({
+        data: {
+          actorId: userId,
+          actorRole: resolveUserRoles(user)[0] ?? user.systemRole,
+          action: "auth.password_changed",
+          entityType: "User",
+          entityId: userId,
+          metadata: { forced: user.mustChangePassword },
+        },
+      });
+      return updatedUser;
+    });
+
+    await this.sessions.destroyAll(userId);
+    const session = await this.sessions.create(userId);
+    return { ...session, user: toAuthUser(updated) };
   }
 
   async pinLogin(input: PinLoginInput, clientIp = "unknown"): Promise<AuthenticatedSession> {

@@ -10,6 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "tunnel": "npx --yes cloudflared tunnel --url http://127.0.0.1:5173",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "biome check apps packages",

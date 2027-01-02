@@ -4,12 +4,12 @@ import {
   type AdminUserImportValidation,
   type AdminUserListQuery,
   type ApiHealth,
-  type AttachmentList,
   type AssessmentAttempt,
   type AssessmentDetail,
   type AssessmentList,
   type Assignment,
   type AssignmentList,
+  type AttachmentList,
   type AttemptList,
   type AuditLogList,
   type AuditLogQuery,
@@ -37,6 +37,7 @@ import {
   backupSchema,
   bulkEnrollmentResultSchema,
   type ChangeAdminUserStatusInput,
+  type ChangePasswordInput,
   type CopyQuestionToPoolInput,
   type Course,
   type CourseList,
@@ -231,11 +232,7 @@ async function requestVoid(path: string, init: RequestInit): Promise<void> {
   }
 }
 
-async function uploadFiles<T>(
-  path: string,
-  files: File[],
-  parser: Parser<T>,
-): Promise<T> {
+async function uploadFiles<T>(path: string, files: File[], parser: Parser<T>): Promise<T> {
   const formData = new FormData();
   for (const file of files) {
     formData.append("files", file);
@@ -296,6 +293,14 @@ export function passwordLogin(input: { email: string; password: string }): Promi
 export function pinLogin(input: { serviceNumber: string; pin: string }): Promise<AuthUser> {
   return request(
     "/api/v1/auth/pin-login",
+    { method: "POST", body: JSON.stringify(input) },
+    authUserSchema,
+  );
+}
+
+export function changePassword(input: ChangePasswordInput): Promise<AuthUser> {
+  return request(
+    "/api/v1/auth/change-password",
     { method: "POST", body: JSON.stringify(input) },
     authUserSchema,
   );
@@ -1176,10 +1181,7 @@ export async function deleteSubmissionAttachment(
   }
 }
 
-export function attachmentDownloadUrl(
-  courseId: string,
-  attachmentId: string,
-): string {
+export function attachmentDownloadUrl(courseId: string, attachmentId: string): string {
   return `/api/v1/courses/${courseId}/attachments/${attachmentId}/download`;
 }
 

@@ -212,6 +212,7 @@ export const authUserSchema = z.object({
   status: z.enum(["PENDING", "ACTIVE", "SUSPENDED", "TRANSFERRED"]).optional(),
   locked: z.boolean().optional(),
   pinIssued: z.boolean().optional(),
+  mustChangePassword: z.boolean().optional(),
   lastLoginAt: z.string().nullable(),
 });
 
@@ -239,6 +240,24 @@ export const passwordLoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: z
+      .string()
+      .min(12, "Use at least 12 characters.")
+      .max(200)
+      .regex(/[a-z]/, "Include a lowercase letter.")
+      .regex(/[A-Z]/, "Include an uppercase letter.")
+      .regex(/\d/, "Include a number.")
+      .regex(/[^A-Za-z0-9]/, "Include a symbol."),
+  })
+  .refine((value) => value.newPassword !== value.currentPassword, {
+    message: "The new password must differ from the current password.",
+    path: ["newPassword"],
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 export const pinLoginSchema = z.object({
   serviceNumber: z

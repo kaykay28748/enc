@@ -18,6 +18,7 @@ import { AdminAuditLogs } from "./pages/AdminAuditLogs";
 import { AdminSystemHealth } from "./pages/AdminSystemHealth";
 import { AdminUsers } from "./pages/AdminUsers";
 import { Assignments } from "./pages/Assignments";
+import { ChangePassword } from "./pages/ChangePassword";
 import { CourseDetail } from "./pages/CourseDetail";
 import { Courses } from "./pages/Courses";
 import { Dashboard } from "./pages/Dashboard";
@@ -102,6 +103,11 @@ const router = createBrowserRouter([
     element: <RequireAuth />,
     errorElement: <RouteError />,
     children: [
+      {
+        path: "change-password",
+        element: <ChangePassword />,
+        errorElement: <RouteError />,
+      },
       {
         element: <AppLayout />,
         errorElement: <RouteError />,

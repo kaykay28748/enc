@@ -1,10 +1,10 @@
-import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, UnauthorizedException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { AuthService } from "./auth.service.js";
 import type { OidcService } from "./oidc.service.js";
-import { hashPin } from "./password.js";
+import { hashPassword, hashPin } from "./password.js";
 import type { PinRateLimitService } from "./pin-rate-limit.service.js";
 import type { SessionService } from "./session.service.js";
 
@@ -27,6 +27,7 @@ function createService(overrides: Record<string, unknown> = {}) {
     auditEvent: {
       create: vi.fn().mockResolvedValue({}),
     },
+    $transaction: vi.fn(),
   } as unknown as PrismaService;
   const sessions = {
     create: vi.fn().mockResolvedValue({
@@ -34,6 +35,7 @@ function createService(overrides: Record<string, unknown> = {}) {
       expiresAt: new Date("2026-01-01T00:00:00.000Z"),
     }),
     destroy: vi.fn(),
+    destroyAll: vi.fn().mockResolvedValue(undefined),
   } as unknown as SessionService;
   const oidc = {
     isEnabled: vi.fn().mockReturnValue(false),
@@ -232,6 +234,83 @@ describe("AuthService", () => {
       await expect(
         service.pinLogin({ serviceNumber: "N12345", pin: "48291" }, "127.0.0.1"),
       ).rejects.toThrow("rate limited");
+    });
+  });
+
+  describe("Password change", () => {
+    const currentPassword = "TemporaryPassword9!";
+    const newPassword = "PersonalPassword9!";
+
+    async function userWithPassword(overrides: Record<string, unknown> = {}) {
+      const credentials = await hashPassword(currentPassword);
+      return {
+        id: "5df7d76d-4c12-47d9-a36f-c4f006b4fe24",
+        email: "officer@example.edu",
+        displayName: "Test Officer",
+        systemRole: "ADMIN",
+        isActive: true,
+        accountStatus: "ACTIVE",
+        passwordHash: credentials.hash,
+        passwordSalt: credentials.salt,
+        mustChangePassword: true,
+        failedLoginAttempts: 2,
+        lockedUntil: new Date("2026-01-01T00:00:00.000Z"),
+        userRoles: [{ role: "ADMIN" }],
+        ...overrides,
+      };
+    }
+
+    it("updates the password, clears the forced-change flag, and rotates sessions", async () => {
+      const { service, prisma, sessions } = createService();
+      const user = await userWithPassword();
+      const updated = {
+        ...user,
+        mustChangePassword: false,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      };
+      vi.mocked(prisma.user.findUnique).mockResolvedValue(user as never);
+      vi.mocked(prisma.$transaction).mockImplementation((async (
+        callback: (tx: unknown) => unknown,
+      ) =>
+        callback({
+          user: { update: vi.fn().mockResolvedValue(updated) },
+          auditEvent: { create: vi.fn().mockResolvedValue({}) },
+        })) as never);
+
+      const result = await service.changePassword(user.id, { currentPassword, newPassword });
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(sessions.destroyAll).toHaveBeenCalledWith(user.id);
+      expect(sessions.create).toHaveBeenCalledWith(user.id);
+      expect(result.user.mustChangePassword).toBe(false);
+    });
+
+    it("rejects an incorrect current password", async () => {
+      const { service, prisma, sessions } = createService();
+      vi.mocked(prisma.user.findUnique).mockResolvedValue((await userWithPassword()) as never);
+
+      await expect(
+        service.changePassword("5df7d76d-4c12-47d9-a36f-c4f006b4fe24", {
+          currentPassword: "WrongPassword9!",
+          newPassword,
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(sessions.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects accounts without a configured password", async () => {
+      const { service, prisma } = createService();
+      vi.mocked(prisma.user.findUnique).mockResolvedValue(
+        (await userWithPassword({ passwordHash: null, passwordSalt: null })) as never,
+      );
+
+      await expect(
+        service.changePassword("5df7d76d-4c12-47d9-a36f-c4f006b4fe24", {
+          currentPassword,
+          newPassword,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

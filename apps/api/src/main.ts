@@ -7,6 +7,7 @@ import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
+import { isDevOriginAllowed } from "./config/dev-origins.js";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -22,9 +23,19 @@ async function bootstrap() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const isProduction = configService.get<string>("NODE_ENV") === "production";
+
   app.setGlobalPrefix("api/v1");
   app.enableCors({
-    origin: allowedOrigins,
+    origin: isProduction
+      ? allowedOrigins
+      : (origin, callback) => {
+          if (!origin || allowedOrigins.includes(origin) || isDevOriginAllowed(origin)) {
+            callback(null, true);
+          } else {
+            callback(null, false);
+          }
+        },
     credentials: true,
   });
   app.enableShutdownHooks();
